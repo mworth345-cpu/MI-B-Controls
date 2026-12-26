@@ -1,0 +1,140 @@
+# Build the Mine-imator MCP fork for Windows on a GitHub-hosted runner.
+#
+# IMPORTANT: this workflow expects the repository root to be the contents of
+# the Mine-imator-MCP folder (Setup.ps1, CppProject/, GmProject/, ... at the
+# top level of the repo), NOT a folder containing Mine-imator-MCP/.
+#
+# The slow part is building Qt 5.15.19 from source (.\Setup.ps1 with no
+# arguments). That result is cached in C:\Dev so later runs skip it. If the
+# cache is hit, the Qt step MUST be skipped entirely: Setup.ps1 prompts
+# interactively (Read-Host) when the Qt directory already exists, which
+# would hang CI.
+
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+
+# Never cancel a running build: the Qt compile can take a long time and
+# cancelling it just means paying for it again on the next run.
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    # GitHub's hard job cap is 360 minutes; Qt from source is the long pole.
+    timeout-minutes: 350
+    env:
+      DEV_DIR: C:\Dev
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Ensure Strawberry Perl
+        shell: powershell
+        run: |
+          $perl = Get-Command perl -ErrorAction SilentlyContinue
+          if (-not $perl -and (Test-Path "C:\Strawberry\perl\bin\perl.exe")) {
+            "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $perl = Get-Command "C:\Strawberry\perl\bin\perl.exe"
+          }
+          if (-not $perl) {
+            choco install strawberryperl -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Strawberry Perl install failed" }
+            "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          perl --version | Select-Object -First 2
+
+      - name: Prepare DEV_DIR
+        shell: powershell
+        run: New-Item -ItemType Directory -Force -Path $env:DEV_DIR | Out-Null
+
+      # Cache everything Setup.ps1 (Qt action) puts in DEV_DIR that the
+      # Release build later needs:
+      # - Qt install (static libs/headers)
+      # - Qt freetype headers (CMakeLists includes them from the Qt source)
+      # - FFmpeg/x264/Libzip/OpenAL/OpenSSL sources (CMake includes their
+      #   headers; the prebuilt .lib files live in the repo)
+      # - Jom (Qt build tool)
+      # No restore-keys on purpose: a partial/old cache would leave a Qt
+      # directory behind and Setup.ps1 would prompt and hang.
+      - name: Restore Qt + external sources cache
+        id: qt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            C:\Dev\Qt\5.15.19\install
+            C:\Dev\Qt\5.15.19\qt5\qtbase\src\3rdparty\freetype
+            C:\Dev\FFmpeg
+            C:\Dev\x264
+            C:\Dev\Libzip
+            C:\Dev\OpenAL
+            C:\Dev\OpenSSL
+            C:\Dev\Jom
+          key: windows-qt-5.15.19-${{ hashFiles('Setup.ps1', 'WinUtils.ps1') }}
+
+      - name: Build Qt and external sources (slow, cached)
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\Setup.ps1 Qt x64
+          if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 Qt failed with exit code $LASTEXITCODE" }
+
+      # Save the cache immediately after Qt succeeds, so a later Release
+      # failure doesn't throw away the expensive Qt build.
+      - name: Save Qt + external sources cache
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            C:\Dev\Qt\5.15.19\install
+            C:\Dev\Qt\5.15.19\qt5\qtbase\src\3rdparty\freetype
+            C:\Dev\FFmpeg
+            C:\Dev\x264
+            C:\Dev\Libzip
+            C:\Dev\OpenAL
+            C:\Dev\OpenSSL
+            C:\Dev\Jom
+          key: windows-qt-5.15.19-${{ hashFiles('Setup.ps1', 'WinUtils.ps1') }}
+
+      - name: Build Mine-imator (Release)
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\Setup.ps1 Release x64
+          if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 Release failed with exit code $LASTEXITCODE" }
+
+      - name: Verify executable exists
+        shell: powershell
+        run: |
+          $exe = "install\Mine-imator\Mine-imator.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Host "install folder contents:"
+            Get-ChildItem -Recurse install -ErrorAction SilentlyContinue | Select-Object -First 50 FullName
+            throw "Expected executable not found: $exe"
+          }
+          $size = (Get-Item $exe).Length
+          Write-Host "Built $exe ($size bytes)"
+
+      - name: Package install folder
+        shell: powershell
+        run: |
+          Compress-Archive -Path "install\Mine-imator\*" -DestinationPath "Mine-imator-MCP-Windows.zip" -Force
+          Write-Host "Zip size: $((Get-Item 'Mine-imator-MCP-Windows.zip').Length) bytes"
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mine-imator-MCP-Windows
+          path: Mine-imator-MCP-Windows.zip
+          retention-days: 30
+          if-no-files-found: error
