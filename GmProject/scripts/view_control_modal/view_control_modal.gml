@@ -111,12 +111,7 @@ function view_control_modal_begin(mode, view)
 
 function view_control_modal_rotate_value_id(axis)
 {
-	if (tl_edit.value[e_value.LOOK_AT_TARGET] != null)
-		return e_value.LOOK_AT_OFFSET_X + axis
-	
-	if (tl_edit.value[e_value.COPY_ROT_X + axis] && tl_edit.value[e_value.ROT_TARGET] != null)
-		return e_value.COPY_ROT_OFFSET_X + axis
-	
+	// Base 2.0.2 has no look-at/copy-rotation values (Simply Upscaled feature)
 	return e_value.ROT_X + axis
 }
 
@@ -299,12 +294,8 @@ function view_control_orientation_axis(axis)
 	unit[axis] = 1
 	
 	// Parent rotation (no scale), as used by the gizmo drawing code
-	var pmat;
-	with (tl_edit)
-	{
-		pmat = array_copy_1d(matrix_parent)
-		matrix_remove_scale(pmat)
-	}
+	var pmat = array_copy_1d(tl_edit.matrix_parent);
+	matrix_remove_scale(pmat)
 	
 	if (setting_transform_orientation = 2) // Parent: existing gizmo behaviour
 		return [unit, vec3_normalize(vec3_mul_matrix(unit, pmat))]
