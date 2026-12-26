@@ -189,3 +189,32 @@ POS/ROT/SCA values).
   X/Y/Z orientation axis lock; R,R free/trackball.
 Bridge behaviour and project format unchanged.
 - Text readability: present pass used nearest-neighbor filtering, garbling text when UI scale != 100%; now linear filtering when scaled.
+
+## Critical fixes (2026-12-26, v7, from Brooks's v6 editor test)
+- UI panels overlapping at UI scale != 100%: root cause was panel boxes
+  drawn from animated size_real_ani (last frame's size, up to 16px smaller)
+  while content minimum is 288 logical and saved sizes can be below it, so
+  content drew past its panel into neighbours. Fix: one layout pass in
+  panel_area_draw computes all side panel sizes in logical space, enforces
+  312px minimum (288 content + scrollbar) shrinking viewport first,
+  proportional shrink only when area cannot afford it (e.g. 125%+ with four
+  side panels on 1366px), size_real_ani snapped = size_real, and panel
+  content is clipped to its panel rect (clip_begin/end) so overlap drawing
+  is impossible even if a control overflows. 70/75/80/90/100% on 1366x768:
+  two right panels (624 logical) + 320 viewport fits area at every scale
+  <=100% (logical width >=1366); at 125% logical width 1093, panels shrink
+  proportionally and clip instead of overlapping.
+- S instantly set scale 0.0001: root cause was a missing-brace bug in the
+  v6 scale-cancel fix - the release block ran every frame, ended the drag
+  and finalized with manual-input mul = 0/oldval, clamped to 0.0001. Brace
+  fixed. Modal S factor is now travel-based (1.0 at press, +/- mouse travel
+  from press point), so pressing S near the pivot cannot collapse scale;
+  gizmo ratio drag guards start distance >= 24px.
+- Median/Active rotation buggy: tl_edit's Euler decomposition of the world
+  axis was applied to every selected object. Now each root-most selected
+  timeline gets the axis in its own Euler frame; descendants excluded
+  (inherit root rotation); origins orbit the median/active pivot from the
+  snapshot by total angle. Exactly once, Blender behaviour.
+- Moving affected rotation: modal G snapshots ROT at begin and restores it
+  bit-for-bit after every move update; move pipeline writes POS only.
+Bridge behaviour and project format unchanged.

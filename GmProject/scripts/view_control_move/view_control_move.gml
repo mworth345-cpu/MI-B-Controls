@@ -87,6 +87,7 @@ function view_control_move(view)
 			tl_value_set(e_value.POS_Y, pos[Y], true)
 			tl_value_set(e_value.POS_Z, pos[Z], true)
 			tl_value_set_done()
+			view_control_modal_restore_rot() // v7: move touches POS only
 		}
 		
 		// Release (Modal controls (Blender-style))
@@ -172,6 +173,7 @@ function view_control_move(view)
 			tl_value_set(e_value.POS_Y, newval[Y], true)
 			tl_value_set(e_value.POS_Z, newval[Z], true)
 			tl_value_set_done()
+			view_control_modal_restore_rot() // v7: move touches POS only
 		}
 		
 		// Release (Modal controls (Blender-style))

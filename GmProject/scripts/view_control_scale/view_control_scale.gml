@@ -222,8 +222,8 @@ function view_control_scale(view)
 		// release() sets it, else cancel finalize re-applies scale -> 0.0001
 		var modal_was_cancelled = false;
 		if (view_control_modal ? view_control_modal_release() : !mouse_left)
-			modal_was_cancelled = view_control_modal_cancelled
 		{
+			modal_was_cancelled = view_control_modal_cancelled
 			if (view_control_modal)
 			{
 				if (view_control_modal_cancelled)

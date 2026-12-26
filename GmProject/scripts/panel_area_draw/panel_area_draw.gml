@@ -28,45 +28,43 @@ function panel_area_draw()
 		size_real = size * (tab_list_amount > 0)
 	}
 	
-	// Stop panels overlapping
-	panel_map[?"left_secondary"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right_secondary"].size_real + panel_map[?"right"].size_real - panel_area_width)
-	panel_map[?"left"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real - panel_area_width)
-	panel_map[?"bottom"].size_real -= max(0, panel_map[?"top"].size_real + panel_map[?"bottom"].size_real - panel_area_height)
-	panel_map[?"right"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real - panel_area_width)
-	panel_map[?"right_secondary"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real - panel_area_width)
-	panel_map[?"top"].size_real -= max(0, panel_map[?"top"].size_real + panel_map[?"bottom"].size_real - panel_area_height)
-	with (obj_panel)
-		size_real = max(0, size_real)
-	
-	// Modal controls (Blender-style) v6 UI layout layer: side panels get a
-	// minimum logical width (content min ~288) when the area can afford it,
-	// shrinking the viewport instead of clipping panel content at <100%
-	// UI scale. Animated size is synced after all shrinking so neighbouring
-	// panels can never overlap from a stale size_real_ani.
-	var side_min = 288;
+	// v7 UI layout layer (one coordinate space: logical pixels, which is
+	// physical/scale everywhere - window_get_width, mouse, panel sizes).
+	// Root cause of overlap at UI scale != 100%: panel boxes were drawn
+	// from size_real_ani (animated, computed from last frame's size_real
+	// and up to 16px smaller), while content minimum width is 288 logical
+	// (panel_draw_content minw) and saved panel sizes can be below that;
+	// content then drew past its panel into the neighbour. Fix: compute
+	// every side panel size here, enforce content minimum when the area
+	// affords it (viewport shrinks first), shrink proportionally only
+	// when physically impossible, and snap size_real_ani = size_real so
+	// view area, panel boxes and content all use identical rects.
 	var side_names = ["left", "left_secondary", "right_secondary", "right"];
+	var side_min = 312; // 288 content min + scrollbar/padding
+	var side_total = 0;
 	for (var s = 0; s < 4; s++)
 	{
 		var pnl = panel_map[?side_names[s]];
-		if (pnl.size_real > 0 && pnl.size_real < side_min)
+		if (pnl.size_real > 0)
+			pnl.size_real = max(pnl.size_real, side_min)
+		side_total += pnl.size_real
+	}
+	var side_max = max(0, panel_area_width - 320); // keep >=320 viewport
+	if (side_total > side_max && side_total > 0)
+	{
+		for (var s = 0; s < 4; s++)
 		{
-			var total_side = panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real;
-			pnl.size_real = min(side_min, pnl.size_real + max(0, panel_area_width - 320 - total_side))
+			var pnl2 = panel_map[?side_names[s]];
+			pnl2.size_real = floor(pnl2.size_real * side_max / side_total)
 		}
 	}
+	panel_map[?"bottom"].size_real = min(panel_map[?"bottom"].size_real, max(0, panel_area_height - panel_map[?"top"].size_real - 200))
+	panel_map[?"top"].size_real = min(panel_map[?"top"].size_real, max(0, panel_area_height - panel_map[?"bottom"].size_real - 200))
 	with (obj_panel)
 	{
-		if (size_ani >= 1)
-			size_real_ani = size_real
-		else
-			size_real_ani = min(size_real_ani, size_real)
+		size_real = max(0, size_real)
+		size_real_ani = size_real // v7: no animated/logical mismatch
 	}
-	
-	// Set max size
-	panel_map[?"left"].size_real = min(panel_map[?"left"].size_real, panel_area_width)
-	panel_map[?"right"].size_real = min(panel_map[?"right"].size_real, panel_area_width)
-	panel_map[?"top"].size_real = min(panel_map[?"top"].size_real, panel_area_height)
-	panel_map[?"bottom"].size_real = min(panel_map[?"bottom"].size_real, panel_area_height)
 	
 	// Draw views
 	view_area_draw()

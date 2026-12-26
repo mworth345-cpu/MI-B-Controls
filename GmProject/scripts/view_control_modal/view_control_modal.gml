@@ -65,6 +65,13 @@ function view_control_modal_begin(mode, view)
 	view_control_modal_committed = false
 	view_control_modal_cancelled = false
 	view_control_modal_history_amount = history_amount - history_pos
+	view_control_modal_rot_snapshot = []
+	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+	{
+		var _rtl = project_timeline_list[|n];
+		if (_rtl.selected)
+			view_control_modal_rot_snapshot[array_length(view_control_modal_rot_snapshot)] = [_rtl, _rtl.value[e_value.ROT_X], _rtl.value[e_value.ROT_Y], _rtl.value[e_value.ROT_Z]]
+	}
 	
 	window_busy = "rendercontrol"
 	view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point
@@ -105,7 +112,7 @@ function view_control_modal_begin(mode, view)
 		view_control_scale_amount = 1
 		view_control_scale_coords[X] = coord[X]
 		view_control_scale_coords[Y] = coord[Y]
-		view_control_scale_start = max(1, point_distance(mouse_x - content_x, mouse_y - content_y, coord[X], coord[Y]))
+		view_control_scale_start = point_distance(mouse_x - content_x, mouse_y - content_y, coord[X], coord[Y]) // v7: travel-based factor, 1 at press
 		view_control_edit = e_view_control.SCA_XYZ
 	}
 }
@@ -717,31 +724,41 @@ function view_control_modal_rotate_update(view)
 	
 	if (delta != 0)
 	{
-		// Express world axis in object local Euler frame
-		var pmat = array_copy_1d(tl_edit.matrix_parent);
-		matrix_remove_scale(pmat)
-		var own = matrix_build(0, 0, 0, tl_edit.value[e_value.ROT_X], tl_edit.value[e_value.ROT_Y], tl_edit.value[e_value.ROT_Z], 1, 1, 1);
-		var comp = vec3_mul_matrix(world_axis, matrix_inverse(matrix_multiply(own, pmat)));
-		comp = vec3_normalize(comp)
-		
 		view_control_modal_set_start(action_tl_frame_rot)
-		// Descendants of a selected root inherit its rotation; applying ROT
-		// to them too double-rotates (median R bug). Root-most only.
-		var _desc = [];
+		// v7: each root-most selected timeline gets the world axis
+		// expressed in ITS OWN Euler frame. Previously tl_edit's
+		// decomposition was applied to every selected object, so
+		// median/active rotation spun other objects around wrong axes.
+		// Descendants inherit root rotation and are excluded (no double).
+		var _roots = [];
+		var _allsel = [];
 		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 		{
 			var _tl = project_timeline_list[|n];
-			if (_tl.selected && _tl.parent_is_selected)
+			if (_tl.selected)
 			{
-				_desc[array_length(_desc)] = _tl
-				_tl.selected = false
+				_allsel[array_length(_allsel)] = _tl
+				if (!_tl.parent_is_selected)
+					_roots[array_length(_roots)] = _tl
 			}
+			_tl.selected = false
 		}
-		tl_value_set(e_value.ROT_X, delta * comp[X], true)
-		tl_value_set(e_value.ROT_Y, delta * comp[Y], true)
-		tl_value_set(e_value.ROT_Z, delta * comp[Z], true)
-		for (var n = 0; n < array_length(_desc); n++)
-			_desc[n].selected = true
+		for (var r = 0; r < array_length(_roots); r++)
+		{
+			var _root = _roots[r];
+			var pmat = array_copy_1d(_root.matrix_parent);
+			matrix_remove_scale(pmat)
+			var own = matrix_build(0, 0, 0, _root.value[e_value.ROT_X], _root.value[e_value.ROT_Y], _root.value[e_value.ROT_Z], 1, 1, 1);
+			var comp = vec3_normalize(vec3_mul_matrix(world_axis, matrix_inverse(matrix_multiply(own, pmat))));
+			_root.selected = true
+			tl_value_set(e_value.ROT_X, delta * comp[X], true)
+			tl_value_set(e_value.ROT_Y, delta * comp[Y], true)
+			tl_value_set(e_value.ROT_Z, delta * comp[Z], true)
+			_root.selected = false
+		}
+		for (var r = 0; r < array_length(_allsel); r++)
+			_allsel[r].selected = true
+		// Orbit origins around median/active pivot (snapshot-based, total)
 		view_control_pivot_rotate_axis(world_axis, view_control_modal_total)
 		tl_value_set_done()
 	}
@@ -777,4 +794,21 @@ function view_control_orientation_ring_matrix(axis)
 		zaxis[X], zaxis[Y], zaxis[Z], 0,
 		tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z], 1];
 	return mat
+}
+
+/// view_control_modal_restore_rot()
+/// @desc v7: G (move) must touch POS only. Restore ROT bit-for-bit from
+/// the snapshot taken at modal begin after every move update, so no
+/// orientation/pipeline leak can change rotation while moving.
+function view_control_modal_restore_rot()
+{
+	if (!view_control_modal || view_control_modal_mode != "move")
+		return 0
+	for (var i = 0; i < array_length(view_control_modal_rot_snapshot); i++)
+	{
+		var _item = view_control_modal_rot_snapshot[i];
+		_item[0].value[e_value.ROT_X] = _item[1]
+		_item[0].value[e_value.ROT_Y] = _item[2]
+		_item[0].value[e_value.ROT_Z] = _item[3]
+	}
 }

@@ -22,7 +22,15 @@ function view_control_scale_all(view, mat, radius)
 			return 0
 		
 		coord = view_control_scale_coords
-		view_control_scale_amount = point_distance((mouse_wrap_x * content_width) + mouse_x - content_x, (mouse_wrap_y * content_height) + mouse_y - content_y, view_control_scale_coords[X], view_control_scale_coords[Y]) / view_control_scale_start
+		var _sdist = point_distance((mouse_wrap_x * content_width) + mouse_x - content_x, (mouse_wrap_y * content_height) + mouse_y - content_y, view_control_scale_coords[X], view_control_scale_coords[Y]);
+		// v7: modal S factor is 1 at press and grows/shrinks with mouse
+		// travel from the press point, so pressing S near the pivot no
+		// longer collapses scale toward 0. Gizmo drag keeps ratio with
+		// a guarded start distance.
+		if (view_control_modal)
+			view_control_scale_amount = max(0.01, 1 + (_sdist - view_control_scale_start) / 150)
+		else
+			view_control_scale_amount = _sdist / max(24, view_control_scale_start)
 	}
 	else if (view.control_mouseon_last = e_view_control.SCA_XYZ)
 	{
@@ -36,7 +44,7 @@ function view_control_scale_all(view, mat, radius)
 			view_control_value_scale[Z] = tl_edit.value[e_value.SCA_Z]
 			view_control_edit = e_view_control.SCA_XYZ
 			view_control_edit_view = view
-			view_control_scale_start = point_distance(mouse_x - content_x, mouse_y - content_y, coord[X], coord[Y])
+			view_control_scale_start = max(24, point_distance(mouse_x - content_x, mouse_y - content_y, coord[X], coord[Y]))
 			view_control_scale_amount = 1
 			view_control_scale_coords[X] = coord[X]
 			view_control_scale_coords[Y] = coord[Y]

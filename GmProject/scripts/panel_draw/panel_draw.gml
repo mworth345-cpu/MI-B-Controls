@@ -112,7 +112,9 @@ function panel_draw(panel)
 	content_height = boxh - (tabsh * content_tab.movable)
 	content_mouseon = (app_mouse_box(content_x, content_y, content_width, content_height) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon)
 	panel_compact = (panel.size_real <= 225)
+	clip_begin(boxx, boxy, boxw, boxh) // v7: content can never draw over neighbouring panels
 	panel_draw_content()
+	clip_end()
 	content_y = boxy
 	
 	// Tabs
