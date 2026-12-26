@@ -335,9 +335,9 @@ function view_control_pivot_snapshot_take()
 	var median = vec3(0);
 	var count = 0;
 	
-	for (var n = 0; n < instance_number(obj_timeline); n++)
+	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 	{
-		var tl = instance_find(obj_timeline, n);
+		var tl = project_timeline_list[|n];
 		if (!tl.selected || tl.hide)
 			continue
 		
@@ -485,9 +485,9 @@ function view_control_box_select_update(view)
 		tl_deselect_all()
 	}
 	
-	for (var n = 0; n < instance_number(obj_timeline); n++)
+	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 	{
-		var tl = instance_find(obj_timeline, n);
+		var tl = project_timeline_list[|n];
 		if (tl.hide || !tl.value_inherit[e_value.VISIBLE] || tl.selected)
 			continue
 		
