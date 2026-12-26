@@ -98,16 +98,24 @@ function view_control_scale(view)
 			}
 			
 			// Update
-			tl_value_set_start(action_tl_frame_scale_xyz, true)
+			view_control_modal_set_start(action_tl_frame_scale_xyz)
 			tl_value_set(e_value.SCA_X, scale[X], true)
 			tl_value_set(e_value.SCA_Y, scale[Y], true)
 			tl_value_set(e_value.SCA_Z, scale[Z], true)
 			tl_value_set_done()
 		}
 		
-		// Release
-		if (!mouse_left)
+		// Release (Modal controls (Blender-style))
+		if (view_control_modal ? view_control_modal_release() : !mouse_left)
 		{
+			if (view_control_modal)
+			{
+				if (view_control_modal_cancelled)
+					view_control_modal_cancel()
+				view_control_modal_reset()
+				app_mouse_clear()
+			}
+			view_control_pivot_snapshot = null
 			window_busy = ""
 			view_control_edit = null
 			view_control_plane = false
@@ -144,14 +152,24 @@ function view_control_scale(view)
 			newval -= tl_edit.value[e_value.SCA_X + axis_edit]
 			
 			// Update
-			tl_value_set_start(action_tl_frame_scale, true)
+			view_control_modal_set_start(action_tl_frame_scale)
 			tl_value_set(e_value.SCA_X + axis_edit, newval, true)
+			if (view_control_value != 0)
+				view_control_pivot_scale(axis_edit, (view_control_value + move) / view_control_value) // Median Point
 			tl_value_set_done()
 		}
 		
-		// Release
-		if (!mouse_left)
+		// Release (Modal controls (Blender-style))
+		if (view_control_modal ? view_control_modal_release() : !mouse_left)
 		{
+			if (view_control_modal)
+			{
+				if (view_control_modal_cancelled)
+					view_control_modal_cancel()
+				view_control_modal_reset()
+				app_mouse_clear()
+			}
+			view_control_pivot_snapshot = null
 			window_busy = ""
 			view_control_edit = null
 			view_control_matrix = null
@@ -186,11 +204,28 @@ function view_control_scale(view)
 			// Update
 			axis_edit = X
 			action_tl_frame_scale_all_axis(scaleval, true)
+			
+			// Modal controls (Blender-style): Median Point for uniform scale
+			if (view_control_pivot_snapshot != null)
+			{
+				view_control_modal_set_start(action_tl_frame_pos_xyz)
+				view_control_pivot_scale(-1, view_control_scale_amount)
+				tl_value_set_done()
+			}
 		}
 		
-		// Release
-		if (!mouse_left)
+		// Release (Modal controls (Blender-style))
+		var modal_was_cancelled = view_control_modal_cancelled;
+		if (view_control_modal ? view_control_modal_release() : !mouse_left)
 		{
+			if (view_control_modal)
+			{
+				if (view_control_modal_cancelled)
+					view_control_modal_cancel()
+				view_control_modal_reset()
+				app_mouse_clear()
+			}
+			view_control_pivot_snapshot = null
 			window_busy = ""
 			view_control_edit = null
 			view_control_scale_amount = 1
@@ -198,9 +233,13 @@ function view_control_scale(view)
 			view_control_length = null
 			view_control_value = 0
 			
-			// End dragging
-			axis_edit = X
-			action_tl_frame_scale_all_axis(0, false)
+			// End dragging (Modal controls (Blender-style): on cancel the undo
+			// unwind above already restored values; finalize would re-apply)
+			if (!modal_was_cancelled)
+			{
+				axis_edit = X
+				action_tl_frame_scale_all_axis(0, false)
+			}
 		}
 	}
 }

@@ -82,16 +82,24 @@ function view_control_move(view)
 			}
 			
 			// Update
-			tl_value_set_start(action_tl_frame_pos_xyz, true)
+			view_control_modal_set_start(action_tl_frame_pos_xyz)
 			tl_value_set(e_value.POS_X, pos[X], true)
 			tl_value_set(e_value.POS_Y, pos[Y], true)
 			tl_value_set(e_value.POS_Z, pos[Z], true)
 			tl_value_set_done()
 		}
 		
-		// Release
-		if (!mouse_left)
+		// Release (Modal controls (Blender-style))
+		if (view_control_modal ? view_control_modal_release() : !mouse_left)
 		{
+			if (view_control_modal)
+			{
+				if (view_control_modal_cancelled)
+					view_control_modal_cancel()
+				view_control_modal_reset()
+				app_mouse_clear()
+			}
+			view_control_pivot_snapshot = null
 			window_busy = ""
 			view_control_edit = null
 			view_control_plane = false
@@ -109,6 +117,19 @@ function view_control_move(view)
 			move = vec3(0)
 			axis_edit = view_control_edit - e_view_control.POS_X
 			
+			// Modal controls (Blender-style): orientation axis (screen vec + parent-space dir)
+			var orient_dir = null;
+			if (view_control_modal && setting_transform_orientation != 2)
+			{
+				var od = view_control_orientation_axis(axis_edit);
+				orient_dir = od[0]
+				var c2d = point3D_project(tl_edit.world_pos, view_proj_matrix, content_width, content_height);
+				var e2d = point3D_project(point3D_add(tl_edit.world_pos, vec3_mul(od[1], len)), view_proj_matrix, content_width, content_height);
+				if (!point3D_project_error)
+					view_control_vec = point2D_sub(e2d, c2d)
+				veclen = vec2_length(view_control_vec)
+			}
+			
 			// Find move factor
 			vecmouse = vec2(mouse_dx, mouse_dy)
 			vecdot = vec2_dot(vec2_normalize(view_control_vec), vec2_normalize(vecmouse))
@@ -120,6 +141,14 @@ function view_control_move(view)
 				move[axis_edit] = snap(view_control_move_distance, snapval)
 			else
 				move[axis_edit] = view_control_move_distance
+			
+			// Modal controls (Blender-style): spread oriented distance over POS components
+			if (orient_dir != null)
+			{
+				var odist = move[axis_edit];
+				for (var i = X; i <= Z; i++)
+					move[i] = orient_dir[i] * odist
+			}
 			
 			for (var i = X; i <= Z; i++)
 			{
@@ -136,16 +165,24 @@ function view_control_move(view)
 			}
 			
 			// Update
-			tl_value_set_start(action_tl_frame_pos_xyz, true)
+			view_control_modal_set_start(action_tl_frame_pos_xyz)
 			tl_value_set(e_value.POS_X, newval[X], true)
 			tl_value_set(e_value.POS_Y, newval[Y], true)
 			tl_value_set(e_value.POS_Z, newval[Z], true)
 			tl_value_set_done()
 		}
 		
-		// Release
-		if (!mouse_left)
+		// Release (Modal controls (Blender-style))
+		if (view_control_modal ? view_control_modal_release() : !mouse_left)
 		{
+			if (view_control_modal)
+			{
+				if (view_control_modal_cancelled)
+					view_control_modal_cancel()
+				view_control_modal_reset()
+				app_mouse_clear()
+			}
+			view_control_pivot_snapshot = null
 			window_busy = ""
 			view_control_edit = null
 			view_control_value = 0

@@ -16,7 +16,8 @@ function view_control_scale_all(view, mat, radius)
 	coord[Y] = round(coord[Y])
 	
 	// Check state
-	if (window_busy = "rendercontrol")
+	if (window_busy = "rendercontrol"
+			view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point)
 	{
 		if (view_control_edit != e_view_control.SCA_XYZ || view_control_edit_view != view)
 			return 0

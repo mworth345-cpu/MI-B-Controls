@@ -96,3 +96,39 @@ model (path). set_keyframe accepts all value types: number, bool, color
 ground/image resource assignment), language load, Minecraft assets version
 switch, program mode (trial gate), watermark image import, arbitrary code
 execution (never), modal file-picker flows.
+
+## Blender-style transform controls + UI scale fix (2026-12-26, v4)
+Ported modal controls from the Simply Upscaled fork (misu-src, 2026-12-06)
+onto base 2.0.2, hunks only; all code marked `// Modal controls (Blender-style)`.
+- G/R/S modal transform (Move/Rotate/Scale keys): mouse moves selection, no
+  button held; click/Enter confirm, Esc/right-click cancel+restore, X/Y/Z axis
+  lock, Shift precision. Setting `setting_blender_modal_controls` default ON
+  (Settings > Controls), persisted.
+- Transform orientation: Global (default), Local, Parent, View. Alt+Space
+  cycles; button in Settings > Controls; persisted. Applies to modal G axis
+  locks (direction converted into parent-space POS components; screen drag
+  direction projected from the oriented axis). Parent = previous gizmo
+  behaviour. Limitation: gizmo arrows/rings still draw parent-space, and
+  modal R/S axis locks still edit the object's own Euler/scale axis (Mine-
+  imator has no world-axis rotation value), so orientation mainly changes G.
+- Pivot point: Individual Origins (default = previous behaviour, each object
+  rotates/scales around its own origin) and Median Point (selected origins
+  orbit/scale around their average world point). Alt+. cycles; button in
+  Settings > Controls; persisted. Applies to modal + gizmo rotate, single-axis
+  scale and uniform scale with 2+ selected. POS is registered in the same
+  history entry (uniform scale: separate POS entry, so undo is two steps).
+  Limitation: plane-scale gizmo does not median-pivot; median rotation is
+  around the world axis, approximate for deeply nested parents.
+- Box select: B over a viewport starts, move mouse, left-click confirms;
+  Shift+B adds to selection; Esc cancels. Selects timelines whose origin
+  projects inside the rectangle (hidden timelines skipped).
+- UI scale fix: upstream setting was buggy - the menu only appeared when DPI
+  default > 1 (never on 1366x768), only offered 100/200/300%, C++ clamped
+  1.0-3.0, and the action never called interface_scale_set (only load did).
+  Now: always shown in Settings > Interface, 50%-200% steps (50/60/70/75/80/
+  90/100/110/125/150/200), C++ clamp 0.5-2.0, applies live on change and
+  persists. It scales the whole interface surface (fonts, buttons, panels,
+  timeline) because App->scale divides logical window size; below 100% gives
+  more room on small screens, text gets smaller/blurrier. If layout looks
+  wrong after changing live, restart the app.
+Bridge behaviour unchanged.

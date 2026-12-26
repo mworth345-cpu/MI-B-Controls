@@ -23,7 +23,7 @@ function view_control_move_pan(view, radius)
 		
 		view_control_plane_update()
 		
-		if (mouse_left_released)
+		if ((mouse_left_released && !view_control_modal))
 		{
 			window_busy = ""
 			view_control_edit = null

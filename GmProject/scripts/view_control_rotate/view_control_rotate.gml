@@ -56,14 +56,23 @@ function view_control_rotate(view)
 			newval -= tl_edit.value[e_value.ROT_X + axis_edit]
 			
 			// Update
-			tl_value_set_start(action_tl_frame_rot, true)
+			view_control_modal_set_start(action_tl_frame_rot)
 			tl_value_set(e_value.ROT_X + axis_edit, newval, true)
+			view_control_pivot_rotate(axis_edit, axesang) // Modal controls (Blender-style): Median Point
 			tl_value_set_done()
 		}
 		
-		// Release
-		if (!mouse_left)
+		// Release (Modal controls (Blender-style))
+		if (view_control_modal ? view_control_modal_release() : !mouse_left)
 		{
+			if (view_control_modal)
+			{
+				if (view_control_modal_cancelled)
+					view_control_modal_cancel()
+				view_control_modal_reset()
+				app_mouse_clear()
+			}
+			view_control_pivot_snapshot = null
 			window_busy = ""
 			view_control_edit = null
 			view_control_matrix = null

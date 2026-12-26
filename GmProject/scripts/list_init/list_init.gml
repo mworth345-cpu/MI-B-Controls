@@ -1381,11 +1381,17 @@ function list_init(name)
 		
 		case "settingsinterfacescale":
 		{
+			menu_add_item(0.5, "50%")
+			menu_add_item(0.6, "60%")
+			menu_add_item(0.7, "70%")
+			menu_add_item(0.75, "75%")
+			menu_add_item(0.8, "80%")
+			menu_add_item(0.9, "90%")
 			menu_add_item(1, "100%")
-			if (interface_scale_default_get() >= 2)
-				menu_add_item(2, "200%")
-			if (interface_scale_default_get() >= 3)
-				menu_add_item(3, "300%")
+			menu_add_item(1.1, "110%")
+			menu_add_item(1.25, "125%")
+			menu_add_item(1.5, "150%")
+			menu_add_item(2, "200%")
 			break
 		}
 		

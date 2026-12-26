@@ -139,6 +139,14 @@ function app_update_keyboard()
 			}
 		}
 		
+		// Modal controls (Blender-style)
+		if (keybinds[e_keybind.TOOL_MOVE].pressed && setting_blender_modal_controls && tl_edit != null)
+		{
+			setting_tool_move = true
+			tl_edit.show_tool_position = true
+			view_control_modal_request("move")
+		}
+		
 		if (keybinds[e_keybind.TOOL_ROTATE].pressed)
 		{
 			if (setting_separate_tool_modes)
@@ -151,6 +159,13 @@ function app_update_keyboard()
 				setting_tool_rotate = !setting_tool_rotate
 				setting_tool_scale = false
 			}
+		}
+		
+		// Modal controls (Blender-style)
+		if (keybinds[e_keybind.TOOL_ROTATE].pressed && setting_blender_modal_controls && tl_edit != null)
+		{
+			setting_tool_rotate = true
+			view_control_modal_request("rotate")
 		}
 		
 		if (keybinds[e_keybind.TOOL_SCALE].pressed)
@@ -172,6 +187,23 @@ function app_update_keyboard()
 				}
 			}
 		}
+		
+		// Modal controls (Blender-style)
+		if (keybinds[e_keybind.TOOL_SCALE].pressed && setting_blender_modal_controls && tl_edit != null)
+		{
+			setting_tool_scale = true
+			view_control_modal_request("scale")
+		}
+		
+		// Modal controls (Blender-style): box select + orientation/pivot cycles
+		if (setting_blender_modal_controls && keyboard_check_pressed(ord("B")) && !keyboard_check(vk_control) && !keyboard_check(vk_alt))
+			view_control_box_select_request()
+		
+		if (keyboard_check(vk_alt) && keyboard_check_pressed(vk_space))
+			setting_transform_orientation = (setting_transform_orientation + 1) mod 4
+		
+		if (keyboard_check(vk_alt) && keyboard_check_pressed(ord(".")))
+			setting_transform_pivot = (setting_transform_pivot + 1) mod 2
 		
 		if (keybinds[e_keybind.TOOL_BEND].pressed)
 		{
@@ -262,6 +294,8 @@ function app_update_keyboard()
 	}
 	
 	textbox_isediting_respond = false
+	
+	view_control_modal_update_keyboard() // Modal controls (Blender-style)
 	
 	// Dragger changes
 	if (!textbox_isediting)

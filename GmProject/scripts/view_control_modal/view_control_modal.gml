@@ -1,0 +1,513 @@
+/// view_control_modal_*()
+/// @desc Modal controls (Blender-style): press G/R/S with a selection to transform it
+/// by moving the mouse with no button held. Left click or Enter confirms, Esc or
+/// right click cancels and restores, X/Y/Z lock to an axis mid-gesture and Shift
+/// gives precision (via the existing dragger_multiplier).
+/// A modal session reuses the regular gizmo drag machinery: it synthesizes the
+/// drag-start the gizmo parts perform on mouse press, lets the per-frame updates
+/// in view_control_move/rotate/scale run as usual, and only replaces the
+/// "end when the mouse button is released" test with confirm/cancel tests.
+
+/// view_control_modal_request(mode)
+/// @arg mode
+/// @desc Called from app_update_keyboard when a tool key is pressed. Remembers the
+/// request; the session itself is started by view_update_surface on the view the
+/// mouse is over, since all gizmo interaction lives in the draw phase.
+
+function view_control_modal_request(mode)
+{
+	// Modal controls (Blender-style)
+	if (view_control_modal || window_busy != "")
+		return 0
+	
+	if (view_second.show && view_second.mouseon)
+	{
+		view_control_modal_pending = mode
+		view_control_modal_pending_view = view_second
+	}
+	else if (view_main.mouseon)
+	{
+		view_control_modal_pending = mode
+		view_control_modal_pending_view = view_main
+	}
+}
+
+/// view_control_modal_begin(mode, view)
+/// @arg mode
+/// @arg view
+/// @desc Starts a modal session on the given view, mirroring the drag-start code
+/// of the gizmo part functions (view_control_move_pan, view_control_rotate_axis,
+/// view_control_scale_all) so the regular drag updates take over from here.
+
+function view_control_modal_begin(mode, view)
+{
+	// Modal controls (Blender-style)
+	if (view_control_modal || window_busy != "" || tl_edit = null)
+		return 0
+	
+	// The edited timeline must support the requested transform
+	if (mode = "move" && !tl_edit.value_type[e_value_type.TRANSFORM_POS])
+		return 0
+	
+	if (mode = "rotate" && !tl_edit.value_type[e_value_type.TRANSFORM_ROT])
+		return 0
+	
+	if (mode = "scale" && !tl_edit.value_type[e_value_type.TRANSFORM_SCA])
+		return 0
+	
+	view_control_modal = true
+	view_control_modal_mode = mode
+	view_control_modal_axis = -1
+	view_control_modal_committed = false
+	view_control_modal_cancelled = false
+	view_control_modal_history_amount = history_amount - history_pos
+	
+	window_busy = "rendercontrol"
+	view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point
+	view_control_edit_view = view
+	view_control_move_distance = 0
+	
+	if (mode = "move")
+	{
+		// Free move on the camera-facing plane through the object, like the POS_PAN gizmo
+		var normal = vec3_normalize(point3D_sub(cam_from, tl_edit.world_pos));
+		
+		view_control_plane_start(tl_edit.world_pos, normal)
+		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
+		view_control_edit = e_view_control.POS_PAN
+	}
+	else if (mode = "rotate")
+	{
+		// Start on the up axis ring, X/Y/Z switch rings mid-gesture
+		view_control_modal_axis = (setting_z_is_up ? Z : Y)
+		view_control_value = tl_edit.value[view_control_modal_rotate_value_id(view_control_modal_axis)]
+		view_control_edit = e_view_control.ROT_X + view_control_modal_axis
+	}
+	else if (mode = "scale")
+	{
+		// Uniform scale, like the SCA_XYZ gizmo
+		var coord = point3D_project(tl_edit.world_pos, view_proj_matrix, content_width, content_height);
+		
+		if (point3D_project_error)
+		{
+			view_control_modal_reset()
+			window_busy = ""
+			return 0
+		}
+		
+		view_control_value_scale = point3D(tl_edit.value[e_value.SCA_X], tl_edit.value[e_value.SCA_Y], tl_edit.value[e_value.SCA_Z])
+		view_control_scale_amount = 1
+		view_control_scale_coords[X] = coord[X]
+		view_control_scale_coords[Y] = coord[Y]
+		view_control_scale_start = max(1, point_distance(mouse_x - content_x, mouse_y - content_y, coord[X], coord[Y]))
+		view_control_edit = e_view_control.SCA_XYZ
+	}
+}
+
+/// view_control_modal_rotate_value_id(axis)
+/// @arg axis
+/// @desc Returns the value ID a rotate drag edits for the given axis, mirroring
+/// the selection in view_control_rotate (look-at offsets and copied rotations included).
+
+function view_control_modal_rotate_value_id(axis)
+{
+	if (tl_edit.value[e_value.LOOK_AT_TARGET] != null)
+		return e_value.LOOK_AT_OFFSET_X + axis
+	
+	if (tl_edit.value[e_value.COPY_ROT_X + axis] && tl_edit.value[e_value.ROT_TARGET] != null)
+		return e_value.COPY_ROT_OFFSET_X + axis
+	
+	return e_value.ROT_X + axis
+}
+
+/// view_control_modal_set_axis(axis)
+/// @arg axis
+/// @desc Locks the modal session to the given axis. The offset applied so far is
+/// folded into the drag-start snapshot and accumulation restarts on the new axis,
+/// so the object does not jump when switching.
+
+function view_control_modal_set_axis(axis)
+{
+	// Modal controls (Blender-style)
+	if (!view_control_modal || axis = view_control_modal_axis)
+		return 0
+	
+	if (view_control_modal_mode = "move")
+	{
+		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
+		view_control_move_distance = 0
+		view_control_flip = view_control_move_flip_axis[axis]
+		view_control_edit = e_view_control.POS_X + axis
+	}
+	else if (view_control_modal_mode = "rotate")
+	{
+		view_control_value = tl_edit.value[view_control_modal_rotate_value_id(axis)]
+		view_control_move_distance = 0
+		view_control_edit = e_view_control.ROT_X + axis
+	}
+	else if (view_control_modal_mode = "scale")
+	{
+		// Single-axis scale gizmos are not drawn while the frame editor links all scale axes
+		if (frame_editor.transform.scale_all)
+			return 0
+		
+		view_control_value = tl_edit.value[e_value.SCA_X + axis]
+		view_control_move_distance = 0
+		view_control_edit = e_view_control.SCA_X + axis
+	}
+	
+	view_control_modal_axis = axis
+	view_control_pivot_snapshot_take() // Modal controls (Blender-style): re-snapshot, totals restart
+}
+
+/// view_control_modal_update_keyboard()
+/// @desc Per-step modal keyboard handling (axis locks), called from app_update_keyboard.
+
+function view_control_modal_update_keyboard()
+{
+	// Modal controls (Blender-style)
+	if (!view_control_modal)
+	{
+		// A request whose view never started a session (eg. the selection was lost) expires
+		if (view_control_modal_pending != "" && tl_edit = null)
+		{
+			view_control_modal_pending = ""
+			view_control_modal_pending_view = null
+		}
+		
+		return 0
+	}
+	
+	// Watchdog: if the drag ended through another path (eg. the edited timeline
+	// was removed), drop the session instead of leaving the modal state stuck
+	if (window_busy != "rendercontrol")
+	{
+		view_control_modal_reset()
+		return 0
+	}
+	
+	if (keyboard_check_pressed(ord("X")))
+		view_control_modal_set_axis(X)
+	
+	if (keyboard_check_pressed(ord("Y")))
+		view_control_modal_set_axis(Y)
+	
+	if (keyboard_check_pressed(ord("Z")))
+		view_control_modal_set_axis(Z)
+}
+
+/// view_control_modal_release()
+/// @desc Returns true when the modal session should end this frame: left click or
+/// Enter confirms, Esc or right click cancels (flagged in view_control_modal_cancelled).
+/// Used instead of the regular "!mouse_left" test by the drag updates while modal.
+
+function view_control_modal_release()
+{
+	// Modal controls (Blender-style)
+	if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
+	{
+		view_control_modal_cancelled = true
+		return true
+	}
+	
+	return (mouse_left_pressed || keyboard_check_pressed(vk_enter))
+}
+
+/// view_control_modal_cancel()
+/// @desc Unwinds exactly the history entries the modal session created, restoring
+/// the values from before the gesture. The first commit of a session always creates
+/// a fresh entry (see view_control_modal_set_start), so the count is exact.
+
+function view_control_modal_cancel()
+{
+	// Modal controls (Blender-style)
+	var entries = history_amount - view_control_modal_history_amount;
+	
+	while (entries > 0)
+	{
+		action_toolbar_undo()
+		entries--
+	}
+}
+
+/// view_control_modal_reset()
+/// @desc Clears the modal session state (the drag globals are reset by the
+/// regular release code in the view_control_* functions).
+
+function view_control_modal_reset()
+{
+	// Modal controls (Blender-style)
+	view_control_modal = false
+	view_control_modal_mode = ""
+	view_control_modal_axis = -1
+	view_control_modal_committed = false
+	view_control_modal_cancelled = false
+	view_control_pivot_snapshot = null
+}
+
+/// view_control_modal_set_start(script)
+/// @arg script
+/// @desc Drop-in replacement for the tl_value_set_start(script, true) calls in the
+/// gizmo drag updates. While modal, the first commit of a session is forced to
+/// create a fresh history entry instead of merging into the previous action, so
+/// Esc-cancel can unwind exactly this gesture. Non-modal drags are unaffected.
+
+function view_control_modal_set_start(script)
+{
+	// Modal controls (Blender-style)
+	if (view_control_modal && !view_control_modal_committed)
+	{
+		tl_value_set_start(script, false)
+		view_control_modal_committed = true
+	}
+	else
+		tl_value_set_start(script, true)
+}
+
+/// Modal controls (Blender-style): transform orientation + pivot + box select
+/// Orientation (setting_transform_orientation): 0 Global, 1 Local, 2 Parent, 3 View.
+/// Pivot (setting_transform_pivot): 0 Individual Origins (Mine-imator default
+/// behaviour), 1 Median Point.
+
+function view_control_orientation_name()
+{
+	// Modal controls (Blender-style)
+	if (setting_transform_orientation = 1)
+		return "Local"
+	if (setting_transform_orientation = 2)
+		return "Parent"
+	if (setting_transform_orientation = 3)
+		return "View"
+	return "Global"
+}
+
+function view_control_pivot_name()
+{
+	// Modal controls (Blender-style)
+	return (setting_transform_pivot = 1 ? "Median Point" : "Individual Origins")
+}
+
+/// view_control_orientation_axis(axis)
+/// @arg axis
+/// @desc Returns [dir_parent_space, dir_world_space] unit vectors for the given
+/// axis under the current orientation, for tl_edit. POS values live in parent
+/// space, so modal move applies dir_parent_space * distance.
+function view_control_orientation_axis(axis)
+{
+	// Modal controls (Blender-style)
+	var unit = vec3(0);
+	unit[axis] = 1
+	
+	// Parent rotation (no scale), as used by the gizmo drawing code
+	var pmat;
+	with (tl_edit)
+	{
+		pmat = array_copy_1d(matrix_parent)
+		matrix_remove_scale(pmat)
+	}
+	
+	if (setting_transform_orientation = 2) // Parent: existing gizmo behaviour
+		return [unit, vec3_normalize(vec3_mul_matrix(unit, pmat))]
+	
+	if (setting_transform_orientation = 1) // Local: object's own rotated axes
+	{
+		var own = matrix_build(0, 0, 0, tl_edit.value[e_value.ROT_X], tl_edit.value[e_value.ROT_Y], tl_edit.value[e_value.ROT_Z], 1, 1, 1);
+		var dirp = vec3_normalize(vec3_mul_matrix(unit, own));
+		return [dirp, vec3_normalize(vec3_mul_matrix(dirp, pmat))]
+	}
+	
+	if (setting_transform_orientation = 3) // View: X right, Y forward, Z up (camera)
+	{
+		var fwd = vec3_normalize(point3D_sub(cam_to, cam_from));
+		var up = vec3_normalize(cam_up);
+		var right = vec3_normalize(vec3_cross(fwd, up));
+		var dirw = (axis = X ? right : (axis = Y ? fwd : up));
+		return [vec3_normalize(vec3_mul_matrix(dirw, matrix_inverse(pmat))), dirw]
+	}
+	
+	// Global: world axes
+	return [vec3_normalize(vec3_mul_matrix(unit, matrix_inverse(pmat))), unit]
+}
+
+/// view_control_pivot_snapshot_take()
+/// @desc Snapshots selected timelines' world positions and POS values plus the
+/// median (average) world point, for Median Point rotate/scale.
+function view_control_pivot_snapshot_take()
+{
+	// Modal controls (Blender-style)
+	view_control_pivot_snapshot = null
+	
+	if (setting_transform_pivot != 1 || tl_edit_amount < 2)
+		return 0
+	
+	var items = [];
+	var median = vec3(0);
+	var count = 0;
+	
+	with (obj_timeline)
+	{
+		if (!selected || hide)
+			continue
+		
+		var pmat = array_copy_1d(matrix_parent);
+		matrix_remove_scale(pmat)
+		items[array_length(items)] = [id, point3D_copy(world_pos), point3D(value[e_value.POS_X], value[e_value.POS_Y], value[e_value.POS_Z]), pmat])
+		median = point3D_add(median, world_pos)
+		count++
+	}
+	
+	if (count < 2)
+		return 0
+	
+	median = vec3_mul(median, 1 / count)
+	view_control_pivot_snapshot = [median, items]
+}
+
+/// view_control_pivot_apply_offset(item, new_world)
+/// @desc Writes POS for one snapshot item so its origin lands at new_world.
+/// Must be called between tl_value_set_start/done so POS is in the history entry.
+function view_control_pivot_apply_offset(item, new_world)
+{
+	// Modal controls (Blender-style)
+	var tl = item[0];
+	var delta_world = point3D_sub(new_world, item[1]);
+	var delta_parent = vec3_mul_matrix(delta_world, matrix_inverse(item[3]));
+	
+	with (tl)
+	{
+		value[e_value.POS_X] = item[2][X] + delta_parent[X] / max(0.0001, value_inherit[e_value.SCA_X])
+		value[e_value.POS_Y] = item[2][Y] + delta_parent[Y] / max(0.0001, value_inherit[e_value.SCA_Y])
+		value[e_value.POS_Z] = item[2][Z] + delta_parent[Z] / max(0.0001, value_inherit[e_value.SCA_Z])
+		update_matrix = true
+	}
+}
+
+function view_control_pivot_register_pos()
+{
+	// Modal controls (Blender-style): register POS_X/Y/Z in the open history
+	// entry (adding 0) so undo/cancel also restores median-pivot positions.
+	tl_value_set(e_value.POS_X, 0, true)
+	tl_value_set(e_value.POS_Y, 0, true)
+	tl_value_set(e_value.POS_Z, 0, true)
+}
+
+/// view_control_pivot_rotate(axis, total_degrees)
+/// @desc Median Point: orbit selected origins around the median point.
+function view_control_pivot_rotate(axis, total_degrees)
+{
+	// Modal controls (Blender-style)
+	if (view_control_pivot_snapshot = null)
+		return 0
+	
+	var median = view_control_pivot_snapshot[0];
+	var items = view_control_pivot_snapshot[1];
+	var rot = vec3(0);
+	rot[axis] = total_degrees
+	var rmat = matrix_build(0, 0, 0, rot[X], rot[Y], rot[Z], 1, 1, 1);
+	
+	view_control_pivot_register_pos()
+	
+	for (var i = 0; i < array_length(items); i++)
+	{
+		var offset = point3D_sub(items[i][1], median);
+		var new_world = point3D_add(median, vec3_mul_matrix(offset, rmat));
+		view_control_pivot_apply_offset(items[i], new_world)
+	}
+}
+
+/// view_control_pivot_scale(axis, factor)
+/// @desc Median Point: scale selected origins' offsets from the median point.
+/// axis -1 = uniform.
+function view_control_pivot_scale(axis, factor)
+{
+	// Modal controls (Blender-style)
+	if (view_control_pivot_snapshot = null)
+		return 0
+	
+	var median = view_control_pivot_snapshot[0];
+	var items = view_control_pivot_snapshot[1];
+	
+	view_control_pivot_register_pos()
+	
+	for (var i = 0; i < array_length(items); i++)
+	{
+		var offset = point3D_sub(items[i][1], median);
+		if (axis < 0)
+			offset = vec3_mul(offset, factor)
+		else
+			offset[axis] *= factor
+		view_control_pivot_apply_offset(items[i], point3D_add(median, offset))
+	}
+}
+
+/// Box select (Blender B key): press B over a viewport, drag a rectangle,
+/// release to select timelines whose origin projects inside it.
+/// Shift held when pressing B adds to the current selection. Esc cancels.
+function view_control_box_select_request()
+{
+	// Modal controls (Blender-style)
+	if (view_control_box_select || view_control_modal || window_busy != "")
+		return 0
+	
+	if (view_second.show && view_second.mouseon)
+		view_control_box_view = view_second
+	else if (view_main.mouseon)
+		view_control_box_view = view_main
+	else
+		return 0
+	
+	view_control_box_select = true
+	view_control_box_add = keyboard_check(vk_shift)
+	view_control_box_start = [mouse_x, mouse_y]
+}
+
+function view_control_box_select_update(view)
+{
+	// Modal controls (Blender-style): called from view_update_surface for the
+	// box-select view, inside the render target so coordinates are content-local.
+	if (!view_control_box_select || view != view_control_box_view)
+		return 0
+	
+	var x1 = view_control_box_start[X] - content_x;
+	var y1 = view_control_box_start[Y] - content_y;
+	var x2 = mouse_x - content_x;
+	var y2 = mouse_y - content_y;
+	
+	// Draw rectangle outline
+	draw_set_color(c_white)
+	draw_rectangle(min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2), true)
+	
+	if (keyboard_check_pressed(vk_escape))
+	{
+		view_control_box_select = false
+		view_control_box_view = null
+		return 0
+	}
+	
+	if (!mouse_left_pressed)
+		return 0
+	
+	// Finish: select timelines whose projected origin is inside the box
+	var bx1 = min(x1, x2), by1 = min(y1, y2), bx2 = max(x1, x2), by2 = max(y1, y2);
+	
+	if (!view_control_box_add)
+	{
+		tl_deselect_all()
+	}
+	
+	with (obj_timeline)
+	{
+		if (hide || !value_inherit[e_value.VISIBLE] || selected)
+			continue
+		
+		var coord = point3D_project(world_pos, view_proj_matrix, content_width, content_height);
+		if (point3D_project_error)
+			continue
+		
+		if (coord[X] >= bx1 && coord[X] <= bx2 && coord[Y] >= by1 && coord[Y] <= by2)
+			tl_select()
+	}
+	
+	view_control_box_select = false
+	view_control_box_view = null
+}

@@ -81,7 +81,7 @@ function view_control_move_plane(view, control, axes, color, mat, normal, corner
 		
 		draw_set_color(c_white)
 		
-		if (mouse_left_released)
+		if ((mouse_left_released && !view_control_modal))
 		{
 			window_busy = ""
 			view_control_edit = null

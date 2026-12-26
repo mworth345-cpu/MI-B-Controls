@@ -57,8 +57,7 @@ function tab_settings_interface()
 	draw_button_icon("settingslanguageadd", dx + 24 + 4, dy, 24, 24, false, icons.PLUS, language_add, false, "tooltiplanguageadd")
 	tab_next()
 	
-	// Scale
-	if (interface_scale_default_get() > 1)
+	// Scale (always shown: small screens need below-100% too)
 	{
 		tab_control_switch()
 		draw_switch("settingsinterfacescaleauto", dx, dy, setting_interface_scale_auto, action_setting_interface_scale_auto, "settingsinterfacescaleautotip")

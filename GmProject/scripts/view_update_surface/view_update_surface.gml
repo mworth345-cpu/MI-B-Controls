@@ -61,6 +61,16 @@ function view_update_surface(view, cam)
 					}
 				}
 				
+				// Modal controls (Blender-style): start session requested via keyboard
+				if (view_control_modal_pending != "" && view = view_control_modal_pending_view)
+				{
+					view_control_modal_begin(view_control_modal_pending, view)
+					view_control_modal_pending = ""
+					view_control_modal_pending_view = null
+				}
+				
+				view_control_box_select_update(view) // Modal controls (Blender-style)
+				
 				// Controls
 				if (tl_edit != null && tl_edit != cam && view.gizmos)
 				{

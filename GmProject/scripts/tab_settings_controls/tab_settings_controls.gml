@@ -152,6 +152,19 @@ function tab_settings_controls()
 	draw_dragger("settingsslowmodifier", dx, dy, dragger_width, setting_slow_modifier, 0.01, 0, no_limit, 0.25, 0, tab.controls.tbx_slow_modifier, action_setting_slow_modifier)
 	tab_next()
 	
+	// Modal controls (Blender-style)
+	tab_control_switch()
+	draw_switch("settingsblendermodalcontrols", dx, dy, setting_blender_modal_controls, action_setting_blender_modal_controls, "settingsblendermodalcontrolstip")
+	tab_next()
+	
+	tab_control_button_label()
+	draw_button_label("settingstransformorientation" + string_lower(view_control_orientation_name()), dx + dw/2, dy, null, null, e_button.PRIMARY, action_setting_transform_orientation, fa_middle)
+	tab_next()
+	
+	tab_control_button_label()
+	draw_button_label(setting_transform_pivot = 1 ? "settingstransformpivotmedian" : "settingstransformpivotindividual", dx + dw/2, dy, null, null, e_button.PRIMARY, action_setting_transform_pivot, fa_middle)
+	tab_next()
+	
 	// Restore controls
 	tab_control_button_label()
 	draw_button_label("settingscontrolsrestoredefaults", dx + dw/2, dy, null, icons.RESET, e_button.PRIMARY, action_restore_controls, fa_middle)
