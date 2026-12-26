@@ -20,6 +20,7 @@
 #include <QNetworkInterface>
 #include <QStyle>
 #include <QTimer>
+#include <algorithm>
 #include <QStandardPaths>
 
 #ifdef OS_WINDOWS
@@ -264,7 +265,7 @@ namespace CppProject
 
 		if (rect == QRect()) // Show minimized if no rect given
 			win->showMinimized();
-		
+
 		else if (from) // Show relative to a window
 		{
 			win->setGeometry(from->x() + rect.x(), from->y() + rect.y() + QApplication::style()->pixelMetric(QStyle::PM_TitleBarHeight) + 4, rect.width(), rect.height());
@@ -283,6 +284,14 @@ namespace CppProject
 	void AppHandler::timerEvent(QTimerEvent* event)
 	{
 		stepTimer.stop();
+
+		// v8: UI scale changes take effect at a frame boundary so the
+		// surface size, layout and present scale never disagree mid-frame.
+		if (scalePending > 0)
+		{
+			scale = scalePending;
+			scalePending = -1.0;
+		}
 
 		// Debug
 		if (keyboard_check_pressed(vk_f6) && dev_mode)
@@ -316,16 +325,28 @@ namespace CppProject
 			}
 			else
 				gmlGlobal::mouse_x = gmlGlobal::mouse_y = -1;
-			
+
 			if (!GFX->StartOffScreenRender())
 				continue;
 			GFX->surface = win->GetSurface();
-			GFX->surface->BeginUse(win->size());
+			// v8 ROOT CAUSE FIX: the window surface must be LOGICAL size
+			// (physical / scale, exactly window_get_width/height).
+			// It was physical, so its ortho/viewport were physical while
+			// all GML layout/mouse coords are logical: at scale < 100%
+			// everything beyond x=physical logical px (the right-side
+			// panels) was clipped inside the surface, then Present
+			// scaled the remainder by `scale` again, leaving a stale
+			// strip that looked like panels drawn over each other.
+			// app_update_window's surface_resize(application_surface,...)
+			// could not fix it: it only runs on size change and
+			// application_surface is not the window surface in C++.
+			GFX->surface->BeginUse(QSize(std::max(1, (int)(win->width() / scale)),
+				std::max(1, (int)(win->height() / scale))));
 
 			GFX->ClearDepth();
 			GFX->shader = PR->GetShader();
 			GFX->shader->BeginUse();
-			
+
 			// Run application
 			try
 			{
@@ -342,7 +363,7 @@ namespace CppProject
 			catch (AppEndRequest)
 			{
 				DEBUG("App end requested");
-			
+
 				GFX->shader->EndUse();
 				if (GFX->surface)
 					GFX->surface->EndUse();
@@ -486,7 +507,7 @@ namespace CppProject
 			it.next();
 			if (it.key() == vk_nokey || !it.value().down)
 				continue;
-			
+
 			keyStateMap[vk_nokey].down = false;
 			keyStateMap[vk_anykey].down = true;
 			break;

@@ -9,6 +9,7 @@
 #include <QScreen>
 #include <QStyle>
 #include <QTimer>
+#include <algorithm>
 
 namespace CppProject
 {
@@ -180,7 +181,7 @@ namespace CppProject
 	void AppWindow::resizeEvent(QResizeEvent* event)
 	{
 	#if API_D3D11
-		surface->Resize(size());
+		surface->Resize(QSize(std::max(1, (int)(width() / App->scale)), std::max(1, (int)(height() / App->scale)))); // v8: logical, see AppHandler
 		releaseAndReset(d3dRTV);
 
 		D3DCheckError(d3dSwapchain->ResizeBuffers(2, width(), height(), DXGI_FORMAT_B8G8R8A8_UNORM, 0));

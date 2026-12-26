@@ -218,3 +218,49 @@ Bridge behaviour and project format unchanged.
 - Moving affected rotation: modal G snapshots ROT at begin and restores it
   bit-for-bit after every move update; move pipeline writes POS only.
 Bridge behaviour and project format unchanged.
+
+## UI layout re-engineering (2026-12-26, v8, from Brooks's v7 editor test)
+Root cause of panels overlapping/clipping at UI scale != 100% was NOT
+panel math: the C++ window surface was PHYSICAL size
+(AppHandler BeginUse(win->size())), so its ortho/viewport were physical
+while all GML layout/mouse coordinates are logical (physical/scale).
+At 80% on 1366x768 the logical window is 1707x960 but the surface was
+1366x768, so everything right of x=1366 logical (the right panels:
+Project/Steve properties, Transform Z, Name/Parent) was clipped inside
+the surface; Present then scaled the remainder by 0.8 again, leaving a
+stale strip that looked like panels drawn over each other.
+app_update_window's surface_resize(application_surface, logical) could
+not fix it: it only runs on size change, and application_surface is not
+the window surface in the C++ build. v5-v7 panel patches could not work
+while this stood.
+- C++: window surface is now logical size everywhere (AppHandler
+  BeginUse, AppWindow resizeEvent), exactly window_get_width/height.
+  UI scale changes apply at a frame boundary (scalePending), never
+  mid-frame, so surface/layout/present never disagree.
+- C++: clip is now a stack; nested clip_begin intersects with the
+  enclosing rect and clip_end restores it (previously nested clips
+  replaced the panel clip and clip_end removed clipping entirely).
+  ClipReset on surface switch.
+- GML: deterministic layout engine in panel_area_draw. All panel+view
+  rects computed once per frame in integer logical pixels and stored
+  as panel.layout_x/y/w/h; panel_draw and view_area_draw only consume
+  them. Rects exactly partition the panel area (left/right full
+  height, top/bottom between them, secondaries+view middle row).
+  Desired sizes clamp to 200-640 (side) / 50-480 (top) / 32-640
+  (bottom); proportional shrink with deterministic remainder only
+  when the area cannot afford desired sizes plus a minimum viewport.
+  No animated size in layout; saved panel.size is never mutated by
+  layout, so returning to 100% restores the previous layout exactly.
+  Panel content and popup content are clipped to their rects.
+- Popups: size clamped to window-16 and offset clamped BEFORE the
+  rect is computed (previously after, and clamp(min>max) when a popup
+  was larger than the logical window); rect clamped in-window.
+- Proof: tools/ui_layout_sim.py mirrors the engine math and asserts
+  exact partition/no-overlap/in-window at 1366x768 scales
+  70/75/80/90/100/125% (default tabs, all six panels, stress sizes),
+  and quantifies the old surface clipping per scale.
+Limits: popup content taller than the window is clipped, not
+scrolled; dropdown/context menus keep their existing clamping;
+secondary OS windows share the global window_width/height (drawn
+immediately after their step, so consistent, but not re-engineered).
+Bridge behaviour and project format unchanged.
