@@ -6,7 +6,8 @@ function view_control_scale(view)
 	var len, arrowstart, arrowend, mat;
 	
 	// Arrow length
-	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * view_control_ratio
+	var pivotpos = view_control_pivot_world_current(); // v14
+	len = point3D_distance(cam_from, pivotpos) * view_3d_control_size * view_control_ratio
 	
 	arrowstart = ((setting_tool_move || setting_tool_rotate || setting_tool_transform) ? len/4 : 0)
 	arrowend = len * .45
@@ -26,7 +27,8 @@ function view_control_scale(view)
 	}
 	
 	if (view_control_matrix != null && view_control_edit != null)
-		mat = view_control_matrix
+		mat = array_copy_1d(view_control_matrix) // v14: do not mutate shared frozen matrix
+	mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z] // v14: centred on 3D cursor
 	
 	// All axes (v11: primitives suppressed when hidden, updates still run)
 	var gizmo_show = view_control_gizmo_draw_begin("scale");

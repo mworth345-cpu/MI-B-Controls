@@ -107,6 +107,8 @@ function app_startup_interface_views()
 	view_control_rotate_free = false
 	view_control_rotate_wrap_x = 0
 	view_control_rotate_wrap_y = 0
+	view_control_rotate_free_last_x = -99999 // v14
+	view_control_rotate_free_last_y = -99999
 	view_control_swallow_click = false
 	view_control_value = 0
 	view_control_move_distance = 0

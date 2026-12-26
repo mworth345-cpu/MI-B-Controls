@@ -93,7 +93,7 @@ function view_control_scale_axis(view, control, vid, color, start, length, mat, 
 	// Line
 	view_shape_line_draw(start2D, end2D)
 	
-	var size = (point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size) * .035 * view_control_ratio;
+	var size = (point3D_distance(cam_from, view_control_pivot_world_current()) * view_3d_control_size) * .035 * view_control_ratio; // v14
 	view_shape_cube_draw(mat, vec3_mul(axisarr, length), size)
 	
 	// Check mouse

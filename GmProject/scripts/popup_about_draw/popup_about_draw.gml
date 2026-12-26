@@ -18,7 +18,7 @@ function popup_about_draw()
 	width = string_width(text)
 	textx = floor(dx + dw/2 - width/2)
 	
-	var version = text_get("aboutversion", mineimator_version_full) + (trial_version ? " " + text_get("startuptrial") : "");
+	var version = text_get("aboutversion", mineimator_version_full); // v14: no TRIAL label
 	draw_button_text(version, textx, dy + 98, popup_open_url, link_website, link_website)
 	textx += string_width(version)
 	

@@ -148,7 +148,7 @@ function view_control_rotate_axis(view, control, vid, color, mat, len)
 			// Adjust full-wheel bias depending on distance
 			var dis = lerp(0.001, .75, percent(point3D_distance(pos3D, cam_from), 0, 100));
 			
-			if (control_test_point(start3D, (vid - e_value.BEND_ANGLE_X) > Z ? tl_edit.world_pos_rotate : tl_edit.world_pos, dis * anglevis))
+			if (control_test_point(start3D, pos3D, // v14: ring centre dis * anglevis))
 			{
 				start3D = end3D
 				start2D = end2D

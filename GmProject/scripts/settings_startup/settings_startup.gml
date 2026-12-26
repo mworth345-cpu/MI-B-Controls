@@ -35,7 +35,7 @@ function settings_startup()
 	setting_watermark_scale = .33
 	setting_watermark_opacity = 1
 	
-	setting_theme = theme_light
+	setting_theme = theme_dark // v14: dark theme by default (fresh settings; saved theme respected)
 	setting_accent = 3
 	setting_accent_custom = hex_to_color("03A9F4")
 	
@@ -74,6 +74,7 @@ function settings_startup()
 	setting_gizmo_move = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_rotate = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_scale = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
+	setting_gizmo_bend = 0 // v14: bend gizmo Tool/Always/Hidden
 	setting_idle_frame_cap = false // v10: OFF default; ON caps redraw to ~10fps after 2s with no activity
 	setting_interface_compact = false
 	

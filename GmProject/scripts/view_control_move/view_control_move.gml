@@ -6,7 +6,8 @@ function view_control_move(view)
 	var len, arrowstart, arrowend, mat;
 	
 	// Arrow length
-	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * view_control_ratio
+	var pivotpos = view_control_pivot_world_current(); // v14: gizmo centred on 3D cursor
+	len = point3D_distance(cam_from, pivotpos) * view_3d_control_size * view_control_ratio
 	
 	arrowstart = ((setting_tool_scale || setting_tool_transform) ? len - len/4 : len/7)
 	arrowend = len
@@ -16,9 +17,9 @@ function view_control_move(view)
 	{
 		// Start from the parent matrix (body part transforms included), restore the position and remove all scaling
 		mat = array_copy_1d(matrix_parent)
-		mat[MAT_X] = matrix[MAT_X]
-		mat[MAT_Y] = matrix[MAT_Y]
-		mat[MAT_Z] = matrix[MAT_Z]
+		mat[MAT_X] = other.pivotpos[X]
+		mat[MAT_Y] = other.pivotpos[Y]
+		mat[MAT_Z] = other.pivotpos[Z]
 		matrix_remove_scale(mat)
 	}
 	
@@ -68,7 +69,7 @@ function view_control_move(view)
 				if (!setting_snap_absolute && dragger_snap)
 					move[i] = snap(move[i], snapval)
 				
-				move[i] /= tl_edit.value_inherit[e_value.SCA_X + axis_edit]
+				move[i] /= max(0.0001, tl_edit.value_inherit[e_value.SCA_X + i]) // v14: per-component, axis_edit may be stale
 				
 				// Add object value
 				pos[i] = view_control_value[i] + move[i]
@@ -128,8 +129,8 @@ function view_control_move(view)
 			{
 				var od = view_control_orientation_axis(axis_edit);
 				orient_dir = od[0]
-				var c2d = point3D_project(tl_edit.world_pos, view_proj_matrix, content_width, content_height);
-				var e2d = point3D_project(point3D_add(tl_edit.world_pos, vec3_mul(od[1], len)), view_proj_matrix, content_width, content_height);
+				var c2d = point3D_project(pivotpos, // v14 view_proj_matrix, content_width, content_height);
+				var e2d = point3D_project(point3D_add(pivotpos, vec3_mul(od[1], len)), view_proj_matrix, content_width, content_height);
 				if (!point3D_project_error)
 					view_control_vec = point2D_sub(e2d, c2d)
 				veclen = vec2_length(view_control_vec)
@@ -159,7 +160,7 @@ function view_control_move(view)
 			
 			for (var i = X; i <= Z; i++)
 			{
-				move[i] /= tl_edit.value_inherit[e_value.SCA_X + axis_edit]
+				move[i] /= max(0.0001, tl_edit.value_inherit[e_value.SCA_X + i]) // v14: per-component, axis_edit may be stale
 				
 				newval[i] = view_control_value[i] + move[i]
 				
@@ -219,10 +220,10 @@ function control_pos(s, e, axis, mat, retstart)
 	if (view_control_edit = null)
 	{
 		var endpos3d = vec3(0);
-		endpos3d[axis] = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * view_control_ratio
+		endpos3d[axis] = point3D_distance(cam_from, point3D(mat[MAT_X], mat[MAT_Y], mat[MAT_Z])) * view_3d_control_size * view_control_ratio
 		endpos3d = point3D_mul_matrix(endpos3d, mat)
 		
-		if (control_test_point(endpos3d, tl_edit.world_pos, 0) && setting_gizmos_face_camera)
+		if (control_test_point(endpos3d, point3D(mat[MAT_X], mat[MAT_Y], mat[MAT_Z]), 0) && setting_gizmos_face_camera)
 		{
 			startpos = vec3_mul(startpos, -1)
 			endpos = vec3_mul(endpos, -1)

@@ -157,6 +157,7 @@ function settings_load()
 			setting_gizmo_move = clamp(value_get_real(interfacemap[?"gizmo_move"], setting_gizmo_move), 0, 2)
 			setting_gizmo_rotate = clamp(value_get_real(interfacemap[?"gizmo_rotate"], setting_gizmo_rotate), 0, 2)
 			setting_gizmo_scale = clamp(value_get_real(interfacemap[?"gizmo_scale"], setting_gizmo_scale), 0, 2)
+			setting_gizmo_bend = clamp(value_get_real(interfacemap[?"gizmo_bend"], setting_gizmo_bend), 0, 2)
 			
 			setting_separate_tool_modes = value_get_real(interfacemap[?"separate_tool_modes"], setting_separate_tool_modes)
 			if (setting_separate_tool_modes)

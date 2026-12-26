@@ -31,14 +31,16 @@ function view_control_gizmo_show(kind)
 {
 	if (setting_hide_gizmos_modal && view_control_modal)
 		return false
-	
+
 	if (kind = "move")
 		return (setting_gizmo_move != 2)
 	if (kind = "rotate")
 		return (setting_gizmo_rotate != 2)
 	if (kind = "scale")
 		return (setting_gizmo_scale != 2)
-	
+	if (kind = "bend")
+		return (setting_gizmo_bend != 2) // v14
+
 	return true
 }
 
@@ -59,7 +61,7 @@ function view_control_gizmo_draw_begin(kind)
 function view_control_gizmo_draw_end(view, show, firstcontrol, lastcontrol)
 {
 	view_control_gizmo_draw_hidden = false
-	
+
 	if (!show && view.control_mouseon != null &&
 		view.control_mouseon >= firstcontrol && view.control_mouseon <= lastcontrol)
 		view.control_mouseon = null
@@ -73,28 +75,31 @@ function view_control_gizmo_draw_end(view, show, firstcontrol, lastcontrol)
 /// skips kinds the surface is about to call itself.
 function view_control_gizmo_always_update(view)
 {
-	if (setting_gizmo_move != 1 && setting_gizmo_rotate != 1 && setting_gizmo_scale != 1)
+	if (setting_gizmo_move != 1 && setting_gizmo_rotate != 1 && setting_gizmo_scale != 1 && setting_gizmo_bend != 1)
 		return 0
-	
+
 	if (tl_edit = null || !tl_edit.render_visible)
 		return 0
-	
+
 	// Not on the timeline this view is looking through
 	var camobj = view.camera;
 	if (camobj = -5)
 		camobj = timeline_camera
 	if (tl_edit = camobj)
 		return 0
-	
+
 	if (setting_gizmo_scale = 1 && tl_edit.value_type[e_value_type.TRANSFORM_SCA] &&
 		!setting_tool_scale && !setting_tool_transform)
 		view_control_scale(view)
-	
+
 	if (setting_gizmo_move = 1 && tl_edit.value_type[e_value_type.TRANSFORM_POS] &&
 		!setting_tool_move && !setting_tool_transform)
 		view_control_move(view)
-	
+
 	if (setting_gizmo_rotate = 1 && tl_edit.value_type[e_value_type.TRANSFORM_ROT] &&
 		!setting_tool_rotate && !setting_tool_transform)
 		view_control_rotate(view)
+
+	if (setting_gizmo_bend = 1 && tl_edit.value_type[e_value_type.TRANSFORM_BEND] && !setting_tool_bend)
+		view_control_bend(view) // v14: Always bend gizmo
 }

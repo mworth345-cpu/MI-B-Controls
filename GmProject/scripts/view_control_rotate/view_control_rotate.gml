@@ -7,16 +7,17 @@ function view_control_rotate(view)
 		return 0
 	
 	var len, xrot, yrot, zrot;
-	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * 0.6
+	var pivotpos = view_control_pivot_world_current(); // v14
+	len = point3D_distance(cam_from, pivotpos) * view_3d_control_size * 0.6
 	
 	// Create matrices
 	with (tl_edit)
 	{
 		// Start from the parent matrix (body part transforms included), restore the position and remove all scaling
 		zrot = array_copy_1d(matrix_parent)
-		zrot[MAT_X] = matrix[MAT_X]
-		zrot[MAT_Y] = matrix[MAT_Y]
-		zrot[MAT_Z] = matrix[MAT_Z]
+		zrot[MAT_X] = other.pivotpos[X]
+		zrot[MAT_Y] = other.pivotpos[Y]
+		zrot[MAT_Z] = other.pivotpos[Z]
 		matrix_remove_scale(zrot)
 	}
 	

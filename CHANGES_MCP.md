@@ -635,3 +635,30 @@ settings not added to MCP preferences); project format unchanged.
   projected to a point / errored behind camera at full length and
   was skipped, leaving 2 axes) gets a fixed-angle stub + coloured
   dot at the cursor.
+
+## v14 G crash + gizmos at 3D cursor + free rotation + startup (2026-12-26)
+- Fatal Variant Undefined on G (v13 log: create char, select, duplicate,
+  action_tl_frame_pos_xyz, fatal same second): axis-guide pivotpos was
+  declared inside the visible/POS control block in view_update_surface
+  and read by the guide block outside it; when that block was skipped
+  pivotpos was Undefined. New view_control_pivot_world_current() always
+  returns a vec3 (GG/median/active/individual, pcnt=0 falls back to
+  tl_edit), hoisted before controls; marker/guides/gizmos share it.
+  Modal begin also initialises axis_edit/view_control_vec/flip, and
+  plane move divides by per-component inherited scale.
+- Gizmos centred on the 3D cursor: move arrows/planes/pan, rotation
+  rings (incl. orientation rings), scale axes/planes/all use the pivot
+  as matrix translation; hit-testing, drag vecs, plane origins, modal
+  G/S anchors and ring angle centre follow. Individual/single
+  selection unchanged (pivot = tl_edit origin). Camera distance arrow
+  stays on the camera.
+- Free rotation R,R in Median/Active double-applied orbit+spin: the
+  trackball advance is a delta consumer and a repeat update in the
+  same frame re-read mouse_dx/dy. Advance now once per mouse position;
+  chaotic toggle preserved (ON = own ROT 2x, orbit once).
+- Startup cleanup (Brooks): no Welcome/Simple-mode popup, no TRIAL
+  label (startup header + About), no update/news toast fetch, dark
+  theme by default on fresh settings (saved theme respected).
+  Advanced default from v11 unchanged.
+- Bend gizmo Tool/Always/Hidden customization like move/rotate/scale
+  (Settings > Controls, persisted, default Tool).

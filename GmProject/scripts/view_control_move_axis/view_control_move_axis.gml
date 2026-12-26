@@ -11,7 +11,7 @@ function view_control_move_axis(view, control, vid, color, start3D, end3D, fade 
 {
 	var center3D, center2D;
 	
-	center3D = tl_edit.world_pos
+	center3D = (control = e_view_control.ROT_DISTANCE ? tl_edit.world_pos : view_control_pivot_world_current()) // v14: camera distance stays on camera
 	
 	// Convert to screen
 	center2D = view_shape_project(center3D)

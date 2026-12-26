@@ -1339,6 +1339,7 @@
     {"id":{"name":"action_setting_gizmo_move","path":"scripts/action_setting_gizmo_move/action_setting_gizmo_move.yy",},"order":46,},
     {"id":{"name":"action_setting_gizmo_rotate","path":"scripts/action_setting_gizmo_rotate/action_setting_gizmo_rotate.yy",},"order":47,},
     {"id":{"name":"action_setting_gizmo_scale","path":"scripts/action_setting_gizmo_scale/action_setting_gizmo_scale.yy",},"order":48,},
+    {"id":{"name":"action_setting_gizmo_bend","path":"scripts/action_setting_gizmo_bend/action_setting_gizmo_bend.yy",},"order":49,},
     {"id":{"name":"view_control_gizmo_visibility","path":"scripts/view_control_gizmo_visibility/view_control_gizmo_visibility.yy",},"order":49,},
     {"id":{"name":"view_control_modal","path":"scripts/view_control_modal/view_control_modal.yy",},"order":28,},
     {"id":{"name":"app_update_tl_edit","path":"scripts/app_update_tl_edit/app_update_tl_edit.yy",},"order":11,},

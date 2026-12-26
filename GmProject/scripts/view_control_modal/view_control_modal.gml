@@ -56,6 +56,9 @@ function view_control_modal_begin(mode, view)
 		return 0
 	
 	view_control_modal = true
+	axis_edit = X // v14: never read undefined in plane move/history combine
+	view_control_vec = point2D(0, 0)
+	view_control_flip = false
 	view_control_modal_mode = mode
 	view_control_modal_axis = -1
 	view_control_modal_plane_axis = -1
@@ -94,9 +97,9 @@ function view_control_modal_begin(mode, view)
 	if (mode = "move")
 	{
 		// Free move on the camera-facing plane through the object, like the POS_PAN gizmo
-		var normal = vec3_normalize(point3D_sub(cam_from, tl_edit.world_pos));
+		var normal = vec3_normalize(point3D_sub(cam_from, view_control_pivot_point()));
 		
-		view_control_plane_start(tl_edit.world_pos, normal)
+		view_control_plane_start(view_control_pivot_point(), normal) // v14: plane through 3D cursor
 		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
 		view_control_edit = e_view_control.POS_PAN
 	}
@@ -116,7 +119,7 @@ function view_control_modal_begin(mode, view)
 	else if (mode = "scale")
 	{
 		// Uniform scale, like the SCA_XYZ gizmo
-		var coord = point3D_project(tl_edit.world_pos, view_proj_matrix, content_width, content_height);
+		var coord = point3D_project(view_control_pivot_point(), view_proj_matrix, content_width, content_height); // v14
 		
 		if (point3D_project_error)
 		{
@@ -752,7 +755,7 @@ function view_control_modal_set_plane(axis)
 		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
 		view_control_move_distance = 0
 		var od = view_control_orientation_axis(axis);
-		view_control_plane_start(tl_edit.world_pos, od[1])
+		view_control_plane_start(view_control_pivot_point(), od[1]) // v14
 		view_control_edit = (axis = X ? e_view_control.POS_YZ : (axis = Y ? e_view_control.POS_XZ : e_view_control.POS_XY))
 	}
 	else if (view_control_modal_mode = "scale")
@@ -762,7 +765,7 @@ function view_control_modal_set_plane(axis)
 		view_control_value = point3D(tl_edit.value[e_value.SCA_X], tl_edit.value[e_value.SCA_Y], tl_edit.value[e_value.SCA_Z])
 		view_control_move_distance = 0
 		var od2 = view_control_orientation_axis(axis);
-		view_control_plane_start(tl_edit.world_pos, od2[1])
+		view_control_plane_start(view_control_pivot_point(), od2[1]) // v14
 		view_control_edit = (axis = X ? e_view_control.SCA_YZ : (axis = Y ? e_view_control.SCA_XZ : e_view_control.SCA_XY))
 	}
 	view_control_modal_axis = -1
@@ -788,6 +791,48 @@ function view_control_pivot_point()
 	if (tl_edit = null) // v10: empty selection guard (-4)
 		return vec3(0)
 	return tl_edit.world_pos
+}
+
+/// view_control_pivot_world_current()
+/// @desc v14: live 3D-cursor/pivot world position for marker, axis
+/// guides and gizmo centering. Always returns a vec3. Previously
+/// view_update_surface declared pivotpos inside the visible/POS
+/// control block and the guide block read it outside that block;
+/// when the block was skipped (invisible edited timeline, camera,
+/// no POS type, second view) pivotpos was Undefined and pressing G
+/// fatalled in VarType::Value (Brooks v13, after duplicate).
+function view_control_pivot_world_current()
+{
+	if (tl_edit = null)
+		return vec3(0)
+	if (place_gg && array_length(place_gg_items) > 0 && instance_exists(place_gg_items[0][0]))
+		return point3D_add(place_gg_pivot_world, point3D_sub(place_gg_items[0][0].world_pos, place_gg_items[0][2]))
+	if (!place_gg && setting_transform_pivot != 0 && tl_edit_amount >= 2)
+	{
+		if (setting_transform_pivot = 2)
+		{
+			var _anc = tl_edit;
+			while (_anc != null && _anc != app && !(_anc.selected && !_anc.parent_is_selected))
+				_anc = _anc.parent
+			if (_anc != null && _anc != app)
+				return point3D_copy(_anc.world_pos)
+			return point3D_copy(tl_edit.world_pos)
+		}
+		var _sum = vec3(0);
+		var _cnt = 0;
+		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+		{
+			var _ptl = project_timeline_list[|n];
+			if (_ptl.selected && !_ptl.hide && !_ptl.parent_is_selected)
+			{
+				_sum = point3D_add(_sum, _ptl.world_pos)
+				_cnt++
+			}
+		}
+		if (_cnt > 0)
+			return vec3_mul(_sum, 1 / _cnt)
+	}
+	return point3D_copy(tl_edit.world_pos)
 }
 
 /// view_control_modal_rotate_update(view)
@@ -827,6 +872,14 @@ function view_control_modal_rotate_update(view)
 		delta = point_distance(0, 0, mouse_dx, mouse_dy) * 0.5 * dragger_multiplier * (setting_invert_free_rotation ? -1 : 1)
 		if (mouse_dx = 0 && mouse_dy = 0)
 			delta = 0
+		// v14: free advance is a delta consumer; a repeat update in the
+		// same frame (second view / Always gizmo) re-read mouse_dx/dy
+		// and applied orbit+spin twice in Median/Active. Once per
+		// mouse position: repeat call has identical mouse_x/y.
+		if (mouse_x = view_control_rotate_free_last_x && mouse_y = view_control_rotate_free_last_y)
+			delta = 0
+		view_control_rotate_free_last_x = mouse_x
+		view_control_rotate_free_last_y = mouse_y
 	}
 	else if (!point3D_project_error && !mouse_still)
 	{
@@ -912,7 +965,7 @@ function view_control_orientation_ring_matrix(axis)
 	var mat = [xaxis[X], xaxis[Y], xaxis[Z], 0,
 		yaxis[X], yaxis[Y], yaxis[Z], 0,
 		zaxis[X], zaxis[Y], zaxis[Z], 0,
-		tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z], 1];
+		view_control_pivot_world_current()[X], view_control_pivot_world_current()[Y], view_control_pivot_world_current()[Z], 1]; // v14: rings centred on 3D cursor
 	return mat
 }
 
@@ -962,6 +1015,8 @@ function view_control_rotate_snapshot_clear()
 	view_control_rotate_free = false
 	view_control_rotate_wrap_x = mouse_wrap_x
 	view_control_rotate_wrap_y = mouse_wrap_y
+	view_control_rotate_free_last_x = -99999 // v14: free advance once per mouse position/frame
+	view_control_rotate_free_last_y = -99999
 }
 
 /// view_control_rotate_snapshot_take(world_axis, orient_axis, free)
@@ -986,6 +1041,8 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 	view_control_rotate_wrap_x = mouse_wrap_x
 	view_control_rotate_wrap_y = mouse_wrap_y
 	view_control_modal_angle_valid = false // v12: re-baseline bounded total
+	view_control_rotate_free_last_x = -99999
+	view_control_rotate_free_last_y = -99999
 	var has_pivot = (array_length(view_control_pivot_items) > 0);
 	// v10: empty selection guard; snapshot stays empty and the writer
 	// no-ops instead of dereferencing tl_edit = null (-4).

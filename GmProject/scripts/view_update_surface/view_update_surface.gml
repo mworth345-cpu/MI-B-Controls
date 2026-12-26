@@ -114,6 +114,7 @@ function view_update_surface(view, cam)
 				}
 				
 				view_control_box_select_update(view) // Modal controls (Blender-style)
+				var pivotpos = view_control_pivot_world_current(); // v14: always defined (guides/marker/gizmos)
 				
 				// Controls
 				if (tl_edit != null && tl_edit != cam && view.gizmos)
@@ -151,47 +152,10 @@ function view_update_surface(view, cam)
 						
 					if (tl_edit.value_type[e_value_type.TRANSFORM_POS])
 					{
-						var pivotpos = tl_edit.world_pos;
-						if (place_gg && array_length(place_gg_items) > 0 && instance_exists(place_gg_items[0][0]))
-							pivotpos = point3D_add(place_gg_pivot_world, point3D_sub(place_gg_items[0][0].world_pos, place_gg_items[0][2]))
-						// Modal controls (Blender-style): origin marker at pivot
-						if (!place_gg && setting_transform_pivot != 0 && tl_edit_amount >= 2)
-						{
-							pivotpos = vec3(0);
-							if (setting_transform_pivot = 2)
-							{
-								// v12: marker on the root-most selected ancestor
-								// of tl_edit (the actual Active pivot, see
-								// view_control_pivot_snapshot_take), not on a
-								// selected body part under a selected parent.
-								pivotpos = tl_edit.world_pos
-								var _anc2 = tl_edit;
-								while (_anc2 != null && _anc2 != app && !(_anc2.selected && !_anc2.parent_is_selected))
-									_anc2 = _anc2.parent
-								if (_anc2 != null && _anc2 != app)
-									pivotpos = _anc2.world_pos
-							}
-							else
-							{
-								var pcnt = 0;
-								for (var n = 0; n < ds_list_size(project_timeline_list); n++)
-								{
-									var ptl = project_timeline_list[|n];
-									if (ptl.selected && !ptl.hide && !ptl.parent_is_selected) // v8: match pivot snapshot (root-most only)
-									{
-										pivotpos = point3D_add(pivotpos, ptl.world_pos)
-										pcnt++
-									}
-								}
-								if (pcnt > 0)
-									pivotpos = vec3_mul(pivotpos, 1 / pcnt)
-							}
-							var pcoord = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
-							if (!point3D_project_error)
-									draw_circle_ext((pcoord[X] + 1) * view_overlay_scale_x, (pcoord[Y] + 1) * view_overlay_scale_y, 6 * view_overlay_scale_x, false, 64, c_white, 1) // v11: draw-boundary scale
-						}
-						else if (!tl_edit.world_pos_2d_error)
-								draw_circle_ext((tl_edit.world_pos_2d[X] + 1) * view_overlay_scale_x, (tl_edit.world_pos_2d[Y] + 1) * view_overlay_scale_y, 6 * view_overlay_scale_x, false, 64, c_white, 1) // v11: draw-boundary scale
+						pivotpos = view_control_pivot_world_current() // v14: after controls moved it
+						var pcoord = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
+						if (!point3D_project_error)
+							draw_circle_ext((pcoord[X] + 1) * view_overlay_scale_x, (pcoord[Y] + 1) * view_overlay_scale_y, 6 * view_overlay_scale_x, false, 64, c_white, 1)
 					}
 					}
 				}

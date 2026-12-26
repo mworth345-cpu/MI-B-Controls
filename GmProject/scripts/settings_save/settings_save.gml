@@ -120,6 +120,7 @@ function settings_save()
 	json_save_var("gizmo_move", setting_gizmo_move)
 	json_save_var("gizmo_rotate", setting_gizmo_rotate)
 	json_save_var("gizmo_scale", setting_gizmo_scale)
+	json_save_var("gizmo_bend", setting_gizmo_bend)
 		
 		json_save_var("panel_left_bottom_size", panel_map[?"left_secondary"].size)
 		json_save_var("panel_right_bottom_size", panel_map[?"right_secondary"].size)

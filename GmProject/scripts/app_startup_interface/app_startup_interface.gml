@@ -63,8 +63,6 @@ function app_startup_interface()
 	{
 		project_reset()
 		
-		// First start
-		if (!file_exists_lib(settings_file))
-			popup_show(popup_welcome)
+		// v14: no Welcome/Simple-mode popup on first start (Brooks); advanced default stands
 	}
 }

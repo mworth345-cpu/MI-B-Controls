@@ -21,7 +21,7 @@ function window_draw_startup()
 	draw_sprite(spr_logo, 0, window_width / 2, headersize/2)
 	
 	// Version
-	var trial = (trial_version ? " " + text_get("startuptrial") : "");
+	var trial = ""; // v14: no TRIAL label
 	draw_button_text(text_get("startupversion", mineimator_version_full + trial), (window_width / 2) + 259, floor((headersize/2) + (sprite_get_height(spr_logo)/2)) + 3, popup_switch, popup_about)
 	
 	dy = headersize + 48

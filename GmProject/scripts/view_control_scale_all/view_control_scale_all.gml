@@ -6,7 +6,7 @@
 function view_control_scale_all(view, mat, radius)
 {
 	var coord, radius2D, alpha;
-	radius2D = ((radius / point3D_distance(tl_edit.world_pos, cam_from)) * content_height) / (cam_fov / 60)
+	radius2D = ((radius / point3D_distance(view_control_pivot_world_current(), cam_from)) * content_height) / (cam_fov / 60) // v14
 	coord = point3D_project(matrix_position(mat), view_proj_matrix, content_width, content_height)
 	
 	if (point3D_project_error)
@@ -80,7 +80,7 @@ function view_control_scale_all(view, mat, radius)
 	if (view_control_edit != e_view_control.SCA_XYZ)
 	{
 		draw_set_alpha(alpha)
-		view_shape_circle(tl_edit.world_pos, radius)
+		view_shape_circle(view_control_pivot_world_current(), radius) // v14
 	}
 	else if (!view_control_gizmo_draw_hidden) // v11: notches are gizmo primitives too
 	{

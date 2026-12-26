@@ -3657,6 +3657,7 @@
 		"gizmomove": "Move gizmo",
 		"gizmorotate": "Rotation gizmo",
 		"gizmoscale": "Scale gizmo",
+		"gizmobend": "Bend gizmo",
 		"gizmotool": "Tool",
 		"gizmoalways": "Always",
 		"gizmohidden": "Hidden",
