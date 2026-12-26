@@ -80,7 +80,8 @@ function view_control_modal_begin(mode, view)
 	{
 		// Start on the up axis ring, X/Y/Z switch rings mid-gesture
 		view_control_modal_axis = (setting_z_is_up ? Z : Y)
-		view_control_value = tl_edit.value[view_control_modal_rotate_value_id(view_control_modal_axis)]
+		var rot_axis = view_control_modal_axis;
+		view_control_value = tl_edit.value[view_control_modal_rotate_value_id(rot_axis)]
 		view_control_edit = e_view_control.ROT_X + view_control_modal_axis
 	}
 	else if (mode = "scale")
