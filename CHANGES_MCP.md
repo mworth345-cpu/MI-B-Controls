@@ -19,7 +19,9 @@ File bridge ported from MISU and extended; `setting_mcp_bridge` default OFF
 (Settings → Program). Commands: `ping`, `get_scene_info`, `screenshot`,
 `import_model`, `open_project`, `reload_project`, `save_project`,
 `set_keyframe` (numeric/bool values only, history action), `create_object`
-(camera/spotlight/pointlight/folder, history action). Request/response JSON
+(camera/spotlight/pointlight/folder/character, history action; character
+added 2026-12-26: optional "model" default "human"/Steve, fresh template
+mirroring bench defaults, result includes body-part save_ids). Request/response JSON
 per spec §4; all result emission in `mcp_bridge_write_result()`.
 
 Created (each `.gml` + sibling `.yy`, registered in `Mine-imator.yyp`):

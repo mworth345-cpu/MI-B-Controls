@@ -41,7 +41,7 @@ of Settings → Program), `english.milanguage` (labels), `Mine-imator.yyp`
 Bridge commands: `ping`, `get_scene_info`, `screenshot`, `import_model`,
 `open_project`, `reload_project`, `save_project`, `set_keyframe`
 (numeric/bool values only, merged into existing keyframe, undoable),
-`create_object` (`camera`|`spotlight`|`pointlight`|`folder`, undoable).
+`create_object` (`camera`|`spotlight`|`pointlight`|`folder`|`character`, undoable; character takes optional `"model"`, default `"human"` = Steve, result includes body-part `parts` save_ids for posing).
 Safety guards: open/reload refuse to discard unsaved changes unless
 `"force": true`; save-as is not supported (save in place only); importing
 a model whose filename is already in the project is refused (upstream

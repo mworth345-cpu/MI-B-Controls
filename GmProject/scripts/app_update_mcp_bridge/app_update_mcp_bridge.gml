@@ -39,6 +39,7 @@ function mcp_bridge_startup()
 	mcp_create_type = e_tl_type.CAMERA
 	mcp_create_name = ""
 	mcp_create_parent = null
+	mcp_create_model = "human"
 }
 
 /// app_update_mcp_bridge()
@@ -258,6 +259,33 @@ function mcp_bridge_write_result(fn, cmdid, ok, message)
 			json_save_var("object_type", json_string_encode(tl_type_name_list[|mcp_result_tl.type]))
 			json_save_var("name", json_string_encode(mcp_result_tl.name))
 			json_save_var("display_name", json_string_encode(mcp_result_tl.display_name))
+
+			// Body parts (character/model): flat list so clients can pose
+			// immediately without a scene-info round trip.
+			json_save_array_start("parts")
+			for (var i = 0; i < ds_list_size(project_timeline_list); i++)
+			{
+				var ptl = project_timeline_list[|i];
+
+				if (ptl.part_of = null)
+					continue
+
+				// Walk up to the root part owner
+				var root = ptl.part_of;
+				while (root.part_of != null)
+					root = root.part_of
+
+				if (root != mcp_result_tl)
+					continue
+
+				json_save_object_start()
+				json_save_var("save_id", json_string_encode(ptl.save_id))
+				json_save_var("name", json_string_encode(ptl.name))
+				json_save_var("display_name", json_string_encode(ptl.display_name))
+				json_save_var("parent_save_id", json_string_encode(save_id_get(ptl.parent)))
+				json_save_object_done()
+			}
+			json_save_array_done()
 		}
 
 		json_save_object_done()
@@ -610,10 +638,12 @@ function mcp_cmd_set_keyframe(map)
 
 /// mcp_cmd_create_object(map)
 /// @arg map
-/// @desc {"object_type": "camera"|"spotlight"|"pointlight"|"folder",
-/// "name": "optional", "parent_id": "optional save_id"} - parent_id may be
-/// omitted, "" or "root" for the timeline root. No place mode, no selection
-/// change (unlike the workbench route).
+/// @desc {"object_type": "camera"|"spotlight"|"pointlight"|"folder"|
+/// "character", "name": "optional", "parent_id": "optional save_id",
+/// "model": "character model name, default human (Steve)"} - parent_id may
+/// be omitted, "" or "root" for the timeline root. No place mode, no
+/// selection change (unlike the workbench route). Character results include
+/// a flat "parts" array (body-part save_ids) for posing via set_keyframe.
 
 function mcp_cmd_create_object(map)
 {
@@ -628,9 +658,19 @@ function mcp_cmd_create_object(map)
 		tltype = e_tl_type.POINT_LIGHT
 	else if (typename = "folder")
 		tltype = e_tl_type.FOLDER
+	else if (typename = "character")
+		tltype = e_tl_type.CHARACTER
 	else
 	{
-		mcp_result_message = "Unknown object_type: " + typename + " (expected camera, spotlight, pointlight or folder)"
+		mcp_result_message = "Unknown object_type: " + typename + " (expected camera, spotlight, pointlight, folder or character)"
+		return false
+	}
+
+	var modelname = value_get_string(map[?"model"], "human");
+
+	if (tltype = e_tl_type.CHARACTER && is_undefined(mc_assets.model_name_map[?modelname]))
+	{
+		mcp_result_message = "Unknown character model: " + modelname
 		return false
 	}
 
@@ -651,6 +691,7 @@ function mcp_cmd_create_object(map)
 	mcp_create_type = tltype
 	mcp_create_name = value_get_string(map[?"name"], "")
 	mcp_create_parent = parent
+	mcp_create_model = modelname
 
 	// History + spawn + refresh; sets mcp_result_tl.
 	action_mcp_create_object()

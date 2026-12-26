@@ -1,10 +1,15 @@
 /// action_mcp_create_object()
-/// @desc MCP bridge create_object (camera/spotlight/pointlight/folder) as a
-/// history action. Reads staged app vars: mcp_create_type, mcp_create_name,
-/// mcp_create_parent (timeline or null for root). Built on the same primitives
-/// as the workbench (new_tl) but without bench template state, place mode or
-/// selection changes. Redo restores the original save_id so MCP clients can
-/// keep holding it (upstream bench redo mints a fresh one).
+/// @desc MCP bridge create_object (camera/spotlight/pointlight/folder/
+/// character) as a history action. Reads staged app vars: mcp_create_type,
+/// mcp_create_name, mcp_create_parent (timeline or null for root),
+/// mcp_create_model (character model name, e.g. "human" = Steve).
+/// Camera/light/folder use new_tl like the workbench. Character mirrors the
+/// workbench template route (fresh obj_template with bench-startup defaults,
+/// temp_animate, library registration) but without touching bench_settings,
+/// place mode or selection. Undo destroys the template, whose destroy event
+/// cleans up its timelines and library entry (same as bench undo). Redo
+/// restores the original timeline/template save_ids so MCP clients can keep
+/// holding them (body-part save_ids are re-minted; re-query get_scene_info).
 
 function action_mcp_create_object()
 {
@@ -12,10 +17,19 @@ function action_mcp_create_object()
 	{
 		with (history_data)
 		{
-			with (save_id_find(spawn_save_id))
+			if (mcp_type = e_tl_type.CHARACTER)
 			{
-				tl_remove_clean()
-				instance_destroy()
+				// Template destroy event removes its timelines + library entry
+				with (save_id_find(spawn_temp_save_id))
+					instance_destroy()
+			}
+			else
+			{
+				with (save_id_find(spawn_save_id))
+				{
+					tl_remove_clean()
+					instance_destroy()
+				}
 			}
 		}
 	}
@@ -31,17 +45,79 @@ function action_mcp_create_object()
 			{
 				mcp_type = other.mcp_create_type
 				mcp_name = other.mcp_create_name
+				mcp_model = other.mcp_create_model
 				mcp_parent_save_id = save_id_get(other.mcp_create_parent)
 			}
 		}
 
 		var tltype = history_redo ? history_data.mcp_type : mcp_create_type;
-		var tl = new_tl(tltype);
+		var tl;
+
+		if (tltype = e_tl_type.CHARACTER)
+		{
+			var modelname = history_redo ? history_data.mcp_model : mcp_create_model;
+			var temp = new_obj(obj_template);
+
+			with (temp)
+			{
+				temp_event_create()
+				type = e_temp_type.CHARACTER
+				model_name = modelname
+				model_state = array_copy_1d(mc_assets.model_name_map[?model_name].default_state)
+				model_tex = mc_res
+				model_tex_material = mc_res
+				model_tex_normal = mc_res
+				item_tex = mc_res
+				item_tex_material = mc_res
+				item_tex_normal = mc_res
+				block_tex = mc_res
+				block_tex_material = mc_res
+				block_tex_normal = mc_res
+				text_font = mc_res
+				model_tex.count++
+				model_tex_material.count++
+				model_tex_normal.count++
+				item_tex.count++
+				item_tex_material.count++
+				item_tex_normal.count++
+				block_tex.count++
+				block_tex_material.count++
+				block_tex_normal.count++
+				text_font.count++
+				temp_update_model()
+				temp_update_model_shape()
+
+				tl = temp_animate()
+				sortlist_add(app.lib_list, id)
+			}
+
+			if (history_redo)
+			{
+				temp.save_id = history_data.spawn_temp_save_id
+				tl.save_id = history_data.spawn_save_id
+			}
+			else
+			{
+				hobj.spawn_temp_save_id = save_id_get(temp)
+				hobj.spawn_save_id = save_id_get(tl)
+				mcp_result_tl = tl
+			}
+		}
+		else
+		{
+			tl = new_tl(tltype);
+
+			if (history_redo)
+				tl.save_id = history_data.spawn_save_id // keep id stable for clients
+			else
+			{
+				hobj.spawn_save_id = save_id_get(tl)
+				mcp_result_tl = tl
+			}
+		}
 
 		if (history_redo)
 		{
-			tl.save_id = history_data.spawn_save_id // keep id stable for clients
-
 			if (history_data.mcp_name != "")
 				tl.name = history_data.mcp_name
 
@@ -59,9 +135,6 @@ function action_mcp_create_object()
 			if (mcp_create_parent != null)
 				with (tl)
 					tl_set_parent(other.mcp_create_parent)
-
-			hobj.spawn_save_id = save_id_get(tl)
-			mcp_result_tl = tl
 		}
 
 		with (tl)
