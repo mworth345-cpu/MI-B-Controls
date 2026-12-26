@@ -74,6 +74,10 @@ function app_startup_keybinds()
 		CAM_SLOW,
 		CAM_VIEW_TIMELINE,
 		
+		// Copy Transform (v17)
+		TRANSFORM_COPY,
+		TRANSFORM_PASTE,
+		
 		amount
 	}
 	
@@ -134,6 +138,11 @@ function app_startup_keybinds()
 	keybind_register("camfast", e_keybind.CAM_FAST, keybind_new(vk_space), true)
 	keybind_register("camslow", e_keybind.CAM_SLOW, keybind_new(null, false, true), true)
 	keybind_register("camviewtimeline", e_keybind.CAM_VIEW_TIMELINE, keybind_new("V"), false)
+	
+	// Copy Transform (v17): Ctrl+Shift+C/V, exact-modifier matching in
+	// keybind_check, so no clash with Ctrl+C/V keyframe copy/paste
+	keybind_register("transformcopy", e_keybind.TRANSFORM_COPY, keybind_new("C", true, true))
+	keybind_register("transformpaste", e_keybind.TRANSFORM_PASTE, keybind_new("V", true, true))
 	
 	keybinds_update_match()
 }

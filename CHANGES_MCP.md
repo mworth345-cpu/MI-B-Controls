@@ -690,3 +690,46 @@ settings not added to MCP preferences); project format unchanged.
   unchanged (v12 single-axis write). Sim: diagonal view 90
   Median/Active/parented/chaotic/free orientation == begin then Q
   exactly, origins orbit 90, writer idempotent, kf == live.
+
+## v17 Copy Transform (2026-12-26)
+- Ctrl+Shift+C copies the active timeline's transform, Ctrl+Shift+V
+  pastes onto every selected timeline as ONE undo entry. Transform
+  panel gains a Copy Transform section: Pos/Rot/Sca/Bend checkboxes,
+  Local/World mode buttons, Mirror X/Y/Z checkboxes (off default),
+  Copy/Paste buttons, buffer label "copied from X @ frame N".
+  Keybinds are rebindable in Settings > Controls > Edit (exact
+  modifier matching, no clash with Ctrl+C/V keyframe copy/paste).
+- Copy snapshots keyframe values at the current frame (stored values
+  of the keyframe on the marker, else values evaluated at the
+  marker), never live viewport values; copy/paste refuse during a
+  modal G/R/S gesture (the MICB live-value bug). Checkboxes are
+  paste-time channel filters; copy captures all four channels.
+- Local paste writes raw values. World paste compensates the parent
+  channel by channel: POS through inverse parent matrix, ROT from
+  world orientation via the v16 own * parent_rotation composition
+  and Euler decomposition, SCA by inherited-scale ratio. BEND is
+  part-local and always pastes as local values. Mine-imator scale is
+  parent-axis scale, so with non-uniform source scale under
+  differently-rotated parents no POS/ROT/SCA can reproduce the exact
+  world matrix (inherent shear): POS/ROT still land exact, scale is
+  approximate and a warning toast says so. Uniform scale or aligned
+  parents reproduce the world matrix exactly.
+- Mirror applies on paste: mirrored POS axes negate; ROT/BEND
+  component i negates when exactly one of the other two axes is
+  mirrored (mirror X keeps ROT_X, flips ROT_Y/Z); World conjugates
+  the desired world position/orientation the same way before parent
+  compensation. SCA never negates.
+- Paste writes each target's marker keyframe, creating it when
+  missing (toast reports created count), even if other keyframes are
+  selected; history mirrors tl_value_set_start so undo/redo cover
+  created keyframes and all targets in one entry. Parent matrices
+  snapshot before any write (nested parent+child World paste: child
+  compensates against the pre-paste parent, then moves with it).
+- Proof: tools/copy_transform_sim.py ALL PASS (keyframe-not-live
+  copy, same-parent local/world identical, different-parent world
+  pos+orientation exact, uniform-scale world matrix exact, shear
+  warning case, channel filters, bend/scale, mirror local/world,
+  multi-target one-undo/redo with created keyframes). Existing
+  rotate/modal/v11/optimizations sims still pass. No GUI
+  verification; Brooks's editor check is the finish line. Bridge
+  behaviour and project format unchanged.

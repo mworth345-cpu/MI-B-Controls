@@ -106,6 +106,13 @@ function app_update_keyboard()
 		if (keybinds[e_keybind.KEYFRAMES_PASTE].pressed)
 			action_tl_keyframes_paste(timeline_mouse_pos)
 		
+		// Copy Transform (v17)
+		if (keybinds[e_keybind.TRANSFORM_COPY].pressed)
+			copy_transform_copy()
+		
+		if (keybinds[e_keybind.TRANSFORM_PASTE].pressed)
+			copy_transform_paste()
+		
 		if (keybinds[e_keybind.KEYFRAMES_DELETE].pressed)
 			action_tl_keyframes_remove()
 		

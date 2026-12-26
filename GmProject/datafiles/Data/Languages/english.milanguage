@@ -3287,6 +3287,21 @@
 			"angle": "Angle",
 			"scale": "Scale"
 		},
+		"copytransform": "Copy Transform",
+		"copytransform/": {
+			"pos": "Pos",
+			"rot": "Rot",
+			"sca": "Sca",
+			"bend": "Bend",
+			"local": "Local",
+			"world": "World",
+			"mirror": "Mirror",
+			"mirrorx": "X",
+			"mirrory": "Y",
+			"mirrorz": "Z",
+			"copy": "Copy",
+			"paste": "Paste"
+		},
 		"constraints": "CONSTRAINTS",
 		"followpath": "Follow path",
 		"path": "Path timeline",
@@ -3701,6 +3716,10 @@
 				"cut": "Cut keyframes",
 				"paste": "Paste keyframes",
 				"delete": "Delete keyframes"
+			},
+			"transform/": {
+				"copy": "Copy transform",
+				"paste": "Paste transform"
 			},
 			"tool/": {
 				"select": "Select tool",
