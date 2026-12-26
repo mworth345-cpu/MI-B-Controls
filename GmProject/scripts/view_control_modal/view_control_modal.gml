@@ -82,11 +82,12 @@ function view_control_modal_begin(mode, view)
 	}
 	else if (mode = "rotate")
 	{
-		// Start on the up axis ring, X/Y/Z switch rings mid-gesture
-		view_control_modal_axis = (setting_z_is_up ? Z : Y)
-		var rot_axis = view_control_modal_axis;
-		view_control_value = tl_edit.value[view_control_modal_rotate_value_id(rot_axis)]
-		view_control_edit = e_view_control.ROT_X + view_control_modal_axis
+		// Blender: single R rotates around the view axis (out of screen),
+		// following mouse angle around pivot screen center. X/Y/Z lock to
+		// orientation axes, R,R is free/trackball. Axis -2 = view axis.
+		view_control_modal_axis = -2
+		view_control_value = 0
+		view_control_edit = e_view_control.ROT_Z
 	}
 	else if (mode = "scale")
 	{
@@ -370,7 +371,7 @@ function view_control_pivot_snapshot_take()
 	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 	{
 		var tl = project_timeline_list[|n];
-		if (!tl.selected || tl.hide)
+		if (!tl.selected || tl.hide || tl.parent_is_selected)
 			continue
 		
 		var pmat = array_copy_1d(tl.matrix_parent);
@@ -520,10 +521,12 @@ function view_control_box_select_update(view)
 		tl_deselect_all()
 	}
 	
+	// Collect timelines whose origin is inside the box
+	var inbox = [];
 	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 	{
 		var tl = project_timeline_list[|n];
-		if (tl.hide || !tl.value_inherit[e_value.VISIBLE] || tl.selected)
+		if (tl.hide || !tl.value_inherit[e_value.VISIBLE])
 			continue
 		
 		var coord = point3D_project(tl.world_pos, view_proj_matrix, content_width, content_height);
@@ -531,10 +534,65 @@ function view_control_box_select_update(view)
 			continue
 		
 		if (coord[X] >= bx1 && coord[X] <= bx2 && coord[Y] >= by1 && coord[Y] <= by2)
+			inbox[array_length(inbox)] = tl
+	}
+	
+	if (setting_box_select_parent)
+	{
+		// If the box covers >=70% of a root object's parts, select the
+		// parent/root only instead of every part (v6, Brooks request).
+		var covered = [];
+		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 		{
-			with (tl)
-				tl_select()
+			var root = project_timeline_list[|n];
+			if (root.parent != app || root.hide)
+				continue
+			var total = 0, inside = 0;
+			for (var m = 0; m < ds_list_size(project_timeline_list); m++)
+			{
+				var tl2 = project_timeline_list[|m];
+				var par = tl2;
+				while (par.parent != app)
+					par = par.parent
+				if (par != root || tl2.hide)
+					continue
+				total++
+				for (var q = 0; q < array_length(inbox); q++)
+					if (inbox[q] = tl2)
+						inside++
+			}
+			if (total > 1 && inside / total >= 0.7)
+			{
+				covered[array_length(covered)] = root
+				if (!root.selected)
+					with (root)
+						tl_select()
+			}
 		}
+		// Select remaining in-box timelines not under a covered root
+		for (var q = 0; q < array_length(inbox); q++)
+		{
+			var tl3 = inbox[q];
+			if (tl3.selected)
+				continue
+			var par3 = tl3;
+			while (par3.parent != app)
+				par3 = par3.parent
+			var skip = false;
+			for (var c = 0; c < array_length(covered); c++)
+				if (covered[c] = par3)
+					skip = true
+			if (!skip)
+				with (tl3)
+					tl_select()
+		}
+	}
+	else
+	{
+		for (var q = 0; q < array_length(inbox); q++)
+			if (!inbox[q].selected)
+				with (inbox[q])
+					tl_select()
 	}
 	
 	view_control_box_select = false
@@ -618,9 +676,15 @@ function view_control_modal_rotate_update(view)
 	mouse_cursor = cr_handpoint
 	var pivot = view_control_pivot_point();
 	var center = point3D_project(pivot, view_proj_matrix, content_width, content_height);
-	var axis = (view_control_modal_axis >= 0 ? view_control_modal_axis : (setting_z_is_up ? Z : Y));
-	var od = view_control_orientation_axis(axis);
-	var world_axis = od[1];
+	var axis = view_control_modal_axis;
+	var world_axis;
+	if (axis >= 0)
+	{
+		var od = view_control_orientation_axis(axis);
+		world_axis = od[1]
+	}
+	else // view axis: out of screen toward camera (Blender single R)
+		world_axis = vec3_normalize(point3D_sub(cam_from, cam_to))
 	var delta = 0;
 	
 	if (view_control_modal_free)
@@ -630,7 +694,7 @@ function view_control_modal_rotate_update(view)
 		var right = vec3_normalize(vec3_cross(fwd, up));
 		// Trackball: drag right rotates around camera up, drag down around camera right
 		world_axis = vec3_normalize(point3D_add(vec3_mul(up, -mouse_dx), vec3_mul(right, mouse_dy)));
-		delta = point_distance(0, 0, mouse_dx, mouse_dy) * 0.5 * dragger_multiplier
+		delta = point_distance(0, 0, mouse_dx, mouse_dy) * 0.5 * dragger_multiplier * (setting_invert_free_rotation ? -1 : 1)
 		if (mouse_dx = 0 && mouse_dy = 0)
 			delta = 0
 	}
@@ -661,9 +725,23 @@ function view_control_modal_rotate_update(view)
 		comp = vec3_normalize(comp)
 		
 		view_control_modal_set_start(action_tl_frame_rot)
+		// Descendants of a selected root inherit its rotation; applying ROT
+		// to them too double-rotates (median R bug). Root-most only.
+		var _desc = [];
+		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+		{
+			var _tl = project_timeline_list[|n];
+			if (_tl.selected && _tl.parent_is_selected)
+			{
+				_desc[array_length(_desc)] = _tl
+				_tl.selected = false
+			}
+		}
 		tl_value_set(e_value.ROT_X, delta * comp[X], true)
 		tl_value_set(e_value.ROT_Y, delta * comp[Y], true)
 		tl_value_set(e_value.ROT_Z, delta * comp[Z], true)
+		for (var n = 0; n < array_length(_desc); n++)
+			_desc[n].selected = true
 		view_control_pivot_rotate_axis(world_axis, view_control_modal_total)
 		tl_value_set_done()
 	}
@@ -682,4 +760,21 @@ function view_control_modal_rotate_update(view)
 		view_control_move_distance = 0
 		view_control_value = 0
 	}
+}
+
+/// view_control_orientation_ring_matrix(axis)
+/// @desc Ring matrix whose local Z is the orientation axis (world), centered
+/// on tl_edit, so rotation gizmo rings follow Global/Local/Parent/View (v6).
+function view_control_orientation_ring_matrix(axis)
+{
+	var od = view_control_orientation_axis(axis);
+	var zaxis = vec3_normalize(od[1]);
+	var helper = (abs(zaxis[Z]) < 0.9 ? vec3(0, 0, 1) : vec3(0, 1, 0));
+	var xaxis = vec3_normalize(vec3_cross(helper, zaxis));
+	var yaxis = vec3_cross(zaxis, xaxis);
+	var mat = [xaxis[X], xaxis[Y], xaxis[Z], 0,
+		yaxis[X], yaxis[Y], yaxis[Z], 0,
+		zaxis[X], zaxis[Y], zaxis[Z], 0,
+		tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z], 1];
+	return mat
 }

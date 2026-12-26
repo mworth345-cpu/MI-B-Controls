@@ -1322,6 +1322,8 @@
     {"id":{"name":"action_setting_transform_pivot","path":"scripts/action_setting_transform_pivot/action_setting_transform_pivot.yy",},"order":38,},
     {"id":{"name":"action_setting_transform_orientation","path":"scripts/action_setting_transform_orientation/action_setting_transform_orientation.yy",},"order":37,},
     {"id":{"name":"action_setting_blender_modal_controls","path":"scripts/action_setting_blender_modal_controls/action_setting_blender_modal_controls.yy",},"order":36,},
+    {"id":{"name":"action_setting_invert_free_rotation","path":"scripts/action_setting_invert_free_rotation/action_setting_invert_free_rotation.yy",},"order":39,},
+    {"id":{"name":"action_setting_box_select_parent","path":"scripts/action_setting_box_select_parent/action_setting_box_select_parent.yy",},"order":40,},
     {"id":{"name":"view_control_modal","path":"scripts/view_control_modal/view_control_modal.yy",},"order":28,},
     {"id":{"name":"app_update_tl_edit","path":"scripts/app_update_tl_edit/app_update_tl_edit.yy",},"order":11,},
     {"id":{"name":"app_update_tl_edit_select","path":"scripts/app_update_tl_edit_select/app_update_tl_edit_select.yy",},"order":12,},

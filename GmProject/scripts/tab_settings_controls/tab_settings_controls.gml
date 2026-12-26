@@ -165,6 +165,14 @@ function tab_settings_controls()
 	draw_button_label(setting_transform_pivot = 1 ? "settingstransformpivotmedian" : (setting_transform_pivot = 2 ? "settingstransformpivotactive" : "settingstransformpivotindividual"), dx + dw/2, dy, null, null, e_button.PRIMARY, action_setting_transform_pivot, fa_middle)
 	tab_next()
 	
+	tab_control_switch()
+	draw_switch("settingsinvertfreerotation", dx, dy, setting_invert_free_rotation, action_setting_invert_free_rotation, "settingsinvertfreerotationtip")
+	tab_next()
+	
+	tab_control_switch()
+	draw_switch("settingsboxselectparent", dx, dy, setting_box_select_parent, action_setting_box_select_parent, "settingsboxselectparenttip")
+	tab_next()
+	
 	// Restore controls
 	tab_control_button_label()
 	draw_button_label("settingscontrolsrestoredefaults", dx + dw/2, dy, null, icons.RESET, e_button.PRIMARY, action_restore_controls, fa_middle)

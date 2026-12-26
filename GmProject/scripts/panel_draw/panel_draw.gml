@@ -150,9 +150,11 @@ function panel_draw(panel)
 			// Adjust tab widths
 			var selnamew, unselnamew;
 			selnamew = tabw[panel.tab_selected];
-			unselnamew = max(28, (boxw - selnamew) / (panel.tab_list_amount - 1)) // Set new unactive tab save
-			selnamew = min(selnamew, 144, boxw - (unselnamew * (panel.tab_list_amount - 1))) // Update tab size based on new unactive tab save
-			unselnamew = max(28, (boxw - selnamew) / (panel.tab_list_amount - 1)) // Update unactive tab size based on new active tab size
+			// v6: no 28px floor - total tab width must never exceed panel
+			// width (tab bar overlapped neighbouring panel at <100% scale)
+			unselnamew = max(0, (boxw - selnamew) / max(1, panel.tab_list_amount - 1))
+			selnamew = min(selnamew, 144, boxw - (unselnamew * (panel.tab_list_amount - 1)))
+			unselnamew = max(0, (boxw - selnamew) / max(1, panel.tab_list_amount - 1))
 			unselnamew = min(unselnamew, 144)
 			
 			for (var t = 0; t < panel.tab_list_amount; t++)

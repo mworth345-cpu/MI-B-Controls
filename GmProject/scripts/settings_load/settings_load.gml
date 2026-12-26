@@ -139,6 +139,8 @@ function settings_load()
 			setting_blender_modal_controls = value_get_real(interfacemap[?"blender_modal_controls"], setting_blender_modal_controls)
 			setting_transform_orientation = clamp(value_get_real(interfacemap[?"transform_orientation"], setting_transform_orientation), 0, 3)
 			setting_transform_pivot = clamp(value_get_real(interfacemap[?"transform_pivot"], setting_transform_pivot), 0, 2)
+			setting_invert_free_rotation = value_get_real(interfacemap[?"invert_free_rotation"], setting_invert_free_rotation)
+			setting_box_select_parent = value_get_real(interfacemap[?"box_select_parent"], setting_box_select_parent)
 			
 			setting_separate_tool_modes = value_get_real(interfacemap[?"separate_tool_modes"], setting_separate_tool_modes)
 			if (setting_separate_tool_modes)

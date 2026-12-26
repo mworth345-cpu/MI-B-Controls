@@ -103,6 +103,8 @@ function settings_save()
 	json_save_var_bool("blender_modal_controls", setting_blender_modal_controls)
 	json_save_var("transform_orientation", setting_transform_orientation)
 	json_save_var("transform_pivot", setting_transform_pivot)
+	json_save_var_bool("invert_free_rotation", setting_invert_free_rotation)
+	json_save_var_bool("box_select_parent", setting_box_select_parent)
 		
 		json_save_var("panel_left_bottom_size", panel_map[?"left_secondary"].size)
 		json_save_var("panel_right_bottom_size", panel_map[?"right_secondary"].size)

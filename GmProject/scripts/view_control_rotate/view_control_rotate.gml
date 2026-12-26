@@ -20,6 +20,14 @@ function view_control_rotate(view)
 	xrot = matrix_multiply(matrix_build(0, 0, 0, 0, -90, tl_edit.value[e_value.ROT_Z], 1, 1, 1), zrot)
 	yrot = matrix_multiply(matrix_build(0, 0, 0, tl_edit.value[e_value.ROT_X] + 90, 0, tl_edit.value[e_value.ROT_Z], 1, 1, 1), zrot)
 	
+	// Modal controls (Blender-style) v6: rings follow orientation space
+	if (setting_blender_modal_controls)
+	{
+		xrot = view_control_orientation_ring_matrix(X)
+		yrot = view_control_orientation_ring_matrix(Y)
+		zrot = view_control_orientation_ring_matrix(Z)
+	}
+	
 	// Draw each axis
 	view_control_rotate_axis(view, e_view_control.ROT_X, e_value.ROT_X, c_control_red, xrot, len)
 	view_control_rotate_axis(view, e_view_control.ROT_Y, e_value.ROT_Y, (setting_z_is_up ? c_control_green : c_control_blue), yrot, len)

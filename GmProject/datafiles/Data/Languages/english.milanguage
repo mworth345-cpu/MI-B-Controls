@@ -3638,6 +3638,10 @@
 		"viewpivotindividual": "Individual",
 		"viewpivotmedian": "Median",
 		"viewpivotactive": "Active",
+		"invertfreerotation": "Invert free rotation (R,R)",
+		"invertfreerotationtip": "Reverse the direction of free/trackball rotation (press R twice).",
+		"boxselectparent": "Box select selects parent object",
+		"boxselectparenttip": "When a box selection covers most of an object\u0027s parts, select the parent object instead of all its parts.",
 		"controls": "CONTROLS",
 		"controls/": {
 			"keybinds": "Keybinds",

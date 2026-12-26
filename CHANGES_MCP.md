@@ -164,3 +164,27 @@ POS/ROT/SCA values).
   compact row heights key off physical height so 70-90% stays compact, and
   panel overlap prevention now shrinks right/top panels too and never goes
   negative. 70/75/80% on 1366x768 is the intended smaller-UI range.
+
+## Blender controls fixes (2026-12-26, v6, from Brooks's v5 editor test)
+- UI scale layout layer: side panels get 288px minimum logical width when
+  area allows (viewport shrinks instead of panel content clipping),
+  animated panel size synced after overlap shrinking (stale size_real_ani
+  caused neighbour overlap), tab bar total width clamped to panel width
+  (28px floor removed), scale change snaps panel animations. 70-150%.
+- Header orientation/pivot buttons used wrong language keys
+  (viewtransform*/viewpivot* -> settingsviewtransform*/settingsviewpivot*),
+  narrower buttons.
+- Scale cancel bug: cancelled flag was read before release() set it, so
+  finalize re-applied and scale became 0.0001. Fixed order.
+- Invert free rotation setting (Settings > Controls, default off).
+- Box select parent: box covering >=70% of a root object's parts selects
+  the root only (setting default ON, Settings > Controls).
+- Median R double rotation: descendants of selected roots inherited root
+  rotation AND got own ROT delta; pivot snapshot + modal ROT now root-most
+  selected only. Total = Blender (orbit + own rotation once).
+- Blender controls ON disables upstream G/R/S tool-toggle keybinds.
+- Rotation gizmo rings follow orientation (Global/Local/Parent/View)
+  via orientation ring matrices.
+- Single R = view-axis rotation (mouse angle around pivot screen center);
+  X/Y/Z orientation axis lock; R,R free/trackball.
+Bridge behaviour and project format unchanged.

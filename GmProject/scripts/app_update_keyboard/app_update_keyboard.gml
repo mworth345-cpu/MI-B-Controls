@@ -145,7 +145,7 @@ function app_update_keyboard()
 			}
 		}
 		
-		if (keybinds[e_keybind.TOOL_MOVE].pressed && !keyboard_check(vk_alt))
+		if (keybinds[e_keybind.TOOL_MOVE].pressed && !keyboard_check(vk_alt) && !setting_blender_modal_controls)
 		{
 			if (setting_separate_tool_modes)
 			{
@@ -170,7 +170,7 @@ function app_update_keyboard()
 			view_control_modal_request("move")
 		}
 		
-		if (keybinds[e_keybind.TOOL_ROTATE].pressed && !keyboard_check(vk_alt))
+		if (keybinds[e_keybind.TOOL_ROTATE].pressed && !keyboard_check(vk_alt) && !setting_blender_modal_controls)
 		{
 			if (setting_separate_tool_modes)
 			{
@@ -191,7 +191,7 @@ function app_update_keyboard()
 			view_control_modal_request("rotate")
 		}
 		
-		if (keybinds[e_keybind.TOOL_SCALE].pressed && !keyboard_check(vk_alt))
+		if (keybinds[e_keybind.TOOL_SCALE].pressed && !keyboard_check(vk_alt) && !setting_blender_modal_controls)
 		{
 			if (setting_separate_tool_modes)
 			{

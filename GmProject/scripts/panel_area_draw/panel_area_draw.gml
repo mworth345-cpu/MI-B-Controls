@@ -38,6 +38,30 @@ function panel_area_draw()
 	with (obj_panel)
 		size_real = max(0, size_real)
 	
+	// Modal controls (Blender-style) v6 UI layout layer: side panels get a
+	// minimum logical width (content min ~288) when the area can afford it,
+	// shrinking the viewport instead of clipping panel content at <100%
+	// UI scale. Animated size is synced after all shrinking so neighbouring
+	// panels can never overlap from a stale size_real_ani.
+	var side_min = 288;
+	var side_names = ["left", "left_secondary", "right_secondary", "right"];
+	for (var s = 0; s < 4; s++)
+	{
+		var pnl = panel_map[?side_names[s]];
+		if (pnl.size_real > 0 && pnl.size_real < side_min)
+		{
+			var total_side = panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real;
+			pnl.size_real = min(side_min, pnl.size_real + max(0, panel_area_width - 320 - total_side))
+		}
+	}
+	with (obj_panel)
+	{
+		if (size_ani >= 1)
+			size_real_ani = size_real
+		else
+			size_real_ani = min(size_real_ani, size_real)
+	}
+	
 	// Set max size
 	panel_map[?"left"].size_real = min(panel_map[?"left"].size_real, panel_area_width)
 	panel_map[?"right"].size_real = min(panel_map[?"right"].size_real, panel_area_width)

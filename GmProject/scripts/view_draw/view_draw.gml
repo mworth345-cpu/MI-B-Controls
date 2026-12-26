@@ -337,12 +337,12 @@ function view_draw(view)
 	{
 		dx -= (padding + 1)
 		draw_divide_vertical(dx, dy, dh)
-		if (draw_button_label(setting_transform_pivot = 1 ? "viewpivotmedian" : (setting_transform_pivot = 2 ? "viewpivotactive" : "viewpivotindividual"), dx - 4, dy - 2, 92, null, e_button.TOOLBAR, action_setting_transform_pivot, e_anchor.RIGHT))
+		if (draw_button_label(setting_transform_pivot = 1 ? "settingsviewpivotmedian" : (setting_transform_pivot = 2 ? "settingsviewpivotactive" : "settingsviewpivotindividual"), dx - 4, dy - 2, 84, null, e_button.TOOLBAR, action_setting_transform_pivot, e_anchor.RIGHT))
 			{}
-		dx -= 92 + padding
-		if (draw_button_label("viewtransform" + string_lower(view_control_orientation_name()), dx - 4, dy - 2, 76, null, e_button.TOOLBAR, action_setting_transform_orientation, e_anchor.RIGHT))
+		dx -= 84 + padding
+		if (draw_button_label("settingsviewtransform" + string_lower(view_control_orientation_name()), dx - 4, dy - 2, 68, null, e_button.TOOLBAR, action_setting_transform_orientation, e_anchor.RIGHT))
 			{}
-		dx -= 76 + padding
+		dx -= 68 + padding
 	}
 	
 	// Camera name
