@@ -351,7 +351,7 @@ function view_control_pivot_snapshot_take()
 		
 		var pmat = array_copy_1d(matrix_parent);
 		matrix_remove_scale(pmat)
-		items[array_length(items)] = [id, point3D_copy(world_pos), point3D(value[e_value.POS_X], value[e_value.POS_Y], value[e_value.POS_Z]), pmat])
+		items[array_length(items)] = [id, point3D_copy(world_pos), point3D(value[e_value.POS_X], value[e_value.POS_Y], value[e_value.POS_Z]), pmat]
 		median = point3D_add(median, world_pos)
 		count++
 	}
