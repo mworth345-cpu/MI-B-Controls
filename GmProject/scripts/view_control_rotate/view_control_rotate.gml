@@ -25,8 +25,11 @@ function view_control_rotate(view)
 	view_control_rotate_axis(view, e_view_control.ROT_Y, e_value.ROT_Y, (setting_z_is_up ? c_control_green : c_control_blue), yrot, len)
 	view_control_rotate_axis(view, e_view_control.ROT_Z, e_value.ROT_Z, (setting_z_is_up ? c_control_blue : c_control_green), zrot, len)
 	
+	// Modal controls (Blender-style): true modal rotation
+	if (view_control_modal && window_busy = "rendercontrol" && view_control_edit_view = view)
+		view_control_modal_rotate_update(view)
 	// Is dragging
-	if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.ROT_X && view_control_edit <= e_view_control.ROT_Z)
+	else if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.ROT_X && view_control_edit <= e_view_control.ROT_Z)
 	{
 		mouse_cursor = cr_handpoint
 		

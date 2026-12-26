@@ -137,7 +137,7 @@ function settings_load()
 			interface_scale_set(setting_interface_scale)
 			setting_blender_modal_controls = value_get_real(interfacemap[?"blender_modal_controls"], setting_blender_modal_controls)
 			setting_transform_orientation = clamp(value_get_real(interfacemap[?"transform_orientation"], setting_transform_orientation), 0, 3)
-			setting_transform_pivot = clamp(value_get_real(interfacemap[?"transform_pivot"], setting_transform_pivot), 0, 1)
+			setting_transform_pivot = clamp(value_get_real(interfacemap[?"transform_pivot"], setting_transform_pivot), 0, 2)
 			
 			setting_separate_tool_modes = value_get_real(interfacemap[?"separate_tool_modes"], setting_separate_tool_modes)
 			if (setting_separate_tool_modes)

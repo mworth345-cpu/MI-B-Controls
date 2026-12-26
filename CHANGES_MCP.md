@@ -132,3 +132,29 @@ onto base 2.0.2, hunks only; all code marked `// Modal controls (Blender-style)`
   more room on small screens, text gets smaller/blurrier. If layout looks
   wrong after changing live, restart the app.
 Bridge behaviour unchanged.
+
+## Blender controls fixes (2026-12-26, v5, from Brooks's v4 editor test)
+- UI Scale: moved to top of Settings > Interface (above Language), always
+  shown as "UI Scale: NN%" menu (picking a % turns Auto off); Auto switch below.
+- Box select moved to Shift+B (plain B is upstream bend tool only). Shift+B
+  starts, move, left-click confirms replacing selection; hold Ctrl at the
+  confirm click to add to selection. Esc/right-click cancels.
+- Confirm/cancel clicks are swallowed until the mouse button is released, so
+  they no longer leak into viewport click handling and deselect on empty space
+  (box select and modal transform).
+- Viewport header: orientation (Global/Local/Parent/View) and pivot
+  (Individual/Median/Active) buttons in the top bar, click to cycle.
+- Pivot modes: Individual Origins, Median Point, Active Element (new).
+  Alt+. cycles all three. Origin marker draws at the median center / active
+  object / active object respectively.
+- Rotation: R starts true modal rotation immediately (mouse angle around the
+  pivot's screen center), X/Y/Z axis lock respecting orientation
+  (Local/Parent exact Euler axis; Global/View decomposed incrementally into
+  Euler components, approximate over large rotations), R,R free/trackball.
+- Blender feel: Shift+X/Y/Z plane lock (move/scale), numeric type-in during
+  modal (G X 2 Enter, R Z 45, S 2; digits/dot/minus/backspace), Alt+G/R/S
+  clear position/rotation/scale. Numeric move/rotate need an axis lock;
+  numeric scale is a factor. Plane-lock orientation is approximate (plane
+  gizmo math is parent-space). Gizmo arrows/rings still draw parent-space.
+Bridge behaviour and project format unchanged (tools only set normal
+POS/ROT/SCA values).

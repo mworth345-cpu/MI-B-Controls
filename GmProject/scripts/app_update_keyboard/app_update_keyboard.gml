@@ -122,7 +122,30 @@ function app_update_keyboard()
 			setting_tool_select = setting_separate_tool_modes
 		}
 		
-		if (keybinds[e_keybind.TOOL_MOVE].pressed)
+		// Modal controls (Blender-style): Alt+G/R/S clear transform
+		if (setting_blender_modal_controls && keyboard_check(vk_alt) && tl_edit != null && !view_control_modal)
+		{
+			if (keybinds[e_keybind.TOOL_MOVE].pressed)
+				action_tl_frame_pos_xyz(point3D(0, 0, 0))
+			if (keybinds[e_keybind.TOOL_ROTATE].pressed)
+			{
+				tl_value_set_start(action_tl_frame_rot, false)
+				tl_value_set(e_value.ROT_X, 0, false)
+				tl_value_set(e_value.ROT_Y, 0, false)
+				tl_value_set(e_value.ROT_Z, 0, false)
+				tl_value_set_done()
+			}
+			if (keybinds[e_keybind.TOOL_SCALE].pressed)
+			{
+				tl_value_set_start(action_tl_frame_scale, false)
+				tl_value_set(e_value.SCA_X, 1, false)
+				tl_value_set(e_value.SCA_Y, 1, false)
+				tl_value_set(e_value.SCA_Z, 1, false)
+				tl_value_set_done()
+			}
+		}
+		
+		if (keybinds[e_keybind.TOOL_MOVE].pressed && !keyboard_check(vk_alt))
 		{
 			if (setting_separate_tool_modes)
 			{
@@ -140,14 +163,14 @@ function app_update_keyboard()
 		}
 		
 		// Modal controls (Blender-style)
-		if (keybinds[e_keybind.TOOL_MOVE].pressed && setting_blender_modal_controls && tl_edit != null)
+		if (keybinds[e_keybind.TOOL_MOVE].pressed && !keyboard_check(vk_alt) && setting_blender_modal_controls && tl_edit != null)
 		{
 			setting_tool_move = true
 			tl_edit.show_tool_position = true
 			view_control_modal_request("move")
 		}
 		
-		if (keybinds[e_keybind.TOOL_ROTATE].pressed)
+		if (keybinds[e_keybind.TOOL_ROTATE].pressed && !keyboard_check(vk_alt))
 		{
 			if (setting_separate_tool_modes)
 			{
@@ -162,13 +185,13 @@ function app_update_keyboard()
 		}
 		
 		// Modal controls (Blender-style)
-		if (keybinds[e_keybind.TOOL_ROTATE].pressed && setting_blender_modal_controls && tl_edit != null)
+		if (keybinds[e_keybind.TOOL_ROTATE].pressed && !keyboard_check(vk_alt) && setting_blender_modal_controls && tl_edit != null)
 		{
 			setting_tool_rotate = true
 			view_control_modal_request("rotate")
 		}
 		
-		if (keybinds[e_keybind.TOOL_SCALE].pressed)
+		if (keybinds[e_keybind.TOOL_SCALE].pressed && !keyboard_check(vk_alt))
 		{
 			if (setting_separate_tool_modes)
 			{
@@ -189,23 +212,23 @@ function app_update_keyboard()
 		}
 		
 		// Modal controls (Blender-style)
-		if (keybinds[e_keybind.TOOL_SCALE].pressed && setting_blender_modal_controls && tl_edit != null)
+		if (keybinds[e_keybind.TOOL_SCALE].pressed && !keyboard_check(vk_alt) && setting_blender_modal_controls && tl_edit != null)
 		{
 			setting_tool_scale = true
 			view_control_modal_request("scale")
 		}
 		
 		// Modal controls (Blender-style): box select + orientation/pivot cycles
-		if (setting_blender_modal_controls && keyboard_check_pressed(ord("B")) && !keyboard_check(vk_control) && !keyboard_check(vk_alt))
+		if (setting_blender_modal_controls && keyboard_check(vk_shift) && keyboard_check_pressed(ord("B")) && !keyboard_check(vk_control) && !keyboard_check(vk_alt))
 			view_control_box_select_request()
 		
 		if (keyboard_check(vk_alt) && keyboard_check_pressed(vk_space))
 			setting_transform_orientation = (setting_transform_orientation + 1) mod 4
 		
 		if (keyboard_check(vk_alt) && keyboard_check_pressed(ord(".")))
-			setting_transform_pivot = (setting_transform_pivot + 1) mod 2
+			setting_transform_pivot = (setting_transform_pivot + 1) mod 3
 		
-		if (keybinds[e_keybind.TOOL_BEND].pressed)
+		if (keybinds[e_keybind.TOOL_BEND].pressed && !(setting_blender_modal_controls && keyboard_check(vk_shift) && keyboard_check_pressed(ord("B"))))
 		{
 			if (setting_separate_tool_modes)
 			{

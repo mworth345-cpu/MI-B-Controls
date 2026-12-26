@@ -13,8 +13,12 @@ function view_update(view, cam)
 	// Surface
 	view_update_surface(view, cam)
 	
+	// Modal controls (Blender-style): swallow confirm/cancel click until released
+	if (view_control_swallow_click && !mouse_check_button(mb_left) && !mouse_check_button(mb_right))
+		view_control_swallow_click = false
+	
 	// Click
-	if (content_mouseon && (window_busy = "" || window_busy = "place"))
+	if (content_mouseon && !view_control_swallow_click && !view_control_box_select && !view_control_modal && (window_busy = "" || window_busy = "place"))
 	{
 		place_view_mouse = view
 		mouse_cursor = cr_handpoint

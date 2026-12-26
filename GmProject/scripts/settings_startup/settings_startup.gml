@@ -58,7 +58,7 @@ function settings_startup()
 	setting_interface_scale = interface_scale_default_get()
 	setting_blender_modal_controls = true // Modal controls (Blender-style)
 	setting_transform_orientation = 0 // 0 Global, 1 Local, 2 Parent, 3 View
-	setting_transform_pivot = 0 // 0 Individual Origins, 1 Median Point
+	setting_transform_pivot = 0 // 0 Individual Origins, 1 Median Point, 2 Active Element
 	setting_interface_compact = false
 	
 	setting_panel_left_bottom_size = 300

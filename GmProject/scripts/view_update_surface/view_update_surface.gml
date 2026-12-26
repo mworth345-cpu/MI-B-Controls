@@ -105,8 +105,36 @@ function view_update_surface(view, cam)
 						if (window_busy = "rendercontrol" && view_control_edit_view = view)
 							app_mouse_wrap(content_x, content_y, content_width, content_height)
 						
-						if (!tl_edit.world_pos_2d_error && tl_edit.value_type[e_value_type.TRANSFORM_POS])
-							draw_circle_ext(tl_edit.world_pos_2d[X] + 1, tl_edit.world_pos_2d[Y] + 1, 6, false, 64, c_white, 1)
+					if (tl_edit.value_type[e_value_type.TRANSFORM_POS])
+					{
+						// Modal controls (Blender-style): origin marker at pivot
+						if (setting_transform_pivot != 0 && tl_edit_amount >= 2)
+						{
+							var pivotpos = vec3(0);
+							if (setting_transform_pivot = 2)
+								pivotpos = tl_edit.world_pos
+							else
+							{
+								var pcnt = 0;
+								for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+								{
+									var ptl = project_timeline_list[|n];
+									if (ptl.selected && !ptl.hide)
+									{
+										pivotpos = point3D_add(pivotpos, ptl.world_pos)
+										pcnt++
+									}
+								}
+								if (pcnt > 0)
+									pivotpos = vec3_mul(pivotpos, 1 / pcnt)
+							}
+							var pcoord = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
+							if (!point3D_project_error)
+									draw_circle_ext(pcoord[X] + 1, pcoord[Y] + 1, 6, false, 64, c_white, 1)
+						}
+						else if (!tl_edit.world_pos_2d_error)
+								draw_circle_ext(tl_edit.world_pos_2d[X] + 1, tl_edit.world_pos_2d[Y] + 1, 6, false, 64, c_white, 1)
+					}
 					}
 				}
 				

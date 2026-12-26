@@ -162,7 +162,7 @@ function tab_settings_controls()
 	tab_next()
 	
 	tab_control_button_label()
-	draw_button_label(setting_transform_pivot = 1 ? "settingstransformpivotmedian" : "settingstransformpivotindividual", dx + dw/2, dy, null, null, e_button.PRIMARY, action_setting_transform_pivot, fa_middle)
+	draw_button_label(setting_transform_pivot = 1 ? "settingstransformpivotmedian" : (setting_transform_pivot = 2 ? "settingstransformpivotactive" : "settingstransformpivotindividual"), dx + dw/2, dy, null, null, e_button.PRIMARY, action_setting_transform_pivot, fa_middle)
 	tab_next()
 	
 	// Restore controls

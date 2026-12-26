@@ -46,6 +46,15 @@ function tab_settings_interface()
 	
 	dy += 5
 	
+	// UI Scale (prominent, always shown; picking a % turns Auto off)
+	tab_control_meter()
+	draw_button_menu("settingsinterfacescale", e_menu.LIST, dx, dy, dw, 24, setting_interface_scale, "UI Scale: " + string(setting_interface_scale * 100) + "%", action_setting_interface_scale)
+	tab_next()
+
+	tab_control_switch()
+	draw_switch("settingsinterfacescaleauto", dx, dy, setting_interface_scale_auto, action_setting_interface_scale_auto, "settingsinterfacescaleautotip")
+	tab_next()
+
 	// Language
 	tab_control_menu()
 	draw_button_menu("settingslanguage", e_menu.LIST, dx, dy, dw, 24, setting_language_filename, text_get("filelanguage"), null, false, null, null, text_get("filelocale"), null, null)
@@ -57,20 +66,7 @@ function tab_settings_interface()
 	draw_button_icon("settingslanguageadd", dx + 24 + 4, dy, 24, 24, false, icons.PLUS, language_add, false, "tooltiplanguageadd")
 	tab_next()
 	
-	// Scale (always shown: small screens need below-100% too)
-	{
-		tab_control_switch()
-		draw_switch("settingsinterfacescaleauto", dx, dy, setting_interface_scale_auto, action_setting_interface_scale_auto, "settingsinterfacescaleautotip")
-		tab_next()
-	
-		if (!setting_interface_scale_auto)
-		{
-			tab_control_meter()
-			draw_button_menu("settingsinterfacescale", e_menu.LIST, dx, dy, dw, 24, setting_interface_scale, string(setting_interface_scale * 100) + "%", action_setting_interface_scale)
-			tab_next()
-		}
-	}
-	
+
 	tab_control_switch()
 	draw_switch("settingscompact", dx, dy, setting_interface_compact, action_setting_interface_compact)
 	tab_next()

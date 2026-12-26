@@ -3,5 +3,5 @@
 
 function action_setting_transform_pivot()
 {
-	setting_transform_pivot = (setting_transform_pivot + 1) mod 2
+	setting_transform_pivot = (setting_transform_pivot + 1) mod 3
 }

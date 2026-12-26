@@ -134,6 +134,8 @@ function view_control_move(view)
 			vecmouse = vec2(mouse_dx, mouse_dy)
 			vecdot = vec2_dot(vec2_normalize(view_control_vec), vec2_normalize(vecmouse))
 			view_control_move_distance += (vec2_length(vecmouse) / veclen) * len * vecdot * dragger_multiplier * negate(view_control_flip)
+			if (view_control_modal && view_control_modal_numeric_value() != null)
+				view_control_move_distance = view_control_modal_numeric_value()
 			
 			snapval = (dragger_snap ? setting_snap_size_position : snap_min)
 			

@@ -139,6 +139,8 @@ function view_control_scale(view)
 			
 			snapval = (dragger_snap ? setting_snap_size_scale : snap_min)
 			move = view_control_move_distance
+			if (view_control_modal && view_control_modal_numeric_value() != null)
+				move = view_control_value * (view_control_modal_numeric_value() - 1)
 			
 			if (!setting_snap_absolute && dragger_snap)
 				move = snap(move, snapval)
@@ -189,6 +191,8 @@ function view_control_scale(view)
 			var snapval, scaleval;
 			snapval = (dragger_snap ? setting_snap_size_scale : snap_min)
 			scaleval = view_control_scale_amount
+			if (view_control_modal && view_control_modal_numeric_value() != null)
+				scaleval = view_control_modal_numeric_value()
 			
 			if (!setting_snap_absolute && dragger_snap)
 				scaleval = snap(scaleval, snapval)

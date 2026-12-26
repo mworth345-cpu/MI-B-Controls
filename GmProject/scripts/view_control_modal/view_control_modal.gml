@@ -58,6 +58,10 @@ function view_control_modal_begin(mode, view)
 	view_control_modal = true
 	view_control_modal_mode = mode
 	view_control_modal_axis = -1
+	view_control_modal_plane_axis = -1
+	view_control_modal_numeric = ""
+	view_control_modal_free = false
+	view_control_modal_total = 0
 	view_control_modal_committed = false
 	view_control_modal_cancelled = false
 	view_control_modal_history_amount = history_amount - history_pos
@@ -153,6 +157,9 @@ function view_control_modal_set_axis(axis)
 	}
 	
 	view_control_modal_axis = axis
+	view_control_modal_plane_axis = -1
+	view_control_modal_free = false
+	view_control_modal_total = 0
 	view_control_pivot_snapshot_take() // Modal controls (Blender-style): re-snapshot, totals restart
 }
 
@@ -182,14 +189,33 @@ function view_control_modal_update_keyboard()
 		return 0
 	}
 	
+	// R,R = free/trackball rotation (Blender)
+	if (view_control_modal_mode = "rotate" && keyboard_check_pressed(ord("R")) && !view_control_modal_free)
+	{
+		view_control_modal_free = true
+		view_control_modal_axis = -1
+		view_control_modal_total = 0
+		view_control_pivot_snapshot_take()
+	}
+	
+	// Shift+X/Y/Z = plane lock (exclude that axis), X/Y/Z = axis lock
 	if (keyboard_check_pressed(ord("X")))
-		view_control_modal_set_axis(X)
-	
+		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(X) else view_control_modal_set_axis(X) }
 	if (keyboard_check_pressed(ord("Y")))
-		view_control_modal_set_axis(Y)
-	
+		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(Y) else view_control_modal_set_axis(Y) }
 	if (keyboard_check_pressed(ord("Z")))
-		view_control_modal_set_axis(Z)
+		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(Z) else view_control_modal_set_axis(Z) }
+	
+	// Numeric type-in: digits, dot, minus, backspace (G X 2 Enter, R Z 45, S 2)
+	for (var d = 0; d <= 9; d++)
+		if (keyboard_check_pressed(ord(string(d))) || keyboard_check_pressed(vk_numpad0 + d))
+			view_control_modal_numeric += string(d)
+	if (keyboard_check_pressed(ord(".")) && string_pos(".", view_control_modal_numeric) = 0)
+		view_control_modal_numeric += "."
+	if (keyboard_check_pressed(vk_subtract) || keyboard_check_pressed(189))
+		view_control_modal_numeric = (string_char_at(view_control_modal_numeric, 1) = "-" ? string_delete(view_control_modal_numeric, 1, 1) : "-" + view_control_modal_numeric)
+	if (keyboard_check_pressed(vk_backspace) && string_length(view_control_modal_numeric) > 0)
+		view_control_modal_numeric = string_delete(view_control_modal_numeric, string_length(view_control_modal_numeric), 1)
 }
 
 /// view_control_modal_release()
@@ -238,6 +264,11 @@ function view_control_modal_reset()
 	view_control_modal_axis = -1
 	view_control_modal_committed = false
 	view_control_modal_cancelled = false
+	view_control_modal_plane_axis = -1
+	view_control_modal_numeric = ""
+	view_control_modal_free = false
+	view_control_modal_total = 0
+	view_control_swallow_click = true
 	view_control_pivot_items = []
 }
 
@@ -280,7 +311,7 @@ function view_control_orientation_name()
 function view_control_pivot_name()
 {
 	// Modal controls (Blender-style)
-	return (setting_transform_pivot = 1 ? "Median Point" : "Individual Origins")
+	return (setting_transform_pivot = 1 ? "Median Point" : (setting_transform_pivot = 2 ? "Active Element" : "Individual Origins"))
 }
 
 /// view_control_orientation_axis(axis)
@@ -329,7 +360,7 @@ function view_control_pivot_snapshot_take()
 	// Modal controls (Blender-style)
 	view_control_pivot_items = []
 	
-	if (setting_transform_pivot != 1 || tl_edit_amount < 2)
+	if (setting_transform_pivot = 0 || tl_edit_amount < 2)
 		return 0
 	
 	var items = [];
@@ -352,7 +383,7 @@ function view_control_pivot_snapshot_take()
 	if (count < 2)
 		return 0
 	
-	median = vec3_mul(median, 1 / count)
+	median = (setting_transform_pivot = 2 ? point3D_copy(tl_edit.world_pos) : vec3_mul(median, 1 / count))
 	view_control_pivot_median = median
 	view_control_pivot_items = items
 }
@@ -448,7 +479,7 @@ function view_control_box_select_request()
 		return 0
 	
 	view_control_box_select = true
-	view_control_box_add = keyboard_check(vk_shift)
+	view_control_box_add = false // Ctrl held at confirm click adds instead of replacing
 	view_control_box_start = [mouse_x, mouse_y]
 }
 
@@ -468,10 +499,12 @@ function view_control_box_select_update(view)
 	draw_set_color(c_white)
 	draw_rectangle(min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2), true)
 	
-	if (keyboard_check_pressed(vk_escape))
+	if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
 	{
 		view_control_box_select = false
 		view_control_box_view = null
+		view_control_swallow_click = true
+		app_mouse_clear()
 		return 0
 	}
 	
@@ -481,6 +514,7 @@ function view_control_box_select_update(view)
 	// Finish: select timelines whose projected origin is inside the box
 	var bx1 = min(x1, x2), by1 = min(y1, y2), bx2 = max(x1, x2), by2 = max(y1, y2);
 	
+	view_control_box_add = keyboard_check(vk_control)
 	if (!view_control_box_add)
 	{
 		tl_deselect_all()
@@ -505,4 +539,147 @@ function view_control_box_select_update(view)
 	
 	view_control_box_select = false
 	view_control_box_view = null
+	view_control_swallow_click = true
+	app_mouse_clear()
+}
+
+/// view_control_modal_set_plane(axis)
+/// @desc Shift+axis plane lock: transform in the plane excluding axis.
+function view_control_modal_set_plane(axis)
+{
+	// Modal controls (Blender-style)
+	if (!view_control_modal || view_control_modal_mode = "rotate")
+		return 0
+	if (view_control_modal_mode = "move")
+	{
+		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
+		view_control_move_distance = 0
+		var od = view_control_orientation_axis(axis);
+		view_control_plane_start(tl_edit.world_pos, od[1])
+		view_control_edit = (axis = X ? e_view_control.POS_YZ : (axis = Y ? e_view_control.POS_XZ : e_view_control.POS_XY))
+	}
+	else if (view_control_modal_mode = "scale")
+	{
+		if (frame_editor.transform.scale_all)
+			return 0
+		view_control_value = point3D(tl_edit.value[e_value.SCA_X], tl_edit.value[e_value.SCA_Y], tl_edit.value[e_value.SCA_Z])
+		view_control_move_distance = 0
+		var od2 = view_control_orientation_axis(axis);
+		view_control_plane_start(tl_edit.world_pos, od2[1])
+		view_control_edit = (axis = X ? e_view_control.SCA_YZ : (axis = Y ? e_view_control.SCA_XZ : e_view_control.SCA_XY))
+	}
+	view_control_modal_axis = -1
+	view_control_modal_plane_axis = axis
+	view_control_modal_free = false
+	view_control_modal_total = 0
+	view_control_pivot_snapshot_take()
+}
+
+function view_control_modal_numeric_value()
+{
+	// Modal controls (Blender-style)
+	if (view_control_modal_numeric = "" || view_control_modal_numeric = "-" || view_control_modal_numeric = "." || view_control_modal_numeric = "-.")
+		return null
+	return real(view_control_modal_numeric)
+}
+
+function view_control_pivot_point()
+{
+	// Modal controls (Blender-style): median/active snapshot point, else active object
+	if (array_length(view_control_pivot_items) > 0)
+		return view_control_pivot_median
+	return tl_edit.world_pos
+}
+
+/// view_control_pivot_rotate_axis(world_axis, total_degrees)
+/// @desc Orbit snapshot origins around pivot point around a world axis.
+function view_control_pivot_rotate_axis(world_axis, total_degrees)
+{
+	if (array_length(view_control_pivot_items) = 0)
+		return 0
+	var median = view_control_pivot_median;
+	var items = view_control_pivot_items;
+	view_control_pivot_register_pos()
+	for (var i = 0; i < array_length(items); i++)
+	{
+		var offset = point3D_sub(items[i][1], median);
+		view_control_pivot_apply_offset(items[i], point3D_add(median, vec3_rotate_axis_angle(offset, world_axis, degtorad(total_degrees))))
+	}
+}
+
+/// view_control_modal_rotate_update(view)
+/// @desc True modal rotation: mouse angle around pivot screen center (axis
+/// lock / default up axis, orientation-respecting), R,R free trackball,
+/// numeric degrees. Euler decomposition is incremental (exact for
+/// Local/Parent axis, approximate over large Global/View rotations).
+function view_control_modal_rotate_update(view)
+{
+	// Modal controls (Blender-style)
+	mouse_cursor = cr_handpoint
+	var pivot = view_control_pivot_point();
+	var center = point3D_project(pivot, view_proj_matrix, content_width, content_height);
+	var axis = (view_control_modal_axis >= 0 ? view_control_modal_axis : (setting_z_is_up ? Z : Y));
+	var od = view_control_orientation_axis(axis);
+	var world_axis = od[1];
+	var delta = 0;
+	
+	if (view_control_modal_free)
+	{
+		var fwd = vec3_normalize(point3D_sub(cam_to, cam_from));
+		var up = vec3_normalize(cam_up);
+		var right = vec3_normalize(vec3_cross(fwd, up));
+		// Trackball: drag right rotates around camera up, drag down around camera right
+		world_axis = vec3_normalize(point3D_add(vec3_mul(up, -mouse_dx), vec3_mul(right, mouse_dy)));
+		delta = point_distance(0, 0, mouse_dx, mouse_dy) * 0.5 * dragger_multiplier
+		if (mouse_dx = 0 && mouse_dy = 0)
+			delta = 0
+	}
+	else if (!point3D_project_error && !mouse_still)
+	{
+		var ang = point_direction(mouse_x - content_x, mouse_y - content_y, center[X], center[Y]);
+		var prevang = point_direction(mouse_previous_x - content_x, mouse_previous_y - content_y, center[X], center[Y]);
+		var flip = (vec3_dot(world_axis, vec3_normalize(point3D_sub(cam_from, pivot))) < 0);
+		delta = angle_difference_fix(ang, prevang) * negate(flip) * dragger_multiplier
+	}
+	
+	var num = view_control_modal_numeric_value();
+	if (num != null && !view_control_modal_free)
+	{
+		delta = num - view_control_modal_total
+		view_control_modal_total = num
+	}
+	else
+		view_control_modal_total += delta
+	
+	if (delta != 0)
+	{
+		// Express world axis in object local Euler frame
+		var pmat = array_copy_1d(tl_edit.matrix_parent);
+		matrix_remove_scale(pmat)
+		var own = matrix_build(0, 0, 0, tl_edit.value[e_value.ROT_X], tl_edit.value[e_value.ROT_Y], tl_edit.value[e_value.ROT_Z], 1, 1, 1);
+		var comp = vec3_mul_matrix(world_axis, matrix_inverse(matrix_multiply(own, pmat)));
+		comp = vec3_normalize(comp)
+		
+		view_control_modal_set_start(action_tl_frame_rot)
+		tl_value_set(e_value.ROT_X, delta * comp[X], true)
+		tl_value_set(e_value.ROT_Y, delta * comp[Y], true)
+		tl_value_set(e_value.ROT_Z, delta * comp[Z], true)
+		view_control_pivot_rotate_axis(world_axis, view_control_modal_total)
+		tl_value_set_done()
+	}
+	
+	if (view_control_modal_release())
+	{
+		if (view_control_modal_cancelled)
+			view_control_modal_cancel()
+		view_control_modal_reset()
+		app_mouse_clear()
+		view_control_pivot_items = []
+		window_busy = ""
+		view_control_edit = null
+		view_control_matrix = null
+		view_control_length = null
+		view_control_move_distance = 0
+		view_control_value = 0
+	}
 }
