@@ -85,6 +85,7 @@ namespace CppProject
 		Timer randomizeTimer;
 		IntType startTime = 0;
 		RealType scale = 1.0;
+		RealType scalePending = -1.0; // v8: applied at frame start, never mid-frame
 		Timer fpsTimer;
 		QDateTime fpsLastUpdate;
 

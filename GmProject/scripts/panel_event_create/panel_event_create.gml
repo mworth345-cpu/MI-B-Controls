@@ -7,6 +7,10 @@ function panel_event_create()
 	size_real = 0
 	size_real_ani = 0
 	size_ani = 1
+	layout_x = 0
+	layout_y = 0
+	layout_w = 0
+	layout_h = 0
 	tab_selected = 0
 	tab_list_selected = 0
 	tab_list_amount = 0

@@ -300,7 +300,7 @@ namespace CppProject
 	{
 		DEBUG(str);
 	}
-	
+
 	void show_message(StringType text)
 	{
 		QMessageBox msg;
@@ -375,9 +375,12 @@ namespace CppProject
 	{
 		factor = std::clamp(factor, 0.7, 1.5); // below 70% layout breaks on small screens
 		if (App->scale == factor)
+		{
+			App->scalePending = -1.0;
 			return;
+		}
 
-		App->scale = factor;
+		App->scalePending = factor; // v8: applied at next frame start
 	}
 
 	IntType platform_get()

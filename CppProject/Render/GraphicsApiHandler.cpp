@@ -93,7 +93,7 @@ namespace CppProject
 		// Create rasterizer states for each cull mode
 		D3D11_RASTERIZER_DESC rastDesc = {};
 		rastDesc.FillMode = D3D11_FILL_SOLID;
-		
+
 		for (D3D11_CULL_MODE mode : { D3D11_CULL_NONE, D3D11_CULL_FRONT, D3D11_CULL_BACK })
 		{
 			rastDesc.CullMode = mode;
@@ -346,7 +346,7 @@ namespace CppProject
 		return D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION;
 	}
 
-	void GraphicsApiHandler::ClipBegin(QRect rect)
+	void GraphicsApiHandler::ClipApply(QRect rect)
 	{
 		SubmitBatch();
 
@@ -363,7 +363,7 @@ namespace CppProject
 		D3DContext->OMSetBlendState(d3dBlendStates[d3dBlendStateIndex].state, nullptr, 0xFFFFFFFF);
 	}
 
-	void GraphicsApiHandler::ClipEnd()
+	void GraphicsApiHandler::ClipDisable()
 	{
 		SubmitBatch();
 
@@ -617,7 +617,7 @@ namespace CppProject
 		lodBias = bias;
 	}
 
-	void GraphicsApiHandler::ClipBegin(QRect rect)
+	void GraphicsApiHandler::ClipApply(QRect rect)
 	{
 		SubmitBatch();
 
@@ -644,7 +644,7 @@ namespace CppProject
 		GL_CHECK_ERROR();
 	}
 
-	void GraphicsApiHandler::ClipEnd()
+	void GraphicsApiHandler::ClipDisable()
 	{
 		if (!clipEnabled)
 			return;
@@ -661,6 +661,30 @@ namespace CppProject
 		return 16384;
 	}
 #endif
+
+	void GraphicsApiHandler::ClipBegin(QRect rect)
+	{
+		if (!clipStack.isEmpty())
+			rect = rect.intersected(clipStack.last());
+		clipStack.append(rect);
+		ClipApply(rect);
+	}
+
+	void GraphicsApiHandler::ClipReset()
+	{
+		clipStack.clear();
+		ClipDisable();
+	}
+
+	void GraphicsApiHandler::ClipEnd()
+	{
+		if (!clipStack.isEmpty())
+			clipStack.removeLast();
+		if (clipStack.isEmpty())
+			ClipDisable();
+		else
+			ClipApply(clipStack.last());
+	}
 
 	void GraphicsApiHandler::SetMatrix(IntType type, Matrix matrix)
 	{
@@ -699,7 +723,7 @@ namespace CppProject
 			}
 		}
 	}
-	
+
 	void GraphicsApiHandler::UpdateFrustum()
 	{
 		frustumV = matrixV;

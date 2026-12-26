@@ -468,7 +468,7 @@ namespace CppProject
 	{
 		if (index == 0)
 			surface_set_target(id);
-		
+
 		if (Surface* surf = FindSurface(id))
 		{
 			GFX->SetMRTIndex(index, surf->frameBuffer);
@@ -483,7 +483,7 @@ namespace CppProject
 		if (Surface* surf = FindSurface(id))
 		{
 			GFX->SubmitBatch();
-			GFX->ClipEnd();
+			GFX->ClipReset(); // v8: no clip stack leaks across surfaces
 			GFX->ResetMRT();
 			GFX->surface->EndUse();
 			GFX->surface = surf;

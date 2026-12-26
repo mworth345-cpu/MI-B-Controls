@@ -74,11 +74,17 @@ namespace CppProject
 		// Starts rendering off-screen, returns whether successful.
 		BoolType StartOffScreenRender();
 
-		// Starts using a clipping rectangle.
+		// Starts using a clipping rectangle (v8: stack; nested clips
+		// intersect with the enclosing rect instead of replacing it).
 		void ClipBegin(QRect rect);
 
-		// Stops using a clipping rectangle.
+		// Stops using the innermost clipping rectangle, restoring the
+		// enclosing one if any.
 		void ClipEnd();
+
+		void ClipReset();
+		void ClipApply(QRect rect);
+		void ClipDisable();
 
 		// Sets a framebuffer as render target at an index.
 		void SetMRTIndex(IntType index, FrameBuffer* frameBuffer);
@@ -121,6 +127,7 @@ namespace CppProject
 		Surface* surface = nullptr;
 		BoolType clipEnabled = false;
 		QRect clipRect;
+		QVector<QRect> clipStack;
 
 		// Matrix
 		Matrix matrixM, matrixV, matrixP, matrixVP;
