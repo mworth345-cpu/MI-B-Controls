@@ -17,11 +17,11 @@ function view_control_move(view)
 	{
 		// Start from the parent matrix (body part transforms included), restore the position and remove all scaling
 		mat = array_copy_1d(matrix_parent)
-		mat[MAT_X] = other.pivotpos[X]
-		mat[MAT_Y] = other.pivotpos[Y]
-		mat[MAT_Z] = other.pivotpos[Z]
 		matrix_remove_scale(mat)
 	}
+	// v15: pivotpos is a local var; other.pivotpos inside with() read an
+	// unset instance var (=0), pinning the gizmo at world centre.
+	mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z]
 	
 	// Draw axis arrows (v11: primitives suppressed when hidden, updates still run)
 	var gizmo_show = view_control_gizmo_draw_begin("move");

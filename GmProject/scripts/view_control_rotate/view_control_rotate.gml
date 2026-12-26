@@ -15,11 +15,9 @@ function view_control_rotate(view)
 	{
 		// Start from the parent matrix (body part transforms included), restore the position and remove all scaling
 		zrot = array_copy_1d(matrix_parent)
-		zrot[MAT_X] = other.pivotpos[X]
-		zrot[MAT_Y] = other.pivotpos[Y]
-		zrot[MAT_Z] = other.pivotpos[Z]
 		matrix_remove_scale(zrot)
 	}
+	zrot[MAT_X] = pivotpos[X]; zrot[MAT_Y] = pivotpos[Y]; zrot[MAT_Z] = pivotpos[Z] // v15: local, not other.*
 	
 	xrot = matrix_multiply(matrix_build(0, 0, 0, 0, -90, tl_edit.value[e_value.ROT_Z], 1, 1, 1), zrot)
 	yrot = matrix_multiply(matrix_build(0, 0, 0, tl_edit.value[e_value.ROT_X] + 90, 0, tl_edit.value[e_value.ROT_Z], 1, 1, 1), zrot)

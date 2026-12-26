@@ -662,3 +662,11 @@ settings not added to MCP preferences); project format unchanged.
   Advanced default from v11 unchanged.
 - Bend gizmo Tool/Always/Hidden customization like move/rotate/scale
   (Settings > Controls, persisted, default Tool).
+
+## v15 gizmos at pivot fix (2026-12-26)
+- Move/rotate gizmo stuck at world centre: v14 set matrix translation
+  via other.pivotpos inside with(tl_edit), but pivotpos is a local var,
+  so other.* read an unset instance var (=0). Translation now set from
+  the local after the with block (as scale already did). Bend rings
+  also anchored at pivot/3D cursor. All pivot modes share
+  view_control_pivot_world_current() with marker/guides.

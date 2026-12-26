@@ -9,7 +9,8 @@ function view_control_bend(view)
 	
 	var len, part, color;
 	var gizmo_show = view_control_gizmo_draw_begin("bend"); // v11: hide-during-modal only
-	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * 0.4
+	var pivotpos = view_control_pivot_world_current(); // v15
+	len = point3D_distance(cam_from, pivotpos) * view_3d_control_size * 0.4
 	part = tl_edit.model_part
 	
 	for (var i = X; i <= Z; i++)
@@ -35,6 +36,7 @@ function view_control_bend(view)
 		}
 		
 		matrix_remove_scale(mat)
+		mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z] // v15: bend rings at 3D cursor
 		view_control_rotate_axis(view, e_view_control.BEND_X + i, e_value.BEND_ANGLE_X + i, color, mat, len)
 	}
 	
