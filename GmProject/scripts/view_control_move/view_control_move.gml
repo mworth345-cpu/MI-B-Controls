@@ -129,7 +129,7 @@ function view_control_move(view)
 			{
 				var od = view_control_orientation_axis(axis_edit);
 				orient_dir = od[0]
-				var c2d = point3D_project(pivotpos, // v14 view_proj_matrix, content_width, content_height);
+				var c2d = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
 				var e2d = point3D_project(point3D_add(pivotpos, vec3_mul(od[1], len)), view_proj_matrix, content_width, content_height);
 				if (!point3D_project_error)
 					view_control_vec = point2D_sub(e2d, c2d)
