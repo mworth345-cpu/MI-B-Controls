@@ -97,6 +97,7 @@ function view_control_move(view)
 			{
 				if (view_control_modal_cancelled)
 					view_control_modal_cancel()
+				view_control_modal_restore_rot() // v8: final, confirm and cancel
 				view_control_modal_reset()
 				app_mouse_clear()
 			}
@@ -183,6 +184,7 @@ function view_control_move(view)
 			{
 				if (view_control_modal_cancelled)
 					view_control_modal_cancel()
+				view_control_modal_restore_rot() // v8: final, confirm and cancel
 				view_control_modal_reset()
 				app_mouse_clear()
 			}

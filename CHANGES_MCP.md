@@ -218,3 +218,56 @@ Bridge behaviour and project format unchanged.
 - Moving affected rotation: modal G snapshots ROT at begin and restores it
   bit-for-bit after every move update; move pipeline writes POS only.
 Bridge behaviour and project format unchanged.
+
+## Blender controls fixes (2026-12-26, v8, modal only, from Brooks's v7 editor test)
+Note: UI-scale fixes for v8 may land in a separate section/branch; this
+section covers modal/gizmo transform code only.
+- Grab (G) still changed rotation: root cause was not the move pipeline.
+  view_update_surface calls scale/camera/move/rotate/bend every frame for
+  whichever tools are on, pressing G does not turn the rotate tool off,
+  and view_control_rotate ran the modal rotate update for ANY modal mode.
+  So after every POS write, the rotate update also ran: free G (axis -1)
+  read as view-axis rotation, X/Y/Z locks read as rotation locks, and
+  numeric type-in read as degrees. It wrote ROT into keyframes every
+  frame; v7's restore only rewrote tl.value (the live copy), so keyframe
+  ROT accumulated and reappeared at the next tl_update_values (marker
+  move/play/undo). Fix: modal rotate update is gated to rotate mode at
+  both the call site and inside the update (also fixes the same leak
+  during modal S). Defence in depth: the G ROT snapshot now covers
+  selected timelines' keyframes as well as tl.value, restored after
+  every move update and once more on confirm and on cancel, so ROT is
+  bit-identical after G in all orientations/pivot modes.
+- Median/Active rotation double: v7 modal R looped root-most timelines
+  calling tl_value_set(ROT_X/Y/Z) per root with selection toggling. That
+  is correct for tl.value, but tl_value_set applies every call to EVERY
+  keyframe registered by tl_value_set_start, so each keyframe received
+  the sum of all roots' ROT deltas (2x with two objects; selected
+  descendants too, on top of inheriting the root rotation), with
+  duplicate history slots whose undo restored a mid-gesture value. The
+  pivot orbit POS was also only written to tl.value (registered in
+  history as +0), so origins snapped back on marker move/reload while
+  ROT stayed doubled. Gizmo rings had their own version: ROT[axis] was
+  incremented on every selected timeline including descendants, the
+  ring's orientation axis was ignored, and origins orbited the world
+  axis index with POS again live-only.
+  Fix: one shared batch writer (view_control_rotate_apply) for modal R
+  and gizmo rings. Root-most selected timelines get their own ROT delta
+  exactly once (descendants inherit only); Median/Active origins orbit
+  the pivot by the total angle; tl.value and registered keyframes are
+  both written, POS orbit included, with exactly one history slot per
+  value id and old values captured on the first frame, so confirm,
+  cancel, undo and redo agree. Individual Origins with Local/Parent
+  orientation now rotates each object around its own axis (previously
+  tl_edit's axis for all); Median/Active uses the shared transform axis
+  for orbit + own rotation. Gizmo ring drags start a fresh history
+  entry (one undo per drag, keyframes built from current selection)
+  instead of merging into the previous drag. Modal controls off keeps
+  upstream parent-space gizmo axes. Median origin marker now averages
+  root-most selected timelines, matching the actual pivot snapshot.
+Bridge behaviour and project format unchanged. Known limits: Euler
+decomposition is still incremental (large one-frame numeric/Global/View
+rotations approximate, as before); hidden selected roots rotate but do
+not orbit (pivot snapshot excludes hidden, as before); median uniform/
+axis scale orbit POS is still live-only in keyframes (pre-existing,
+not touched here). No GUI verification; Brooks's editor check is the
+finish line.

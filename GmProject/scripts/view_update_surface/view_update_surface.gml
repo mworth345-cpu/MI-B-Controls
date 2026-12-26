@@ -119,7 +119,7 @@ function view_update_surface(view, cam)
 								for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 								{
 									var ptl = project_timeline_list[|n];
-									if (ptl.selected && !ptl.hide)
+									if (ptl.selected && !ptl.hide && !ptl.parent_is_selected) // v8: match pivot snapshot (root-most only)
 									{
 										pivotpos = point3D_add(pivotpos, ptl.world_pos)
 										pcnt++

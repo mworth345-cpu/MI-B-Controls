@@ -86,6 +86,9 @@ function app_startup_interface_views()
 	view_control_modal_free = false
 	view_control_modal_total = 0
 	view_control_modal_rot_snapshot = []
+	view_control_modal_rot_kf_snapshot = []
+	view_control_rotate_prev_total = 0
+	view_control_rotate_committed = false
 	view_control_swallow_click = false
 	view_control_value = 0
 	view_control_move_distance = 0

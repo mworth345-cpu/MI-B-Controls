@@ -34,7 +34,10 @@ function view_control_rotate(view)
 	view_control_rotate_axis(view, e_view_control.ROT_Z, e_value.ROT_Z, (setting_z_is_up ? c_control_blue : c_control_green), zrot, len)
 	
 	// Modal controls (Blender-style): true modal rotation
-	if (view_control_modal && window_busy = "rendercontrol" && view_control_edit_view = view)
+	// v8: rotate mode only. This previously ran for modal G/S too (this
+	// function is called every frame while the rotate/transform tool is
+	// on, and G does not turn it off), which is how Grab changed ROT.
+	if (view_control_modal && view_control_modal_mode = "rotate" && window_busy = "rendercontrol" && view_control_edit_view = view)
 		view_control_modal_rotate_update(view)
 	// Is dragging
 	else if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.ROT_X && view_control_edit <= e_view_control.ROT_Z)
@@ -43,10 +46,10 @@ function view_control_rotate(view)
 		
 		if (!mouse_still)
 		{
-			var ang, prevang, rot, snapval, axesang, newval;
+			var ang, prevang, rot, snapval, axesang;
 			axis_edit = view_control_edit - e_view_control.ROT_X
 			
-			// Find rotate amount
+			// Find rotate amount (total since drag start, snapped)
 			ang = point_direction(mouse_x - content_x, mouse_y - content_y, view_control_pos[X], view_control_pos[Y])
 			prevang = point_direction(mouse_previous_x - content_x, mouse_previous_y - content_y, view_control_pos[X], view_control_pos[Y])
 			rot = angle_difference_fix(ang, prevang) * negate(view_control_flip)
@@ -54,23 +57,31 @@ function view_control_rotate(view)
 			
 			snapval = (dragger_snap ? setting_snap_size_rotation : snap_min)
 			axesang = view_control_move_distance
-			
-			if (!setting_snap_absolute && dragger_snap)
+			if (dragger_snap && setting_snap_absolute)
+				axesang = snap(view_control_value + axesang, snapval) - view_control_value
+			else
 				axesang = snap(axesang, snapval)
 			
-			newval = view_control_value + axesang
-			newval = tl_value_clamp(e_value.ROT_X + axis_edit, newval)
-			
-			if (setting_snap_absolute || !dragger_snap)
-				newval = snap(newval, snapval)
-			
-			newval -= tl_edit.value[e_value.ROT_X + axis_edit]
-			
-			// Update
-			view_control_modal_set_start(action_tl_frame_rot)
-			tl_value_set(e_value.ROT_X + axis_edit, newval, true)
-			view_control_pivot_rotate(axis_edit, axesang) // Modal controls (Blender-style): Median Point
-			tl_value_set_done()
+			// v8: apply only this frame's increment through the shared
+			// batch writer, around the ring's orientation axis. The old
+			// code incremented ROT[axis_edit] on every selected timeline
+			// (descendants double-rotated: own + inherited; ring axis
+			// ignored orientation) and orbited origins around the world
+			// axis index with POS never written to keyframes.
+			var delta = axesang - view_control_rotate_prev_total;
+			if (delta != 0)
+			{
+				var od = view_control_orientation_axis(axis_edit);
+				// Fresh history entry on the first frame of this drag
+				// (combine after), so keyframes/history are built from
+				// the current selection and one undo = one drag. Modal R
+				// already forces fresh via view_control_modal_set_start.
+				tl_value_set_start(action_tl_frame_rot, view_control_rotate_committed)
+				view_control_rotate_committed = true
+				view_control_rotate_apply(od[1], delta, axesang, axis_edit)
+				tl_value_set_done()
+				view_control_rotate_prev_total = axesang
+			}
 		}
 		
 		// Release (Modal controls (Blender-style))
@@ -90,6 +101,8 @@ function view_control_rotate(view)
 			view_control_length = null
 			view_control_move_distance = 0
 			view_control_value = 0
+			view_control_rotate_prev_total = 0
+			view_control_rotate_committed = false
 		}
 	}
 }
