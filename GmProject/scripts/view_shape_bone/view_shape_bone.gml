@@ -55,7 +55,7 @@ function view_shape_bone(pos, length, mat)
 		p2 = pointlines[i + 1]
 		
 		if (!points2Derror[p1] && !points2Derror[p2])
-			draw_line_width(points2D[p1][X], points2D[p1][Y], points2D[p2][X], points2D[p2][Y], 2)
+			draw_line_width(points2D[p1][X] * app.view_overlay_scale_x, points2D[p1][Y] * app.view_overlay_scale_y, points2D[p2][X] * app.view_overlay_scale_x, points2D[p2][Y] * app.view_overlay_scale_y, max(1, 2 * app.view_overlay_scale_x)) // v11: content -> surface px
 	}
 	
 	render_set_culling(true)

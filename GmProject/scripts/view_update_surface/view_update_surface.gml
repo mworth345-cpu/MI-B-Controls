@@ -22,8 +22,10 @@ function view_update_surface(view, cam)
 	// (view_click renders its own full-size surface), place-depth
 	// (view_draw, full-size) and modal/box-select coords are untouched.
 	// Invalid value or tiny panel falls back to 100% for this frame.
+	// v11: the gizmo overlay DRAWING was the leak (see overlay block
+	// below): primitive coordinates are surface pixels, not content px.
 	var vscale = 1;
-	if (setting_viewport_resolution_scale = 0.75 || setting_viewport_resolution_scale = 0.5)
+	if (setting_viewport_resolution_scale = 0.9 || setting_viewport_resolution_scale = 0.85 || setting_viewport_resolution_scale = 0.8 || setting_viewport_resolution_scale = 0.75 || setting_viewport_resolution_scale = 0.5)
 		vscale = setting_viewport_resolution_scale
 	var renderw = round(content_width * vscale);
 	var renderh = round(content_height * vscale);
@@ -51,14 +53,26 @@ function view_update_surface(view, cam)
 		{
 			surface_set_target(render_target)
 			{
-				// v10: gizmo/shape/control drawing is 2D in content (panel)
-				// coordinates (view_shape_project, mouse - content_x). At
-				// <100% the surface is smaller, so map content coords onto
-				// it with an explicit ortho; hit-testing stays in panel
-				// pixels and needs no change. At 100% this is skipped and
-				// the inherited projection is used exactly as before.
-				if (vscale < 1)
-					render_set_projection_ortho(0, 0, content_width, content_height, 0)
+				// v11 ROOT CAUSE of the displaced gizmo/origin marker at
+				// <100%: 2D primitive draws ignore the camera ortho.
+				// PrimitiveRenderer::SubmitBatch submits
+				// MVP = GFX->surface->ortho (Ortho(0, surface_w,
+				// surface_h, 0)), so primitive coordinates are always
+				// SURFACE pixels. v10 set a content-size ortho via
+				// render_set_projection_ortho, which only changes the
+				// 3D view/proj matrices, and drew the overlay in content
+				// coordinates into the smaller surface: a point at
+				// content x landed at surface x, then the present
+				// upscale moved it to x / vscale on screen (2x at 50%,
+				// clipped past the edge) -- the "3D cursor moves away".
+				// Fix: logical coordinates stay in content pixels
+				// everywhere (view_shape_project, mouse - content_x,
+				// hit-testing, modal, box-select logic); only the draw
+				// boundary scales by render/content (exact ratio, so
+				// rounding of renderw/renderh cannot drift the edges).
+				// At 100% both scales are 1 and drawing is unchanged.
+				view_overlay_scale_x = renderw / content_width
+				view_overlay_scale_y = renderh / content_height
 				
 				// Shapes
 				with (obj_timeline)
@@ -160,27 +174,31 @@ function view_update_surface(view, cam)
 							}
 							var pcoord = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
 							if (!point3D_project_error)
-									draw_circle_ext(pcoord[X] + 1, pcoord[Y] + 1, 6, false, 64, c_white, 1)
+									draw_circle_ext((pcoord[X] + 1) * view_overlay_scale_x, (pcoord[Y] + 1) * view_overlay_scale_y, 6 * view_overlay_scale_x, false, 64, c_white, 1) // v11: draw-boundary scale
 						}
 						else if (!tl_edit.world_pos_2d_error)
-								draw_circle_ext(tl_edit.world_pos_2d[X] + 1, tl_edit.world_pos_2d[Y] + 1, 6, false, 64, c_white, 1)
+								draw_circle_ext((tl_edit.world_pos_2d[X] + 1) * view_overlay_scale_x, (tl_edit.world_pos_2d[Y] + 1) * view_overlay_scale_y, 6 * view_overlay_scale_x, false, 64, c_white, 1) // v11: draw-boundary scale
 					}
 					}
 				}
 				
-				// Alpha fix
+				// Alpha fix (v11: surface pixels, so render size, not content)
 				gpu_set_blendmode_ext(bm_src_color, bm_one)
-				draw_box(0, 0, content_width, content_height, false, c_black, 1) // v10: content = render at 100%; covers full surface under the gizmo ortho at <100%
+				draw_box(0, 0, render_width, render_height, false, c_black, 1)
 				gpu_set_blendmode(bm_normal)
 			}
 			surface_reset_target()
+			// v11: overlay draw scale applies only inside the block above;
+			// every other primitive draw (UI, present, place) is 1:1.
+			view_overlay_scale_x = 1
+			view_overlay_scale_y = 1
 		}
 	}
 
-	// v10: restore render-size ortho so the place-selection surface below
-	// (render_width-sized, drawn 1:1) is not shrunk by the gizmo ortho.
-	if (vscale < 1)
-		render_set_projection_ortho(0, 0, render_width, render_height, 0)
+	// v11: no ortho restore needed. The v10 gizmo ortho never affected
+	// primitive draws (surface ortho does), and the place-selection
+	// surface below is render-sized and drawn 1:1 in surface pixels;
+	// render_world_start resets the 3D projection when it renders.
 	
 	// Placed objects
 	if (place_tl != null)

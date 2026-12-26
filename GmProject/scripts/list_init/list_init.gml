@@ -1382,6 +1382,9 @@ function list_init(name)
 		case "settingsviewportresolutionscale":
 		{
 			menu_add_item(1, "100%")
+			menu_add_item(0.9, "90%")
+			menu_add_item(0.85, "85%")
+			menu_add_item(0.8, "80%")
 			menu_add_item(0.75, "75%")
 			menu_add_item(0.5, "50%")
 			break
@@ -1392,6 +1395,7 @@ function list_init(name)
 			menu_add_item(0.7, "70%")
 			menu_add_item(0.75, "75%")
 			menu_add_item(0.8, "80%")
+			menu_add_item(0.85, "85%")
 			menu_add_item(0.9, "90%")
 			menu_add_item(1, "100%")
 			menu_add_item(1.1, "110%")

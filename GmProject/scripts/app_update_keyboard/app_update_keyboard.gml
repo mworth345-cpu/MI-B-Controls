@@ -318,7 +318,11 @@ function app_update_keyboard()
 	
 	textbox_isediting_respond = false
 	
-	view_control_modal_update_keyboard() // Modal controls (Blender-style)
+	// v11 G,G: Move key again during modal move = place with mouse
+	if (setting_blender_modal_controls && view_control_modal && view_control_modal_mode = "move" && keybinds[e_keybind.TOOL_MOVE].pressed)
+		app_place_gg_from_modal()
+	else
+		view_control_modal_update_keyboard() // Modal controls (Blender-style)
 	
 	// Dragger changes
 	if (!textbox_isediting)

@@ -873,7 +873,7 @@ function tab_timeline()
 			place_view_mouse = "timeline"
 		
 		// Parent hovering item to selected timeline
-		if (itemhover && mouse_left_released && place_tl != null && place_tl != tl)
+		if (itemhover && mouse_left_released && place_tl != null && place_tl != tl && !place_gg) // v11: no parent-drop while G,G placing
 		{
 			with (history[0])
 			{

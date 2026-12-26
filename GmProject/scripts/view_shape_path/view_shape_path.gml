@@ -83,8 +83,9 @@ function view_shape_path(view, tl)
 			
 			if (!nextcoord2derror)
 			{
-				draw_image(spr_circle_24, 0, nextcoord2d[X], nextcoord2d[Y], 1, 1, c_level_top, 1)
-				draw_image(spr_icons, icons.PATH_POINT, nextcoord2d[X], nextcoord2d[Y], 1, 1, c_text_secondary, a_text_secondary)
+				// v11: content px -> surface px (hit box below stays content px)
+				draw_image(spr_circle_24, 0, nextcoord2d[X] * app.view_overlay_scale_x, nextcoord2d[Y] * app.view_overlay_scale_y, app.view_overlay_scale_x, app.view_overlay_scale_y, c_level_top, 1)
+				draw_image(spr_icons, icons.PATH_POINT, nextcoord2d[X] * app.view_overlay_scale_x, nextcoord2d[Y] * app.view_overlay_scale_y, app.view_overlay_scale_x, app.view_overlay_scale_y, c_text_secondary, a_text_secondary)
 				
 				if (app_mouse_box(content_x + (nextcoord2d[X] - 13), content_y + (nextcoord2d[Y] - 13), 26, 26) && content_mouseon && view.control_mouseon_last = null)
 				{

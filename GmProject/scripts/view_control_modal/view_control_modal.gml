@@ -145,11 +145,35 @@ function view_control_modal_rotate_value_id(axis)
 	return e_value.ROT_X + axis
 }
 
+/// view_control_modal_user_axis(axis)
+/// @arg axis
+/// @desc v11: maps a pressed X/Y/Z key (the axis LABEL the user sees) to
+/// the internal axis. Internal world axes never change (X east, Y depth,
+/// Z up; ground is the XY plane); setting_z_is_up only relabels Y/Z in
+/// the UI, exactly as the frame-editor fields do (Y field edits axis
+/// z_is_up ? Y : Z, Z field edits z_is_up ? Z : Y) and as the gizmo
+/// arrow colours do (green = labelled Y, blue = labelled Z). Modal keys
+/// previously used the internal axis directly, so with Z-up off G Y
+/// moved along the blue (labelled Z) arrow and G Z moved up along the
+/// green (labelled Y) arrow. Mapping once here, at keyboard entry, keeps
+/// G/R/S axis locks, Shift+axis plane locks, POS/ROT/SCA value ids,
+/// orientation-axis lookup and pivot-scale component in agreement:
+/// Z-up on = X/Y/Z internal (Z up, Blender), Z-up off = X/Z/Y internal
+/// (Y up, Minecraft labels). X is X in both.
+function view_control_modal_user_axis(axis)
+{
+	if (setting_z_is_up || axis = X)
+		return axis
+	return (axis = Y ? Z : Y)
+}
+
 /// view_control_modal_set_axis(axis)
 /// @arg axis
-/// @desc Locks the modal session to the given axis. The offset applied so far is
-/// folded into the drag-start snapshot and accumulation restarts on the new axis,
-/// so the object does not jump when switching.
+/// @desc Locks the modal session to the given INTERNAL axis (see
+/// view_control_modal_user_axis for the key-label mapping). The offset
+/// applied so far is folded into the drag-start snapshot and
+/// accumulation restarts on the new axis, so the object does not jump
+/// when switching.
 
 function view_control_modal_set_axis(axis)
 {
@@ -254,13 +278,14 @@ function view_control_modal_update_keyboard()
 		view_control_rotate_snapshot_take(vec3_normalize(point3D_sub(cam_from, cam_to)), -1, true) // v9
 	}
 	
-	// Shift+X/Y/Z = plane lock (exclude that axis), X/Y/Z = axis lock
+	// Shift+X/Y/Z = plane lock (exclude that axis), X/Y/Z = axis lock.
+	// v11: keys are axis labels, mapped to internal axes (Z-up setting).
 	if (keyboard_check_pressed(ord("X")))
-		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(X) else view_control_modal_set_axis(X) }
+		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(view_control_modal_user_axis(X)) else view_control_modal_set_axis(view_control_modal_user_axis(X)) }
 	if (keyboard_check_pressed(ord("Y")))
-		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(Y) else view_control_modal_set_axis(Y) }
+		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(view_control_modal_user_axis(Y)) else view_control_modal_set_axis(view_control_modal_user_axis(Y)) }
 	if (keyboard_check_pressed(ord("Z")))
-		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(Z) else view_control_modal_set_axis(Z) }
+		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(view_control_modal_user_axis(Z)) else view_control_modal_set_axis(view_control_modal_user_axis(Z)) }
 	
 	// Numeric type-in: digits, dot, minus, backspace (G X 2 Enter, R Z 45, S 2)
 	for (var d = 0; d <= 9; d++)
@@ -376,7 +401,9 @@ function view_control_pivot_name()
 /// view_control_orientation_axis(axis)
 /// @arg axis
 /// @desc Returns [dir_parent_space, dir_world_space] unit vectors for the given
-/// axis under the current orientation, for tl_edit. POS values live in parent
+/// INTERNAL axis (v11: modal keys are mapped from labels first, see
+/// view_control_modal_user_axis; gizmo arrows/rings already pass internal
+/// axes) under the current orientation, for tl_edit. POS values live in parent
 /// space, so modal move applies dir_parent_space * distance.
 /// v8: _tl variant takes the timeline explicitly, so Individual Origins
 /// Local/Parent rotation can use each object's own axes instead of
@@ -419,11 +446,18 @@ function view_control_orientation_axis_tl(tl, axis)
 		return [dirp, vec3_normalize(vec3_mul_matrix(dirp, pmat))]
 	}
 	
-	if (orient = 3) // View: X right, Y forward, Z up (camera)
+	if (orient = 3) // View (internal axes): X right, Y forward, Z up (camera)
 	{
 		var fwd = vec3_normalize(point3D_sub(cam_to, cam_from));
 		var up = vec3_normalize(cam_up);
-		var right = vec3_normalize(vec3_cross(fwd, up));
+		// v11: right = cross(up, fwd), NOT cross(fwd, up). This world is
+		// left-handed (X east, Y south/depth, Z up), so cross(fwd, up)
+		// points screen-LEFT (verified against the LookAt/projection
+		// chain in tools/modal_axis_viewport_sim.py; Matrix::LookAt's
+		// side vector is cross(up, look) for the same reason). Numeric
+		// G X in View orientation previously moved left, and the View
+		// X rotation ring sense was flipped.
+		var right = vec3_normalize(vec3_cross(up, fwd));
 		var dirw = (axis = X ? right : (axis = Y ? fwd : up));
 		return [vec3_normalize(vec3_mul_matrix(dirw, matrix_inverse(pmat))), dirw]
 	}
@@ -541,6 +575,8 @@ function view_control_box_select_request()
 
 function view_control_box_select_update(view)
 {
+	view_control_gizmo_always_update(view) // v11: Always-on gizmos whose tool is off
+	
 	// Modal controls (Blender-style): called from view_update_surface for the
 	// box-select view, inside the render target so coordinates are content-local.
 	if (!view_control_box_select || view != view_control_box_view)
@@ -562,9 +598,10 @@ function view_control_box_select_update(view)
 	var x2 = mouse_x - content_x;
 	var y2 = mouse_y - content_y;
 	
-	// Draw rectangle outline
+	// Draw rectangle outline (v11: content coords scaled to render-surface
+	// pixels at the draw boundary; selection logic below stays content px)
 	draw_set_color(c_white)
-	draw_rectangle(min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2), true)
+	draw_rectangle(min(x1, x2) * view_overlay_scale_x, min(y1, y2) * view_overlay_scale_y, max(x1, x2) * view_overlay_scale_x, max(y1, y2) * view_overlay_scale_y, true)
 	
 	if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
 	{

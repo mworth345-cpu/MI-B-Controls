@@ -140,6 +140,11 @@ function app_startup_window()
 	place_tl = null
 	place_tl_render = true
 	place_spawn = false
+	place_gg = false // v11: G,G place-existing-object mode (see app_place)
+	place_gg_pos = vec3(0)
+	place_gg_world = vec3(0)
+	place_gg_parent_mat = MAT_IDENTITY
+	place_gg_inherit_scale = vec3(1)
 	place_view_pos = null
 	place_view_mouse = null
 	place_cam_work_from = vec3(0)

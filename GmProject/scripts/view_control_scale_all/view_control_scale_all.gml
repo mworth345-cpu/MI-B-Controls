@@ -82,9 +82,9 @@ function view_control_scale_all(view, mat, radius)
 		draw_set_alpha(alpha)
 		view_shape_circle(tl_edit.world_pos, radius)
 	}
-	else
+	else if (!view_control_gizmo_draw_hidden) // v11: notches are gizmo primitives too
 	{
-		draw_circle_ext(mousecoord[X], mousecoord[Y], 4, false, 16, c_black, 1)
+		draw_circle_ext(mousecoord[X] * view_overlay_scale_x, mousecoord[Y] * view_overlay_scale_y, 4 * view_overlay_scale_x, false, 16, c_black, 1) // v11: content -> surface px
 		
 		// Draw notches
 		for (var i = 1; i < ceil(view_control_scale_amount * 8); i++)
@@ -98,7 +98,7 @@ function view_control_scale_all(view, mat, radius)
 			
 			angle = -radtodeg(arctan2(mousecoord[Y] - drawcoord[Y], mousecoord[X] - drawcoord[X]))
 			
-			draw_line_ext(nx, ny, nx + lengthdir_x(5, angle), ny + lengthdir_y(5, angle), c_black, 1)
+			draw_line_ext(nx * view_overlay_scale_x, ny * view_overlay_scale_y, (nx + lengthdir_x(5, angle)) * view_overlay_scale_x, (ny + lengthdir_y(5, angle)) * view_overlay_scale_y, c_black, 1) // v11: content -> surface px
 		}
 	}
 	

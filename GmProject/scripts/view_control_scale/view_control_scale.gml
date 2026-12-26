@@ -28,7 +28,8 @@ function view_control_scale(view)
 	if (view_control_matrix != null && view_control_edit != null)
 		mat = view_control_matrix
 	
-	// All axes
+	// All axes (v11: primitives suppressed when hidden, updates still run)
+	var gizmo_show = view_control_gizmo_draw_begin("scale");
 	view_control_scale_all(view, mat, len * .65)
 	
 	if (!frame_editor.transform.scale_all)
@@ -50,6 +51,8 @@ function view_control_scale(view)
 			view_control_scale_plane(view, e_view_control.SCA_YZ, point3D(0, 1, 1), c_control_red, mat, vec3(1, 0, 0), point3D(0, ps, ps), point3D(0, pe, ps), point3D(0, pe, pe), point3D(0, ps, pe)) // YZ
 	}
 	}
+	
+	view_control_gizmo_draw_end(view, gizmo_show, e_view_control.SCA_X, e_view_control.SCA_XYZ)
 	
 	// Dragging plane
 	if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.SCA_XY && view_control_edit <= e_view_control.SCA_YZ)

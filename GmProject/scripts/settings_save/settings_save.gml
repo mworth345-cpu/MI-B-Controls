@@ -52,8 +52,9 @@ function settings_save()
 	
 	json_save_object_start("program")
 		
-		if (setting_advanced_mode)
-			json_save_var("advanced_mode", setting_advanced_mode)
+		// v11: always save (old code only saved when true, so Simple
+		// could never persist once advanced became the default)
+		json_save_var_bool("advanced_mode", setting_advanced_mode)
 		
 		json_save_var("fps", room_speed)
 		json_save_var("project_folder", json_string_encode(setting_project_folder))
@@ -108,6 +109,10 @@ function settings_save()
 	json_save_var_bool("chaotic_pivot_rotation", setting_chaotic_pivot_rotation)
 	json_save_var("viewport_resolution_scale", setting_viewport_resolution_scale)
 	json_save_var_bool("idle_frame_cap", setting_idle_frame_cap)
+	json_save_var_bool("hide_gizmos_modal", setting_hide_gizmos_modal)
+	json_save_var("gizmo_move", setting_gizmo_move)
+	json_save_var("gizmo_rotate", setting_gizmo_rotate)
+	json_save_var("gizmo_scale", setting_gizmo_scale)
 		
 		json_save_var("panel_left_bottom_size", panel_map[?"left_secondary"].size)
 		json_save_var("panel_right_bottom_size", panel_map[?"right_secondary"].size)

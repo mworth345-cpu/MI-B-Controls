@@ -59,6 +59,11 @@ function app_startup_interface_views()
 	view_render_real_time = true
 	
 	view_control_ratio = 1
+	// v11: gizmo-overlay draw scale (render-surface px per content px).
+	// 1 except inside view_update_surface's overlay block at viewport
+	// resolution scale <100%; see that script for why primitives need it.
+	view_overlay_scale_x = 1
+	view_overlay_scale_y = 1
 	view_control_edit = null
 	view_control_edit_view = null
 	view_control_vec = vec2(0, 0)
@@ -114,4 +119,5 @@ function app_startup_interface_views()
 	view_control_plane_origin = vec3(0)
 	view_control_plane = false
 	view_control_move_flip_axis = [false, false, false]
+	view_control_gizmo_draw_hidden = false // v11: primitive suppression flag, see view_control_gizmo_visibility
 }

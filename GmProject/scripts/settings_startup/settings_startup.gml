@@ -4,7 +4,7 @@ function settings_startup()
 {
 	trial_startup()
 	
-	setting_advanced_mode = dev_mode_advanced
+	setting_advanced_mode = true // v11: advanced mode default ON (saved setting respected on load)
 	
 	setting_minecraft_assets_version = minecraft_version
 	setting_minecraft_assets_new_version = ""
@@ -47,8 +47,8 @@ function settings_startup()
 	setting_timeline_select_jump = true
 	setting_timeline_hide_ghosts = false
 	setting_timeline_frame_snap = false
-	setting_z_is_up = false
-	setting_separate_tool_modes = false
+	setting_z_is_up = true // v11: Z-up default ON (fresh install; saved setting respected)
+	setting_separate_tool_modes = true // v11: separate tool modes default ON (fresh install; saved setting respected)
 	setting_show_shortcuts_bar = true
 	setting_gizmos_face_camera = true
 	setting_fade_gizmos = true
@@ -59,10 +59,14 @@ function settings_startup()
 	setting_blender_modal_controls = true // Modal controls (Blender-style)
 	setting_transform_orientation = 0 // 0 Global, 1 Local, 2 Parent, 3 View
 	setting_transform_pivot = 0 // 0 Individual Origins, 1 Median Point, 2 Active Element
-	setting_invert_free_rotation = false // Modal controls (Blender-style) v6
+	setting_invert_free_rotation = true // v11: invert free rotation default ON (fresh install; saved setting respected)
 	setting_box_select_parent = true // Modal controls (Blender-style) v6
 	setting_chaotic_pivot_rotation = false // v9: OFF = Blender median/active; ON = deliberate double own-ROT
-	setting_viewport_resolution_scale = 1 // v10: 1 / 0.75 / 0.5 internal viewport render scale; 1 = off (default, zero-risk)
+	setting_viewport_resolution_scale = 1 // v11: 1 / 0.9 / 0.85 / 0.8 / 0.75 / 0.5 internal viewport render scale; 1 = off (default, zero-risk)
+	setting_hide_gizmos_modal = false // v11: OFF = gizmos show during modal G/R/S as before; ON hides them
+	setting_gizmo_move = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
+	setting_gizmo_rotate = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
+	setting_gizmo_scale = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_idle_frame_cap = false // v10: OFF default; ON caps redraw to ~10fps after 2s with no activity
 	setting_interface_compact = false
 	
@@ -142,11 +146,14 @@ function settings_startup()
 	setting_snap_size_rotation = 15
 	setting_snap_size_scale = 1
 	
-	setting_tool_select = false
-	setting_tool_move = true
-	setting_tool_rotate = true
+	// v11: separate tool modes default ON, so start in Select tool.
+	// If saved settings have separate modes OFF, settings_load below
+	// restores the combined move/rotate/bend tools.
+	setting_tool_select = true
+	setting_tool_move = false
+	setting_tool_rotate = false
 	setting_tool_scale = false
-	setting_tool_bend = true
+	setting_tool_bend = false
 	setting_tool_transform = false
 	
 	setting_main_window_rect = null

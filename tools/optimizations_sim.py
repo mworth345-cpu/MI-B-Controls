@@ -5,7 +5,7 @@ machine. Run: python3 tools/optimizations_sim.py"""
 import math
 
 def render_size(cw, ch, setting):
-    vscale = setting if setting in (0.75, 0.5) else 1
+    vscale = setting if setting in (0.9, 0.85, 0.8, 0.75, 0.5) else 1  # v11 options
     rw, rh = round(cw * vscale), round(ch * vscale)  # GML round = half away; sizes here avoid .5
     if rw < 16 or rh < 16:
         return cw, ch, 1
@@ -13,7 +13,8 @@ def render_size(cw, ch, setting):
 
 # Scale: default/invalid -> 100% identical; 75/50 shrink; tiny panel falls back
 assert render_size(886, 484, 1) == (886, 484, 1)
-assert render_size(886, 484, 0.9) == (886, 484, 1)      # invalid -> off
+assert render_size(886, 484, 0.9) == (797, 436, 0.9)    # v11 option
+assert render_size(886, 484, 0.6) == (886, 484, 1)      # invalid -> off
 assert render_size(886, 484, 0) == (886, 484, 1)
 assert render_size(886, 484, "x") == (886, 484, 1)
 assert render_size(886, 484, 0.75) == (664, 363, 0.75)  # 886*.75=664.5 -> python bankers 664; GML 665, either ok
@@ -22,11 +23,11 @@ assert render_size(20, 20, 0.5) == (20, 20, 1)          # <16 fallback
 assert render_size(32, 100, 0.5) == (16, 50, 0.5)
 # Aspect preserved within rounding (projection aspect vs panel aspect)
 for cw, ch in [(886, 484), (766, 452), (1366, 768), (441, 281)]:
-    for s in (0.75, 0.5):
+    for s in (0.9, 0.85, 0.8, 0.75, 0.5):
         rw, rh, _ = render_size(cw, ch, s)
         assert abs(rw / rh - cw / ch) < 0.01, (cw, ch, s, rw, rh)
 # Gizmo ortho: content coords map onto smaller surface proportionally
-for s in (0.75, 0.5):
+for s in (0.9, 0.85, 0.8, 0.75, 0.5):
     rw, rh, _ = render_size(800, 400, s)
     assert abs((400 / 800) * rw - rw / 2) < 1e-9  # centre stays centre
 

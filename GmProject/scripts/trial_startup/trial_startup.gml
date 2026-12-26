@@ -3,12 +3,8 @@
 function trial_startup()
 {
 	globalvar trial_version;
-	trial_version = (dev_mode_full ? false : true)
-	
-	if (file_exists_lib(key_file))
-	{
-		log("Found key_file", key_file)
-		if (key_valid(file_text_contents(key_file)))
-			trial_version = false
-	}
+	// v11: full version by default, no upgrade code. trial_version stays
+	// false so no upgrade popup/gate can trigger (advanced mode, custom
+	// watermark/render settings, export watermark defaults all unlocked).
+	trial_version = false
 }

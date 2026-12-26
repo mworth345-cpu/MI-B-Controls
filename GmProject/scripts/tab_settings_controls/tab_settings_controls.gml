@@ -177,6 +177,36 @@ function tab_settings_controls()
 	draw_switch("settingschaoticpivotrotation", dx, dy, setting_chaotic_pivot_rotation, action_setting_chaotic_pivot_rotation, "settingschaoticpivotrotationtip")
 	tab_next()
 	
+	// v11: gizmo appearance (Tool = follow tool mode, Always = even when
+	// the tool/separate mode hides it, Hidden = never; modal keys still
+	// work, viewport overlays toggle still hides everything)
+	tab_control_switch()
+	draw_switch("settingshidegizmosmodal", dx, dy, setting_hide_gizmos_modal, action_setting_hide_gizmos_modal, "settingshidegizmosmodaltip")
+	tab_next()
+	
+	tab_control_togglebutton()
+	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_move = 0, action_setting_gizmo_move)
+	togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_move = 1, action_setting_gizmo_move)
+	togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_move = 2, action_setting_gizmo_move)
+	draw_togglebutton("settingsgizmomove", dx, dy, true, true)
+	tab_next()
+	
+	tab_control_togglebutton()
+	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_rotate = 0, action_setting_gizmo_rotate)
+	togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_rotate = 1, action_setting_gizmo_rotate)
+	togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_rotate = 2, action_setting_gizmo_rotate)
+	draw_togglebutton("settingsgizmorotate", dx, dy, true, true)
+	tab_next()
+	
+	tab_control_togglebutton()
+	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_scale = 0, action_setting_gizmo_scale)
+	togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_scale = 1, action_setting_gizmo_scale)
+	togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_scale = 2, action_setting_gizmo_scale)
+	draw_togglebutton("settingsgizmoscale", dx, dy, true, true)
+	tab_next()
+	
+	draw_tooltip_label("settingsgizmoappearancetip", icons.INFO, e_toast.INFO)
+	
 	// Restore controls
 	tab_control_button_label()
 	draw_button_label("settingscontrolsrestoredefaults", dx + dw/2, dy, null, icons.RESET, e_button.PRIMARY, action_restore_controls, fa_middle)

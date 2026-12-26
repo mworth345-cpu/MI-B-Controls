@@ -524,3 +524,73 @@ No build/GUI verification; Brooks's editor check is the finish line.
 ## v10 crash + median/active (2026-12-26)
 - Fatal Invalid id -4 Asset::Find on empty-space deselect: -4 is noone/null; unguarded tl_edit derefs in modal/box-select/bend/rotate paths (box select stayed armed over Preferences, modal survived selection loss). Empty-selection guards throughout our code; box select cancels outside viewport.
 - Median/Active orbit+spin wrong: orbit sign — matrix_build transposes Euler, ROT_Z+90 spins -90 Rodrigues; writer orbited +total, counter-rotating. Orbit negated (modal+gizmo+free). Sim rewritten mirroring C++ matrix semantics, ALL PASS parents-only median/active 90 exact. Chaotic preserved.
+
+## v11 bugs: modal axis labels + viewport-scale overlay (2026-12-26)
+- Modal axis locks ignored "Z is up" labelling: internal axes are fixed
+  (X east, Y depth, Z up), the setting only relabels Y/Z (frame-editor
+  fields and gizmo arrow colours already map Y field/green arrow to
+  axis z_up?Y:Z). X/Y/Z keys used the internal axis directly, so with
+  Z-up off G Y moved along the blue (labelled Z) arrow and G Z up along
+  the green (labelled Y) arrow. Keys are now mapped label->internal
+  once at keyboard entry (view_control_modal_user_axis), so G/R/S axis
+  locks, Shift+axis plane locks, POS/ROT/SCA value ids, orientation
+  axes and pivot-scale component agree: Z-up on X=X/Y=Y/Z=up, Z-up off
+  X=X/Y=up/Z=depth. View orientation right was cross(fwd, up) =
+  screen-left in this left-handed world (numeric G X moved left, X ring
+  sense flipped); now cross(up, fwd) like Matrix::LookAt's side vector.
+- Viewport resolution scale displaced the gizmo/origin marker: 2D
+  primitive draws ignore the camera ortho (PrimitiveRenderer submits
+  MVP = surface ortho), so primitive coordinates are surface pixels.
+  v10 drew the overlay in content coordinates into the 75/50% surface
+  and the present upscale moved it to x/vscale. Logical coords stay
+  content px (mouse/hit/modal/box-select/picking/place unchanged;
+  picking and place-depth already used full-size surfaces); only the
+  overlay draw boundary scales by render/content
+  (view_overlay_scale_x/y). Alpha-fix box now render-sized.
+Proof: tools/modal_axis_viewport_sim.py (label mapping both settings,
+Global/Local/Parent/View axes incl. rotated parent, View right/up vs
+actual LookAt/projection chain, overlay transform exact at
+100/75/50%) ALL PASS. No build/GUI verification; Brooks's editor check
+is the finish line. Bridge behaviour and project format unchanged.
+
+## v11 features: full/advanced default, G,G place, gizmo appearance (2026-12-26)
+- Full version + advanced mode default ON, no upgrade code:
+  trial_startup always trial_version=false (no upgrade popup/gate can
+  trigger; watermark/render gates unlocked, export watermark defaults
+  off on fresh install), program-mode action gate removed,
+  setting_advanced_mode defaults true. Advanced is now always saved
+  (old code only saved when true, so Simple could never persist);
+  explicit saved Simple is respected, an old settings file with no
+  advanced_mode key (old Simple) starts Advanced once.
+- Fresh-install defaults ON (saved settings respected): Z is up,
+  separate tool modes (starts in Select tool; saved combined mode
+  restores move/rotate/bend tools on load), invert free rotation.
+- G,G place: Move key again during modal move unwinds the modal
+  gesture to pre-G values, then places the edited timeline with the
+  mouse reusing new-object placement (depth surface under cursor,
+  snap/Shift as spawn). Preview writes live POS only (world delta
+  converted to parent space; value_default/history/keyframes
+  untouched). Click confirms as one undoable POS history entry for
+  that timeline only (selection + selected keyframes isolated during
+  the write); Esc/right-click/click outside viewport cancels and
+  restores pre-G POS exactly; no timeline parent-drop in GG. Other
+  selected timelines stay put.
+- Gizmo appearance (Settings > Controls, persisted): hide gizmos
+  during modal G/R/S (default OFF, overrides Always; pivot marker
+  still shows) and move/rotation/scale Tool (default, previous
+  behaviour) / Always (shows even when separate tool modes hide it,
+  e.g. rotation rings in Select mode) / Hidden (never; modal keys
+  still work). Viewport overlays toggle remains master switch.
+  Primitives are suppressed centrally (view_shape_line/triangle) so
+  modal state updates inside gizmo sub-calls keep running while
+  invisible; hover hit-test is dropped. Always-on kinds whose tool
+  is off draw via a hook in view_control_box_select_update, only
+  when the surface would not call them (no double update).
+- UI scale adds 85%. Viewport resolution options 100/90/85/80/75/50
+  in menu/action/load validation; COORDINATOR MERGE still needed in
+  view_update_surface vscale check (bug worker owns that file):
+  accept 0.9/0.85/0.8 there or those options render at 100%.
+Proof: tools/v11_features_sim.py ALL PASS; optimizations_sim updated
+for the new viewport options. No build/GUI verification; Brooks's
+editor check is the finish line. Bridge behaviour unchanged (new
+settings not added to MCP preferences); project format unchanged.

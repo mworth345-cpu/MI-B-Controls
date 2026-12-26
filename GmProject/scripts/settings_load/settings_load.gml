@@ -144,14 +144,28 @@ function settings_load()
 			setting_box_select_parent = value_get_real(interfacemap[?"box_select_parent"], setting_box_select_parent)
 			setting_chaotic_pivot_rotation = value_get_real(interfacemap[?"chaotic_pivot_rotation"], setting_chaotic_pivot_rotation)
 			setting_viewport_resolution_scale = value_get_real(interfacemap[?"viewport_resolution_scale"], setting_viewport_resolution_scale)
-			if (setting_viewport_resolution_scale != 0.75 && setting_viewport_resolution_scale != 0.5) setting_viewport_resolution_scale = 1 // v10: only 100/75/50 valid, anything else falls back to 100%
+			if (setting_viewport_resolution_scale != 0.9 && setting_viewport_resolution_scale != 0.85 && setting_viewport_resolution_scale != 0.8 && setting_viewport_resolution_scale != 0.75 && setting_viewport_resolution_scale != 0.5) setting_viewport_resolution_scale = 1 // v11: only 100/90/85/80/75/50 valid, anything else falls back to 100%
 			setting_idle_frame_cap = value_get_real(interfacemap[?"idle_frame_cap"], setting_idle_frame_cap)
+			setting_hide_gizmos_modal = value_get_real(interfacemap[?"hide_gizmos_modal"], setting_hide_gizmos_modal)
+			setting_gizmo_move = clamp(value_get_real(interfacemap[?"gizmo_move"], setting_gizmo_move), 0, 2)
+			setting_gizmo_rotate = clamp(value_get_real(interfacemap[?"gizmo_rotate"], setting_gizmo_rotate), 0, 2)
+			setting_gizmo_scale = clamp(value_get_real(interfacemap[?"gizmo_scale"], setting_gizmo_scale), 0, 2)
 			
 			setting_separate_tool_modes = value_get_real(interfacemap[?"separate_tool_modes"], setting_separate_tool_modes)
 			if (setting_separate_tool_modes)
 			{
 				action_tools_disable_all()
 				setting_tool_select = true
+			}
+			else
+			{
+				// v11: saved combined mode respected; startup now
+				// defaults to separate/Select, so restore the
+				// combined move/rotate/bend tools here.
+				action_tools_disable_all()
+				setting_tool_move = true
+				setting_tool_rotate = true
+				setting_tool_bend = true
 			}
 			
 			setting_panel_left_bottom_size = value_get_real(interfacemap[?"panel_left_bottom_size"], setting_panel_left_bottom_size)

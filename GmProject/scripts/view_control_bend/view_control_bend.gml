@@ -8,6 +8,7 @@ function view_control_bend(view)
 		return 0
 	
 	var len, part, color;
+	var gizmo_show = view_control_gizmo_draw_begin("bend"); // v11: hide-during-modal only
 	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * 0.4
 	part = tl_edit.model_part
 	
@@ -36,6 +37,8 @@ function view_control_bend(view)
 		matrix_remove_scale(mat)
 		view_control_rotate_axis(view, e_view_control.BEND_X + i, e_value.BEND_ANGLE_X + i, color, mat, len)
 	}
+	
+	view_control_gizmo_draw_end(view, gizmo_show, e_view_control.BEND_X, e_view_control.BEND_Z)
 	
 	// Is dragging
 	if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.BEND_X && view_control_edit <= e_view_control.BEND_Z)

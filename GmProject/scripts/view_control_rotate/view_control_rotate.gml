@@ -31,10 +31,13 @@ function view_control_rotate(view)
 		zrot = view_control_orientation_ring_matrix(Z)
 	}
 	
-	// Draw each axis
+	// Draw each axis (v11: primitives suppressed when hidden, updates still run)
+	var gizmo_show = view_control_gizmo_draw_begin("rotate");
 	view_control_rotate_axis(view, e_view_control.ROT_X, e_value.ROT_X, c_control_red, xrot, len)
 	view_control_rotate_axis(view, e_view_control.ROT_Y, e_value.ROT_Y, (setting_z_is_up ? c_control_green : c_control_blue), yrot, len)
 	view_control_rotate_axis(view, e_view_control.ROT_Z, e_value.ROT_Z, (setting_z_is_up ? c_control_blue : c_control_green), zrot, len)
+	
+	view_control_gizmo_draw_end(view, gizmo_show, e_view_control.ROT_X, e_view_control.ROT_Z)
 	
 	// Modal controls (Blender-style): true modal rotation
 	// v8: rotate mode only. This previously ran for modal G/S too (this
