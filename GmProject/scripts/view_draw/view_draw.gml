@@ -528,6 +528,25 @@ function view_draw(view)
 			var clipspace = vec4(tx * 2 - 1, ty * 2 - 1, min(0.99975, view.surface_depth_value) * 2 - 1, 1);
 			var viewspace = vec4_homogenize(vec4_mul_matrix(clipspace, matrix_inverse(proj_matrix)));
 			place_view_pos = point3D_mul_matrix(viewspace, matrix_inverse(view_matrix))
+			// v12: sky/no-surface pixel (depth >= 1) previously reused the
+			// sticky near-far-plane depth (0.995), unprojecting to wild
+			// positions (GG footage X -599/Y -693). Intersect the mouse
+			// ray with the ground plane z=0 instead; if the ray misses
+			// or lands absurdly far, keep the last sane position.
+			if (depthval >= 1)
+			{
+				var _ray = vec3_normalize(point3D_sub(place_view_pos, cam_from));
+				if (abs(_ray[Z]) > 0.0001)
+				{
+					var _t = -cam_from[Z] / _ray[Z];
+					if (_t > 0 && _t < 512)
+						place_view_pos = point3D_add(cam_from, vec3_mul(_ray, _t))
+					else
+						place_view_pos = null
+				}
+				else
+					place_view_pos = null
+			}
 			place_tl_render = true
 			render_samples = -1
 		}

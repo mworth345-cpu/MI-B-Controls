@@ -145,6 +145,8 @@ function app_startup_window()
 	place_gg_world = vec3(0)
 	place_gg_parent_mat = MAT_IDENTITY
 	place_gg_inherit_scale = vec3(1)
+	place_gg_items = [] // v12: group GG snapshot [tl,pos,world,parent_mat,inherit_scale]
+	place_gg_pivot_world = vec3(0)
 	place_view_pos = null
 	place_view_mouse = null
 	place_cam_work_from = vec3(0)

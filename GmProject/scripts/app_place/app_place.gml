@@ -71,8 +71,58 @@ function app_place_gg_from_modal()
 	matrix_remove_scale(place_gg_parent_mat)
 	place_gg_inherit_scale = vec3(tl.value_inherit[e_value.SCA_X], tl.value_inherit[e_value.SCA_Y], tl.value_inherit[e_value.SCA_Z])
 	
+	// v12 group GG: all root-most selected timelines move as a group,
+	// keeping relative offsets. Pivot point by pivot mode: Median =
+	// average of root origins (group centre follows mouse), Active =
+	// root-most selected ancestor of tl_edit, Individual = active root
+	// (group still rigid; individual origins has no group centre, so
+	// the active object is the handle). Target under mouse = pivot.
+	place_gg_items = []
+	var _median = vec3(0);
+	var _count = 0;
+	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+	{
+		var _gtl = project_timeline_list[|n];
+		if (!_gtl.selected || _gtl.hide || _gtl.parent_is_selected)
+			continue
+		var _pmat = array_copy_1d(_gtl.matrix_parent);
+		matrix_remove_scale(_pmat)
+		place_gg_items[array_length(place_gg_items)] = [_gtl,
+			point3D(_gtl.value[e_value.POS_X], _gtl.value[e_value.POS_Y], _gtl.value[e_value.POS_Z]),
+			point3D_copy(_gtl.world_pos), _pmat,
+			vec3(_gtl.value_inherit[e_value.SCA_X], _gtl.value_inherit[e_value.SCA_Y], _gtl.value_inherit[e_value.SCA_Z])]
+		_median = point3D_add(_median, _gtl.world_pos)
+		_count++
+	}
+	if (_count = 0)
+	{
+		place_gg_items = [[tl, place_gg_pos, place_gg_world, place_gg_parent_mat, place_gg_inherit_scale]]
+		_count = 1
+		_median = point3D_copy(place_gg_world)
+	}
+	if (setting_transform_pivot = 1)
+		place_gg_pivot_world = vec3_mul(_median, 1 / _count)
+	else
+	{
+		place_gg_pivot_world = point3D_copy(place_gg_world)
+		for (var i = 0; i < array_length(place_gg_items); i++)
+		{
+			var _anc = tl;
+			while (_anc != null && _anc != app && _anc != place_gg_items[i][0])
+				_anc = _anc.parent
+			if (_anc = place_gg_items[i][0])
+			{
+				place_gg_pivot_world = point3D_copy(place_gg_items[i][2])
+				break
+			}
+		}
+	}
+	
 	app_start_place(tl, false)
 	place_gg = true
+	for (var i = 0; i < array_length(place_gg_items); i++)
+		with (place_gg_items[i][0])
+			tl_mark_placed(true)
 }
 
 /// app_place_gg_cleanup()
@@ -84,6 +134,11 @@ function app_place_gg_cleanup()
 		with (place_tl)
 			tl_mark_placed(false)
 	}
+	for (var i = 0; i < array_length(place_gg_items); i++)
+		if (instance_exists(place_gg_items[i][0]))
+			with (place_gg_items[i][0])
+				tl_mark_placed(false)
+	place_gg_items = []
 	
 	place_tl = null
 	place_gg = false
@@ -100,26 +155,32 @@ function app_place_gg_cleanup()
 /// selected timelines do not jump by the same delta).
 function app_place_gg_confirm()
 {
-	var tl = place_tl;
-	
-	if (tl = null || !instance_exists(tl))
+	// v12 group: each root-most item written isolated, first creates the
+	// history entry, rest combine into it (one undo for the group).
+	var finals = [];
+	for (var i = 0; i < array_length(place_gg_items); i++)
 	{
-		app_place_gg_cleanup()
-		return 0
+		var _item = place_gg_items[i];
+		if (!instance_exists(_item[0]))
+			continue
+		var _delta = point3D(_item[0].value[e_value.POS_X] - _item[1][X],
+			_item[0].value[e_value.POS_Y] - _item[1][Y],
+			_item[0].value[e_value.POS_Z] - _item[1][Z]);
+		if (_delta[X] != 0 || _delta[Y] != 0 || _delta[Z] != 0)
+			finals[array_length(finals)] = [_item[0], _item[1], _delta]
+		_item[0].value[e_value.POS_X] = _item[1][X]
+		_item[0].value[e_value.POS_Y] = _item[1][Y]
+		_item[0].value[e_value.POS_Z] = _item[1][Z]
+		_item[0].update_matrix = true
 	}
 	
-	var delta = point3D(tl.value[e_value.POS_X] - place_gg_pos[X],
-		tl.value[e_value.POS_Y] - place_gg_pos[Y],
-		tl.value[e_value.POS_Z] - place_gg_pos[Z]);
-	
-	if (delta[X] != 0 || delta[Y] != 0 || delta[Z] != 0)
+	var amount = tl_edit_amount;
+	var prev_edit = tl_edit;
+	var first = true;
+	for (var f = 0; f < array_length(finals); f++)
 	{
-		// Back to the snapshot so history old values are the pre-G ones
-		tl.value[e_value.POS_X] = place_gg_pos[X]
-		tl.value[e_value.POS_Y] = place_gg_pos[Y]
-		tl.value[e_value.POS_Z] = place_gg_pos[Z]
-		tl.update_matrix = true
-		
+		var tl = finals[f][0];
+		var delta = finals[f][2];
 		var others = [];
 		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 		{
@@ -130,8 +191,6 @@ function app_place_gg_confirm()
 				otl.selected = false
 			}
 		}
-		// tl_value_set_start registers every selected keyframe, even on
-		// deselected timelines, so isolate those too.
 		var otherkfs = [];
 		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 		{
@@ -148,15 +207,14 @@ function app_place_gg_confirm()
 				}
 			}
 		}
-		var amount = tl_edit_amount;
 		var was_selected = tl.selected;
-		var prev_edit = tl_edit;
 		tl.selected = true
 		tl_edit = tl
 		tl_edit_amount = 1
 		
-		axis_edit = X // constant combine key, fresh entry below
-		tl_value_set_start(action_tl_frame_pos_xyz, false)
+		axis_edit = X
+		tl_value_set_start(action_tl_frame_pos_xyz, !first)
+		first = false
 		tl_value_set(e_value.POS_X, delta[X], true)
 		tl_value_set(e_value.POS_Y, delta[Y], true)
 		tl_value_set(e_value.POS_Z, delta[Z], true)
@@ -167,16 +225,16 @@ function app_place_gg_confirm()
 		for (var n = 0; n < array_length(otherkfs); n++)
 			otherkfs[n].selected = true
 		tl.selected = was_selected
-		tl_edit = prev_edit
-		tl_edit_amount = amount
-		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+	}
+	tl_edit = prev_edit
+	tl_edit_amount = amount
+	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+	{
+		var rtl = project_timeline_list[|n];
+		if (rtl.parent = app)
 		{
-			var rtl = project_timeline_list[|n];
-			if (rtl.parent = app)
-			{
-				with (rtl)
-					tl_update_parent_is_selected()
-			}
+			with (rtl)
+				tl_update_parent_is_selected()
 		}
 	}
 	
@@ -191,14 +249,18 @@ function app_place_gg_cancel()
 {
 	var tl = place_tl;
 	
-	if (tl != null && instance_exists(tl))
+	for (var i = 0; i < array_length(place_gg_items); i++)
 	{
-		tl.value[e_value.POS_X] = place_gg_pos[X]
-		tl.value[e_value.POS_Y] = place_gg_pos[Y]
-		tl.value[e_value.POS_Z] = place_gg_pos[Z]
-		tl.update_matrix = true
-		tl_update_matrix()
+		var _item = place_gg_items[i];
+		if (!instance_exists(_item[0]))
+			continue
+		_item[0].value[e_value.POS_X] = _item[1][X]
+		_item[0].value[e_value.POS_Y] = _item[1][Y]
+		_item[0].value[e_value.POS_Z] = _item[1][Z]
+		_item[0].update_matrix = true
 	}
+	if (tl != null && instance_exists(tl))
+		tl_update_matrix()
 	
 	app_place_gg_cleanup()
 	app_mouse_clear()
@@ -265,15 +327,24 @@ function app_update_place()
 		// value_default, no history[0], no keyframes until confirm.
 		if (place_gg)
 		{
-			var delta_world = point3D_sub(place_view_pos, place_gg_world);
-			var delta_parent = vec3_mul_matrix(delta_world, matrix_inverse(place_gg_parent_mat));
-			
-			with (place_tl)
+			// v12: group delta from pivot point, clamped to 256 units so
+			// a far-plane depth sample can never fling objects to wild
+			// positions (footage X -599/Y -693). Ground-plane fallback
+			// for sky pixels is in view_draw.
+			var delta_world = point3D_sub(place_view_pos, place_gg_pivot_world);
+			var _dlen = vec3_length(delta_world);
+			if (_dlen > 256)
+				delta_world = vec3_mul(delta_world, 256 / _dlen)
+			for (var i = 0; i < array_length(place_gg_items); i++)
 			{
-				value[e_value.POS_X] = app.place_gg_pos[X] + delta_parent[X] / max(0.0001, app.place_gg_inherit_scale[X])
-				value[e_value.POS_Y] = app.place_gg_pos[Y] + delta_parent[Y] / max(0.0001, app.place_gg_inherit_scale[Y])
-				value[e_value.POS_Z] = app.place_gg_pos[Z] + delta_parent[Z] / max(0.0001, app.place_gg_inherit_scale[Z])
-				update_matrix = true
+				var _item = place_gg_items[i];
+				if (!instance_exists(_item[0]))
+					continue
+				var delta_parent = vec3_mul_matrix(delta_world, matrix_inverse(_item[3]));
+				_item[0].value[e_value.POS_X] = _item[1][X] + delta_parent[X] / max(0.0001, _item[4][X])
+				_item[0].value[e_value.POS_Y] = _item[1][Y] + delta_parent[Y] / max(0.0001, _item[4][Y])
+				_item[0].value[e_value.POS_Z] = _item[1][Z] + delta_parent[Z] / max(0.0001, _item[4][Z])
+				_item[0].update_matrix = true
 			}
 			tl_update_matrix()
 			

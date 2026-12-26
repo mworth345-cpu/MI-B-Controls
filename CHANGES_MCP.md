@@ -614,3 +614,8 @@ settings not added to MCP preferences); project format unchanged.
 - Axis-locked rotation writes only locked axis value (no X/Y leak
   from Euler decomposition of world axis on tilted objects), all
   pivot modes/orientations. View/free rotation unchanged.
+- GG group placement: root-most selected move rigidly, relative
+  offsets kept. Pivot: Median=group centre follows mouse, Active=
+  active root follows, Individual=active root handle. One undo.
+  Sky pixels intersect ground plane z=0 instead of sticky far-plane
+  depth; group delta clamped 256 units (no wild fling).
