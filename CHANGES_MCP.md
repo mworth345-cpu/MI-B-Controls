@@ -621,3 +621,6 @@ settings not added to MCP preferences); project format unchanged.
   depth; group delta clamped 256 units (no wild fling).
 - Axis guide lines during modal G/R/S: red/green/blue through pivot
   along orientation axes, 50% transparent, locked axis 0.9 + thicker.
+- Axis guide customization (Settings > Controls, persisted): on/off,
+  opacity 25/50/75/100% (default 50), length 64/128/256/512
+  (default 256), per-transform toggles G/R/S/GG (default all on).

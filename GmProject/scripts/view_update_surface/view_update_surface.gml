@@ -152,8 +152,10 @@ function view_update_surface(view, cam)
 					if (tl_edit.value_type[e_value_type.TRANSFORM_POS])
 					{
 						var pivotpos = tl_edit.world_pos;
+						if (place_gg && array_length(place_gg_items) > 0 && instance_exists(place_gg_items[0][0]))
+							pivotpos = point3D_add(place_gg_pivot_world, point3D_sub(place_gg_items[0][0].world_pos, place_gg_items[0][2]))
 						// Modal controls (Blender-style): origin marker at pivot
-						if (setting_transform_pivot != 0 && tl_edit_amount >= 2)
+						if (!place_gg && setting_transform_pivot != 0 && tl_edit_amount >= 2)
 						{
 							pivotpos = vec3(0);
 							if (setting_transform_pivot = 2)
@@ -197,20 +199,20 @@ function view_update_surface(view, cam)
 				// v12 axis guide lines (Brooks): modal G/R/S red/green/blue
 				// through pivot along orientation axes, 50% transparent;
 				// locked axis brighter (0.9) + thicker (3 lines).
-				if (view_control_modal && tl_edit != null)
+				if (setting_axis_guides && tl_edit != null && ((view_control_modal && ((view_control_modal_mode = "move" && setting_axis_guides_move) || (view_control_modal_mode = "rotate" && setting_axis_guides_rotate) || (view_control_modal_mode = "scale" && setting_axis_guides_scale))) || (place_gg && setting_axis_guides_place)))
 				{
 					var _guide_colors = [c_control_red, c_control_green, c_control_blue];
 					for (var _ax = 0; _ax < 3; _ax++)
 					{
 						var _od = view_control_orientation_axis(_ax);
 						var _dir = _od[1];
-						var _p1 = point3D_project(point3D_sub(pivotpos, vec3_mul(_dir, 256)), view_proj_matrix, content_width, content_height);
+						var _p1 = point3D_project(point3D_sub(pivotpos, vec3_mul(_dir, setting_axis_guides_length)), view_proj_matrix, content_width, content_height);
 						var _e1 = point3D_project_error;
-						var _p2 = point3D_project(point3D_add(pivotpos, vec3_mul(_dir, 256)), view_proj_matrix, content_width, content_height);
+						var _p2 = point3D_project(point3D_add(pivotpos, vec3_mul(_dir, setting_axis_guides_length)), view_proj_matrix, content_width, content_height);
 						if (_e1 || point3D_project_error)
 							continue
 						var _locked = (view_control_modal_axis = _ax);
-						var _alpha = (_locked ? 0.9 : 0.5);
+						var _alpha = (_locked ? min(1, setting_axis_guides_opacity + 0.4) : setting_axis_guides_opacity);
 						draw_line_ext(_p1[X] * view_overlay_scale_x, _p1[Y] * view_overlay_scale_y, _p2[X] * view_overlay_scale_x, _p2[Y] * view_overlay_scale_y, _guide_colors[_ax], _alpha)
 						if (_locked)
 						{

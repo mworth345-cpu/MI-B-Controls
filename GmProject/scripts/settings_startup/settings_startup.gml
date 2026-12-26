@@ -64,6 +64,13 @@ function settings_startup()
 	setting_chaotic_pivot_rotation = false // v9: OFF = Blender median/active; ON = deliberate double own-ROT
 	setting_viewport_resolution_scale = 1 // v11: 1 / 0.9 / 0.85 / 0.8 / 0.75 / 0.5 internal viewport render scale; 1 = off (default, zero-risk)
 	setting_hide_gizmos_modal = false // v11: OFF = gizmos show during modal G/R/S as before; ON hides them
+	setting_axis_guides = true // v12 axis guides
+	setting_axis_guides_opacity = 0.5 // v12 axis guides
+	setting_axis_guides_length = 256 // v12 axis guides
+	setting_axis_guides_move = true // v12 axis guides
+	setting_axis_guides_rotate = true // v12 axis guides
+	setting_axis_guides_scale = true // v12 axis guides
+	setting_axis_guides_place = true // v12 axis guides
 	setting_gizmo_move = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_rotate = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_scale = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden

@@ -207,6 +207,34 @@ function tab_settings_controls()
 	
 	draw_tooltip_label("settingsgizmoappearancetip", icons.INFO, e_toast.INFO)
 	
+	tab_control_switch()
+	draw_switch("settingsaxisguides", dx, dy, setting_axis_guides, action_setting_axis_guides, "settingsaxisguidestip")
+	tab_next()
+	
+	tab_control_meter()
+	draw_button_menu("settingsaxisguidesopacity", e_menu.LIST, dx, dy, dw, 24, setting_axis_guides_opacity, string(setting_axis_guides_opacity * 100) + "%", action_setting_axis_guides_opacity)
+	tab_next()
+	
+	tab_control_meter()
+	draw_button_menu("settingsaxisguideslength", e_menu.LIST, dx, dy, dw, 24, setting_axis_guides_length, string(setting_axis_guides_length), action_setting_axis_guides_length)
+	tab_next()
+	
+	tab_control_switch()
+	draw_switch("settingsaxisguidesmove", dx, dy, setting_axis_guides_move, action_setting_axis_guides_move)
+	tab_next()
+	
+	tab_control_switch()
+	draw_switch("settingsaxisguidesrotate", dx, dy, setting_axis_guides_rotate, action_setting_axis_guides_rotate)
+	tab_next()
+	
+	tab_control_switch()
+	draw_switch("settingsaxisguidesscale", dx, dy, setting_axis_guides_scale, action_setting_axis_guides_scale)
+	tab_next()
+	
+	tab_control_switch()
+	draw_switch("settingsaxisguidesplace", dx, dy, setting_axis_guides_place, action_setting_axis_guides_place)
+	tab_next()
+	
 	// Restore controls
 	tab_control_button_label()
 	draw_button_label("settingscontrolsrestoredefaults", dx + dw/2, dy, null, icons.RESET, e_button.PRIMARY, action_restore_controls, fa_middle)

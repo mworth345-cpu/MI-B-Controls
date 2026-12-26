@@ -1390,6 +1390,24 @@ function list_init(name)
 			break
 		}
 		
+		case "settingsaxisguidesopacity":
+		{
+			menu_add_item(0.25, "25%")
+			menu_add_item(0.5, "50%")
+			menu_add_item(0.75, "75%")
+			menu_add_item(1, "100%")
+			break
+		}
+		
+		case "settingsaxisguideslength":
+		{
+			menu_add_item(64, "64")
+			menu_add_item(128, "128")
+			menu_add_item(256, "256")
+			menu_add_item(512, "512")
+			break
+		}
+		
 		case "settingsinterfacescale":
 		{
 			menu_add_item(0.7, "70%")
