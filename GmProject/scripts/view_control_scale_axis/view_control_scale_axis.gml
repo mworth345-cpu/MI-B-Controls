@@ -39,8 +39,7 @@ function view_control_scale_axis(view, control, vid, color, start, length, mat, 
 	
 	var alpha = percent(abs(vec3_dot(vec3_normalize(vec3_sub(end3D, center3D)), vec3_normalize(vec3_sub(cam_from, center3D)))), .975, .95);
 	
-	if ((window_busy = "rendercontrol"
-			view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point && view_control_edit = control) || view.control_mouseon_last = control || !setting_fade_gizmos)
+	if ((window_busy = "rendercontrol" && view_control_edit = control) || view.control_mouseon_last = control || !setting_fade_gizmos)
 		alpha = 1
 	
 	if (alpha = 0)
@@ -68,6 +67,7 @@ function view_control_scale_axis(view, control, vid, color, start, length, mat, 
 		if (mouse_left_pressed)
 		{
 			window_busy = "rendercontrol"
+			view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point
 			view_control_edit = control
 			view_control_edit_view = view
 			view_control_value = tl_edit.value[vid]
