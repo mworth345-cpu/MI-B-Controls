@@ -624,3 +624,14 @@ settings not added to MCP preferences); project format unchanged.
 - Axis guide customization (Settings > Controls, persisted): on/off,
   opacity 25/50/75/100% (default 50), length 64/128/256/512
   (default 256), per-transform toggles G/R/S/GG (default all on).
+
+## v13 axis guides at 3D cursor, all axes visible (2026-12-26)
+- Guides anchored at the 3D cursor / origin marker (same pivotpos
+  and +1 draw offset as the white circle), screen-space overlay
+  (no depth test, drawn on top), 50% transparency + v12
+  customization unchanged.
+- All three axes always visible: direction from a 1-unit probe,
+  minimum 48px half-length; a camera-facing axis (previously
+  projected to a point / errored behind camera at full length and
+  was skipped, leaving 2 axes) gets a fixed-angle stub + coloured
+  dot at the cursor.

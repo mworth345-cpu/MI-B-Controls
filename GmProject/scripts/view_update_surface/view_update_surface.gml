@@ -201,23 +201,63 @@ function view_update_surface(view, cam)
 				// locked axis brighter (0.9) + thicker (3 lines).
 				if (setting_axis_guides && tl_edit != null && ((view_control_modal && ((view_control_modal_mode = "move" && setting_axis_guides_move) || (view_control_modal_mode = "rotate" && setting_axis_guides_rotate) || (view_control_modal_mode = "scale" && setting_axis_guides_scale))) || (place_gg && setting_axis_guides_place)))
 				{
+					// v13 (Brooks): guides anchored at the 3D cursor /
+					// origin marker (same pivotpos, same +1 draw offset),
+					// drawn in screen space on top of the viewport (this
+					// overlay pass has no depth test), and ALL THREE axes
+					// always visible: an axis pointing at the camera used
+					// to project to a point (or error behind camera at
+					// full length) and vanish, leaving only 2 axes. Now
+					// direction comes from a short probe, length is at
+					// least 48px each way, and a camera-facing axis gets
+					// a stub at a fixed screen angle + coloured dot.
 					var _guide_colors = [c_control_red, c_control_green, c_control_blue];
-					for (var _ax = 0; _ax < 3; _ax++)
+					var _cen = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
+					if (!point3D_project_error)
 					{
-						var _od = view_control_orientation_axis(_ax);
-						var _dir = _od[1];
-						var _p1 = point3D_project(point3D_sub(pivotpos, vec3_mul(_dir, setting_axis_guides_length)), view_proj_matrix, content_width, content_height);
-						var _e1 = point3D_project_error;
-						var _p2 = point3D_project(point3D_add(pivotpos, vec3_mul(_dir, setting_axis_guides_length)), view_proj_matrix, content_width, content_height);
-						if (_e1 || point3D_project_error)
-							continue
-						var _locked = (view_control_modal_axis = _ax);
-						var _alpha = (_locked ? min(1, setting_axis_guides_opacity + 0.4) : setting_axis_guides_opacity);
-						draw_line_ext(_p1[X] * view_overlay_scale_x, _p1[Y] * view_overlay_scale_y, _p2[X] * view_overlay_scale_x, _p2[Y] * view_overlay_scale_y, _guide_colors[_ax], _alpha)
-						if (_locked)
+						var _cx = _cen[X] + 1;
+						var _cy = _cen[Y] + 1;
+						for (var _ax = 0; _ax < 3; _ax++)
 						{
-							draw_line_ext(_p1[X] * view_overlay_scale_x, (_p1[Y] + 1) * view_overlay_scale_y, _p2[X] * view_overlay_scale_x, (_p2[Y] + 1) * view_overlay_scale_y, _guide_colors[_ax], _alpha)
-							draw_line_ext((_p1[X] + 1) * view_overlay_scale_x, _p1[Y] * view_overlay_scale_y, (_p2[X] + 1) * view_overlay_scale_x, _p2[Y] * view_overlay_scale_y, _guide_colors[_ax], _alpha)
+							var _od = view_control_orientation_axis(_ax);
+							var _dir = _od[1];
+							var _probe = point3D_project(point3D_add(pivotpos, _dir), view_proj_matrix, content_width, content_height);
+							var _sdx = 0;
+							var _sdy = 0;
+							if (!point3D_project_error)
+							{
+								_sdx = _probe[X] - _cen[X];
+								_sdy = _probe[Y] - _cen[Y];
+							}
+							var _slen = sqrt(_sdx * _sdx + _sdy * _sdy);
+							var _half = setting_axis_guides_length;
+							if (_slen < 0.5)
+							{
+								// Camera-facing axis: fixed-angle stub.
+								var _ang = 45 + _ax * 60;
+								_sdx = dcos(_ang);
+								_sdy = -dsin(_ang);
+								_half = 48;
+							}
+							else
+							{
+								_sdx /= _slen;
+								_sdy /= _slen;
+								_half = max(48, _slen * setting_axis_guides_length);
+							}
+							var _x1 = _cx - _sdx * _half;
+							var _y1 = _cy - _sdy * _half;
+							var _x2 = _cx + _sdx * _half;
+							var _y2 = _cy + _sdy * _half;
+							var _locked = (view_control_modal_axis = _ax);
+							var _alpha = (_locked ? min(1, setting_axis_guides_opacity + 0.4) : setting_axis_guides_opacity);
+							draw_line_ext(_x1 * view_overlay_scale_x, _y1 * view_overlay_scale_y, _x2 * view_overlay_scale_x, _y2 * view_overlay_scale_y, _guide_colors[_ax], _alpha)
+							draw_circle_ext(_cx * view_overlay_scale_x, _cy * view_overlay_scale_y, 3 * view_overlay_scale_x, false, 32, _guide_colors[_ax], _alpha)
+							if (_locked)
+							{
+								draw_line_ext(_x1 * view_overlay_scale_x, (_y1 + 1) * view_overlay_scale_y, _x2 * view_overlay_scale_x, (_y2 + 1) * view_overlay_scale_y, _guide_colors[_ax], _alpha)
+								draw_line_ext((_x1 + 1) * view_overlay_scale_x, _y1 * view_overlay_scale_y, (_x2 + 1) * view_overlay_scale_x, _y2 * view_overlay_scale_y, _guide_colors[_ax], _alpha)
+							}
 						}
 					}
 				}
