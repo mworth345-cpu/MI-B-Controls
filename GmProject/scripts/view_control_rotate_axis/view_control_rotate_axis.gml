@@ -59,6 +59,12 @@ function view_control_rotate_axis(view, control, vid, color, mat, len)
 		{
 			window_busy = "rendercontrol"
 			view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point
+			if (control >= e_view_control.ROT_X && control <= e_view_control.ROT_Z)
+			{
+				// v8: gizmo rotate drag state (incremental batch apply)
+				view_control_rotate_prev_total = 0
+				view_control_rotate_committed = false
+			}
 			view_control_edit = control
 			view_control_edit_view = view
 			view_control_value = tl_edit.value[vid]
