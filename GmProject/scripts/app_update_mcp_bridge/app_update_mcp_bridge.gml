@@ -1352,7 +1352,11 @@ function mcp_set_preference_value(name, val)
 		case "spawn_cameras":
 			action_setting_spawn_cameras(val); return true
 		case "theme":
-			action_setting_theme(val); return true
+			if (val = "light") action_setting_theme(theme_light)
+			else if (val = "dark") action_setting_theme(theme_dark)
+			else if (val = "darker") action_setting_theme(theme_darker)
+			else return false
+			return true
 		case "timeline_autoscroll":
 			action_setting_timeline_autoscroll(val); return true
 		case "timeline_compact":
@@ -1370,20 +1374,20 @@ function mcp_set_preference_value(name, val)
 		case "timeline_show_markers":
 			if ((val = true) != (setting_timeline_show_markers = true)) action_setting_timeline_show_markers(); return true
 		case "unlimited_values":
-			action_setting_unlimited_values(val); return true
+			setting_unlimited_values = (val = true); return true
 		case "watermark_custom":
 			action_setting_watermark_custom(val = true); return true
 		case "watermark_halign":
 			action_setting_watermark_halign(val); return true
 		case "watermark_opacity":
 			if (!is_real(val)) return false
-			action_setting_watermark_opacity(val, false); return true
+			action_setting_watermark_opacity(val * 100, false); return true
 		case "watermark_padding":
 			if (!is_real(val)) return false
-			action_setting_watermark_padding(val, false); return true
+			action_setting_watermark_padding(val * 100, false); return true
 		case "watermark_scale":
 			if (!is_real(val)) return false
-			action_setting_watermark_scale(val, false); return true
+			action_setting_watermark_scale(val * 100, false); return true
 		case "watermark_valign":
 			action_setting_watermark_valign(val); return true
 		case "z_is_up":
@@ -1417,7 +1421,7 @@ function mcp_write_preferences()
 	json_save_var("snap_size_rotation", setting_snap_size_rotation)
 	json_save_var("snap_size_scale", setting_snap_size_scale)
 	json_save_var_bool("spawn_cameras", setting_spawn_cameras = true)
-	json_save_var("theme", setting_theme)
+	json_save_var("theme", json_string_encode(setting_theme.name))
 	json_save_var_bool("timeline_autoscroll", setting_timeline_autoscroll = true)
 	json_save_var_bool("timeline_compact", setting_timeline_compact = true)
 	json_save_var_bool("timeline_display_frames", timeline_show_frames = true)
