@@ -17,7 +17,7 @@ function action_mcp_create_object()
 	{
 		with (history_data)
 		{
-			if (mcp_type = e_tl_type.CHARACTER)
+			if (!type_is_timeline(mcp_type))
 			{
 				// Template destroy event removes its timelines + library entry
 				with (save_id_find(spawn_temp_save_id))
@@ -46,6 +46,7 @@ function action_mcp_create_object()
 				mcp_type = other.mcp_create_type
 				mcp_name = other.mcp_create_name
 				mcp_model = other.mcp_create_model
+				mcp_path = other.mcp_create_path
 				mcp_parent_save_id = save_id_get(other.mcp_create_parent)
 			}
 		}
@@ -53,17 +54,23 @@ function action_mcp_create_object()
 		var tltype = history_redo ? history_data.mcp_type : mcp_create_type;
 		var tl;
 
-		if (tltype = e_tl_type.CHARACTER)
+		if (!type_is_timeline(tltype))
 		{
 			var modelname = history_redo ? history_data.mcp_model : mcp_create_model;
+			var createpath = history_redo ? history_data.mcp_path : mcp_create_path;
 			var temp = new_obj(obj_template);
 
 			with (temp)
 			{
 				temp_event_create()
-				type = e_temp_type.CHARACTER
+				type = tltype
 				model_name = modelname
-				model_state = array_copy_1d(mc_assets.model_name_map[?model_name].default_state)
+				if (!is_undefined(mc_assets.model_name_map[?model_name]))
+					model_state = array_copy_1d(mc_assets.model_name_map[?model_name].default_state)
+				model_part_name = default_model_part
+				block_name = modelname
+				if (!is_undefined(mc_assets.block_name_map[?block_name]))
+					block_state = array_copy_1d(mc_assets.block_name_map[?block_name].default_state)
 				model_tex = mc_res
 				model_tex_material = mc_res
 				model_tex_normal = mc_res
@@ -84,8 +91,21 @@ function action_mcp_create_object()
 				block_tex_material.count++
 				block_tex_normal.count++
 				text_font.count++
-				temp_update_model()
-				temp_update_model_shape()
+				if (type = e_temp_type.PARTICLE_SPAWNER)
+					temp_particles_init()
+				if (type = e_temp_type.SCENERY)
+				{
+					scenery = mcp_load_resource(createpath, e_res_type.SCENERY)
+					if (scenery != null)
+						scenery.count++
+				}
+				if (type = e_temp_type.MODEL)
+				{
+					model = mcp_load_resource(createpath, e_res_type.MODEL)
+					if (model != null)
+						model.count++
+				}
+				temp_update(true)
 
 				tl = temp_animate()
 				sortlist_add(app.lib_list, id)

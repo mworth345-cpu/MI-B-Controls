@@ -74,3 +74,25 @@ Implementation notes / small deviations from the spec text:
   replace question and hang MCP clients.
 - Linux-only build files (inert on Windows): `MI_SYSTEM_QT` CMake option
   and `CppProject/QtZlibStubs.cpp` (see build-environment section above).
+
+## Full-control extension (2026-12-26)
+Commands added: get/set_environment (56 background values via upstream
+action_background_*; colors as "#RRGGBB" or number; percent-scaled values
+in stored units), get/set_render (47 project_render_* + preset; setting a
+value clears preset to custom so it persists), get/set_project (name,
+author, description, tempo/fps, video size, aspect, grid, marker, repeat,
+region), get/set_preferences (39 action_setting_*; mcp_bridge itself is
+refused - bridge never toggles itself; persisted via settings_save),
+get/set_export (movie/image popup fields), new_project (force guard),
+delete/duplicate/select_timeline, set_timeline_property (name, hide, lock,
+parent_id, skin/texture path), get_timeline_properties (all e_value
+entries with type + current value), get/delete/move_keyframe.
+create_object now covers camera, spotlight, pointlight, folder, background,
+audio, path, character, special_block, bodypart, block, item, cube, cone,
+cylinder, sphere, surface, text, particle_spawner, scenery (path),
+model (path). set_keyframe accepts all value types: number, bool, color
+("#RRGGBB"/number), string, texture (file path or ""), object reference
+(save_id or ""). Deferred: background texture resources (sun/moon/clouds/
+ground/image resource assignment), language load, Minecraft assets version
+switch, program mode (trial gate), watermark image import, arbitrary code
+execution (never), modal file-picker flows.

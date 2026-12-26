@@ -41,7 +41,17 @@ of Settings → Program), `english.milanguage` (labels), `Mine-imator.yyp`
 Bridge commands: `ping`, `get_scene_info`, `screenshot`, `import_model`,
 `open_project`, `reload_project`, `save_project`, `set_keyframe`
 (numeric/bool values only, merged into existing keyframe, undoable),
-`create_object` (`camera`|`spotlight`|`pointlight`|`folder`|`character`, undoable; character takes optional `"model"`, default `"human"` = Steve, result includes body-part `parts` save_ids for posing).
+`create_object` (camera/spotlight/pointlight/folder/background/audio/path/
+character/special_block/bodypart/block/item/cube/cone/cylinder/sphere/
+surface/text/particle_spawner/scenery/model, undoable; character takes
+optional `"model"`, default `"human"` = Steve, result includes body-part
+`parts` save_ids; scenery/model take `"path"`),
+`get/set_environment`, `get/set_render`, `get/set_project`,
+`get/set_preferences`, `get/set_export`, `new_project`,
+`delete/duplicate/select_timeline`, `set_timeline_property`,
+`get_timeline_properties`, `get/delete/move_keyframe`.
+set_keyframe accepts number/bool/color("#RRGGBB")/string/texture(path)/
+object(save_id) values.
 Safety guards: open/reload refuse to discard unsaved changes unless
 `"force": true`; save-as is not supported (save in place only); importing
 a model whose filename is already in the project is refused (upstream

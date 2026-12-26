@@ -111,7 +111,7 @@ function action_mcp_set_keyframe()
 		{
 			hobj.mcp_vid[v] = mcp_kf_vid[v]
 			hobj.mcp_old[v] = kf.value[mcp_kf_vid[v]]
-			kf.value[mcp_kf_vid[v]] = tl_value_clamp(mcp_kf_vid[v], mcp_kf_val[v])
+			kf.value[mcp_kf_vid[v]] = (is_real(mcp_kf_val[v]) || is_bool(mcp_kf_val[v])) ? tl_value_clamp(mcp_kf_vid[v], mcp_kf_val[v]) : mcp_kf_val[v]
 			hobj.mcp_new[v] = kf.value[mcp_kf_vid[v]]
 			mcp_kf_val[v] = kf.value[mcp_kf_vid[v]] // clamped echo for the response
 		}
