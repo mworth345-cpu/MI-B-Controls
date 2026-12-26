@@ -58,7 +58,9 @@ function view_control_rotate(view)
 			// Find rotate amount (total since drag start, snapped)
 			ang = point_direction(mouse_x - content_x, mouse_y - content_y, view_control_pos[X], view_control_pos[Y])
 			prevang = point_direction(mouse_previous_x - content_x, mouse_previous_y - content_y, view_control_pos[X], view_control_pos[Y])
-			rot = angle_difference_fix(ang, prevang) * negate(view_control_flip)
+			rot = clamp(angle_difference_fix(ang, prevang), -45, 45) * negate(view_control_flip) // v12: bounded, no noise accumulation
+			if (point_distance(mouse_x - content_x, mouse_y - content_y, view_control_pos[X], view_control_pos[Y]) < 24)
+				rot = 0 // v12: dead zone near ring centre
 			// v9: mouse wrap teleports the cursor; that frame's angle
 			// delta is spurious, re-baseline instead of accumulating it
 			if (mouse_wrap_x != view_control_rotate_wrap_x || mouse_wrap_y != view_control_rotate_wrap_y)

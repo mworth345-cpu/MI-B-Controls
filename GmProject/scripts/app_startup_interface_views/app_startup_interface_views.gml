@@ -90,6 +90,8 @@ function app_startup_interface_views()
 	view_control_modal_numeric = ""
 	view_control_modal_free = false
 	view_control_modal_total = 0
+	view_control_modal_angle_prev = 0 // v12: bounded modal R total
+	view_control_modal_angle_valid = false
 	view_control_modal_rot_snapshot = []
 	view_control_modal_rot_kf_snapshot = []
 	view_control_rotate_prev_total = 0

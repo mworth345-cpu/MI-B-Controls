@@ -830,10 +830,23 @@ function view_control_modal_rotate_update(view)
 	}
 	else if (!point3D_project_error && !mouse_still)
 	{
+		// v12 bounded total: footage showed ROT accumulating -281 -> 1045
+		// in Active (centre = active origin, mouse starts near it, tiny
+		// radius = huge per-frame angle noise summed into total; Median
+		// centre is farther from the mouse so it looked fine). Total now
+		// only ever grows by real angular travel: dead zone within 24px
+		// of centre (re-baseline, no delta), per-frame delta clamped to
+		// +-45 degrees, baseline is last frame's angle (not mouse_previous
+		// recomputed against a possibly moved centre).
 		var ang = point_direction(mouse_x - content_x, mouse_y - content_y, center[X], center[Y]);
-		var prevang = point_direction(mouse_previous_x - content_x, mouse_previous_y - content_y, center[X], center[Y]);
+		var radius = point_distance(mouse_x - content_x, mouse_y - content_y, center[X], center[Y]);
 		var flip = (vec3_dot(world_axis, vec3_normalize(point3D_sub(cam_from, pivot))) < 0);
-		delta = angle_difference_fix(ang, prevang) * negate(flip) * dragger_multiplier
+		if (radius < 24 || !view_control_modal_angle_valid)
+			delta = 0
+		else
+			delta = clamp(angle_difference_fix(ang, view_control_modal_angle_prev), -45, 45) * negate(flip) * dragger_multiplier
+		view_control_modal_angle_prev = ang
+		view_control_modal_angle_valid = true
 	}
 	
 	// v9: mouse wrap teleports the cursor to the opposite viewport edge
@@ -972,6 +985,7 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 	view_control_rotate_free = free
 	view_control_rotate_wrap_x = mouse_wrap_x
 	view_control_rotate_wrap_y = mouse_wrap_y
+	view_control_modal_angle_valid = false // v12: re-baseline bounded total
 	var has_pivot = (array_length(view_control_pivot_items) > 0);
 	// v10: empty selection guard; snapshot stays empty and the writer
 	// no-ops instead of dereferencing tl_edit = null (-4).

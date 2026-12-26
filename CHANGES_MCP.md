@@ -607,3 +607,7 @@ settings not added to MCP preferences); project format unchanged.
 - Hidden from Settings UI (code/dependencies kept, forced off on
   load/startup, not toggleable): "Hide gizmos during modal" and
   automatic UI scaling. UI Scale % options remain and always apply.
+- Bounded modal R total: per-frame angle delta around pivot centre
+  accumulated noise when mouse near centre (Active footage ROT
+  -281 -> 1045). Dead zone 24px re-baselines, delta clamped +-45/frame,
+  baseline = last angle. Gizmo ring drag same clamp/dead zone.
