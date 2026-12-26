@@ -143,6 +143,9 @@ function settings_load()
 			setting_invert_free_rotation = value_get_real(interfacemap[?"invert_free_rotation"], setting_invert_free_rotation)
 			setting_box_select_parent = value_get_real(interfacemap[?"box_select_parent"], setting_box_select_parent)
 			setting_chaotic_pivot_rotation = value_get_real(interfacemap[?"chaotic_pivot_rotation"], setting_chaotic_pivot_rotation)
+			setting_viewport_resolution_scale = value_get_real(interfacemap[?"viewport_resolution_scale"], setting_viewport_resolution_scale)
+			if (setting_viewport_resolution_scale != 0.75 && setting_viewport_resolution_scale != 0.5) setting_viewport_resolution_scale = 1 // v10: only 100/75/50 valid, anything else falls back to 100%
+			setting_idle_frame_cap = value_get_real(interfacemap[?"idle_frame_cap"], setting_idle_frame_cap)
 			
 			setting_separate_tool_modes = value_get_real(interfacemap[?"separate_tool_modes"], setting_separate_tool_modes)
 			if (setting_separate_tool_modes)

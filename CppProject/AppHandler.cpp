@@ -386,7 +386,13 @@ namespace CppProject
 			if (win->mouseUnlock)
 				win->mouseLocked = win->mouseUnlock = false;
 
-			win->Present();
+			// v10 idle frame cap: GML skipped this window's draw and set
+			// idle_cap_skip_present; keep the last presented frame instead
+			// of presenting the undrawn surface (GL swapchain flip would
+			// alternate two stale buffers). UpdateSize still runs so a
+			// resize is seen by GML and wakes drawing. Default false.
+			if (!global::_app->idle_cap_skip_present)
+				win->Present();
 			win->UpdateSize();
 		}
 

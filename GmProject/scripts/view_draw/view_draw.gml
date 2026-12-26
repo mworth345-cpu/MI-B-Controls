@@ -461,7 +461,17 @@ function view_draw(view)
 		else if (window_focus = string(view) && !mouse_left && !mouse_right) // Freeze on slow renders bugfix
 			window_busy = ""
 		
-		draw_surface_size(view.surface, content_x, content_y, content_width, content_height)
+		// v10: linear-filter the upscale only when the surface is actually
+		// smaller than the panel (viewport resolution scale <100%); at 100%
+		// this is the exact previous 1:1 nearest present.
+		if (surface_exists(view.surface) && surface_get_width(view.surface) < content_width)
+		{
+			gpu_set_tex_filter(true)
+			draw_surface_size(view.surface, content_x, content_y, content_width, content_height)
+			gpu_set_tex_filter(false)
+		}
+		else
+			draw_surface_size(view.surface, content_x, content_y, content_width, content_height)
 		
 		if (view.grid)
 		{

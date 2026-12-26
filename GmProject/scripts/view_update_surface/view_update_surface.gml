@@ -12,7 +12,28 @@ function view_update_surface(view, cam)
 	render_effects = view.effects
 	render_quality = view.quality
 	render_watermark = (settings.show && settings.program.show && setting_watermark_custom && collapse_map[?"watermark"])
-	render_start(view.surface, cam, content_width, content_height)
+	
+	// v10 viewport resolution scale (default 100% = off, identical call):
+	// render internally at 75%/50%, view_draw upscales the surface to the
+	// panel via draw_surface_size. Everything downstream keys off
+	// render_width/render_height (projection aspect, effect surfaces,
+	// selection surface, TAA/sample reset on size change), so it scales
+	// consistently. content_* stays in panel pixels: mouse, picking
+	// (view_click renders its own full-size surface), place-depth
+	// (view_draw, full-size) and modal/box-select coords are untouched.
+	// Invalid value or tiny panel falls back to 100% for this frame.
+	var vscale = 1;
+	if (setting_viewport_resolution_scale = 0.75 || setting_viewport_resolution_scale = 0.5)
+		vscale = setting_viewport_resolution_scale
+	var renderw = round(content_width * vscale);
+	var renderh = round(content_height * vscale);
+	if (renderw < 16 || renderh < 16)
+	{
+		vscale = 1
+		renderw = content_width
+		renderh = content_height
+	}
+	render_start(view.surface, cam, renderw, renderh)
 	
 	if (view.quality = e_view_mode.RENDER)
 		render_high()
@@ -30,6 +51,15 @@ function view_update_surface(view, cam)
 		{
 			surface_set_target(render_target)
 			{
+				// v10: gizmo/shape/control drawing is 2D in content (panel)
+				// coordinates (view_shape_project, mouse - content_x). At
+				// <100% the surface is smaller, so map content coords onto
+				// it with an explicit ortho; hit-testing stays in panel
+				// pixels and needs no change. At 100% this is skipped and
+				// the inherited projection is used exactly as before.
+				if (vscale < 1)
+					render_set_projection_ortho(0, 0, content_width, content_height, 0)
+				
 				// Shapes
 				with (obj_timeline)
 				{
@@ -140,13 +170,18 @@ function view_update_surface(view, cam)
 				
 				// Alpha fix
 				gpu_set_blendmode_ext(bm_src_color, bm_one)
-				draw_box(0, 0, render_width, render_height, false, c_black, 1)
+				draw_box(0, 0, content_width, content_height, false, c_black, 1) // v10: content = render at 100%; covers full surface under the gizmo ortho at <100%
 				gpu_set_blendmode(bm_normal)
 			}
 			surface_reset_target()
 		}
 	}
 
+	// v10: restore render-size ortho so the place-selection surface below
+	// (render_width-sized, drawn 1:1) is not shrunk by the gizmo ortho.
+	if (vscale < 1)
+		render_set_projection_ortho(0, 0, render_width, render_height, 0)
+	
 	// Placed objects
 	if (place_tl != null)
 		view.surface_select = render_select(e_render_mode.PLACE, view.surface_select)

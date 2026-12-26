@@ -1379,6 +1379,14 @@ function list_init(name)
 			break
 		}
 		
+		case "settingsviewportresolutionscale":
+		{
+			menu_add_item(1, "100%")
+			menu_add_item(0.75, "75%")
+			menu_add_item(0.5, "50%")
+			break
+		}
+		
 		case "settingsinterfacescale":
 		{
 			menu_add_item(0.7, "70%")

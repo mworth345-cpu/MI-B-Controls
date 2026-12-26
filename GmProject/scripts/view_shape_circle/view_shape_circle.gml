@@ -20,7 +20,7 @@ function view_shape_circle()
 	if (point3D_project_error)
 		return 0
 	
-	rad2D = ((rad / point3D_distance(pos, cam_from)) * render_height) / (cam_fov / 60)
+	rad2D = ((rad / point3D_distance(pos, cam_from)) * app.content_height) / (cam_fov / 60) // v10: content (panel) coords like pos2D; = render_height at 100% viewport scale
 	detail = 32
 	
 	for (var i = 0; i < 1; i += 1 / detail)

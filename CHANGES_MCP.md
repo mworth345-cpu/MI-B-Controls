@@ -491,3 +491,36 @@ non-monotonic gizmo totals; wrap-frame delta dropped; free trackball;
   pivot (individual+pivot combined) while origins orbit once, for
   random results. Persisted.
 Bridge behaviour and project format unchanged.
+
+## Optimizations (2026-12-26, v10 part 3, uncommitted)
+Both independently toggleable in Settings > Interface > Viewport, both
+default OFF/safe, UI metrics scaling untouched.
+- Viewport resolution 100/75/50% (default 100% = identical previous
+  render_start call): view_update_surface renders internally at the scaled
+  size (all effect/selection/sample surfaces key off render_width/height,
+  projection is aspect-only), view_draw upscales via the existing
+  draw_surface_size with linear filtering only when the surface is smaller
+  than the panel. content_* stays panel pixels, so mouse/modal/box-select
+  coords and hit-testing are unchanged; gizmo 2D drawing gets an explicit
+  content-size ortho onto the smaller surface (<100% only). Picking
+  (view_click) and place-depth keep their own full-size surfaces; exports
+  use project size and are unaffected. Invalid saved value or scaled size
+  <16px falls back to 100% (validated on load, in the action, and at use).
+  Bridge screenshot saves the internal-resolution surface and now reports
+  width/height in its result data.
+- Idle frame cap (default OFF): after 2s with no input/playback/modal/
+  busy/popup/toast/progressive-render/bridge/resize activity, draw is
+  skipped down to ~10fps per window; step always runs (bridge 1s polling,
+  keybinds, playback state intact) and input seen in step wakes the same
+  frame's draw, so no press is swallowed. C++ skips Present for a skipped
+  draw (idle_cap_skip_present) so the last frame stays up with no GL
+  swapchain-flip flicker; UpdateSize still runs so resize wakes. Ambient
+  animation at idle runs at ~10fps (delta-based motion slower) - the
+  documented tradeoff of turning it on.
+Proof: tools/optimizations_sim.py (scale validation/fallback/aspect,
+idle grace/10fps/wake/bridge/resize, disabled never skips) ALL PASS.
+No build/GUI verification; Brooks's editor check is the finish line.
+
+## v10 crash + median/active (2026-12-26)
+- Fatal Invalid id -4 Asset::Find on empty-space deselect: -4 is noone/null; unguarded tl_edit derefs in modal/box-select/bend/rotate paths (box select stayed armed over Preferences, modal survived selection loss). Empty-selection guards throughout our code; box select cancels outside viewport.
+- Median/Active orbit+spin wrong: orbit sign — matrix_build transposes Euler, ROT_Z+90 spins -90 Rodrigues; writer orbited +total, counter-rotating. Orbit negated (modal+gizmo+free). Sim rewritten mirroring C++ matrix semantics, ALL PASS parents-only median/active 90 exact. Chaotic preserved.

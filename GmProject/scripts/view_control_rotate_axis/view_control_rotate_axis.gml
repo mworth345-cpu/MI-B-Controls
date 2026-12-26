@@ -8,6 +8,12 @@
 
 function view_control_rotate_axis(view, control, vid, color, mat, len)
 {
+	// v10: empty selection guard. tl_edit = null is noone (-4);
+	// tl_edit.value/world_pos below (ring press, Shift+right-click
+	// ROT/BEND reset) would fatal in Asset::Find after a deselect.
+	if (tl_edit = null)
+		return 0
+	
 	var detail, pos3D, pos2D, facevec, camvec, anglevis;
 	detail = 64
 	

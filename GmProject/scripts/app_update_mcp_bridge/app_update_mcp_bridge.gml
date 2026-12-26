@@ -23,6 +23,8 @@ function mcp_bridge_startup()
 	mcp_result_message = ""
 	mcp_result_path = ""
 	mcp_result_view = ""
+	mcp_result_width = 0
+	mcp_result_height = 0
 	mcp_result_keyframes = true
 	mcp_result_created = false
 	mcp_result_tl = null
@@ -71,7 +73,10 @@ function app_update_mcp_bridge()
 	{
 		// Only command files are processed, results and other files are left alone
 		if (string_pos("command_", filename_name(files[i])) = 1)
+		{
+			idle_cap_wake_until = current_time + 1500 // v10: bridge activity wakes idle frame cap (screenshot surface stays fresh)
 			mcp_bridge_handle_command(files[i])
+		}
 	}
 }
 
@@ -258,6 +263,8 @@ function mcp_bridge_write_result(fn, cmdid, ok, message)
 		{
 			json_save_var("path", json_string_encode(mcp_result_path))
 			json_save_var("view", json_string_encode(mcp_result_view))
+			json_save_var("width", mcp_result_width)
+			json_save_var("height", mcp_result_height)
 		}
 		else if (mcp_result_data = "project")
 		{
@@ -392,6 +399,10 @@ function mcp_cmd_screenshot(map)
 		return false
 	}
 
+	// v10: saves the internal-resolution surface as-is (smaller than the
+	// panel when viewport resolution scale <100%); size is reported below.
+	mcp_result_width = surface_get_width(viewobj.surface)
+	mcp_result_height = surface_get_height(viewobj.surface)
 	surface_save_lib(viewobj.surface, path)
 
 	if (!file_exists_lib(path))

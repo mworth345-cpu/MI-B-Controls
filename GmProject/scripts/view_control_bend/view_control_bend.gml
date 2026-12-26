@@ -3,6 +3,10 @@
 
 function view_control_bend(view)
 {
+	// v10: empty selection / no model part guard (-4 Asset::Find)
+	if (tl_edit = null || tl_edit.model_part = null)
+		return 0
+	
 	var len, part, color;
 	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * 0.4
 	part = tl_edit.model_part

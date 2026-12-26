@@ -42,7 +42,7 @@ function view_control_modal_request(mode)
 function view_control_modal_begin(mode, view)
 {
 	// Modal controls (Blender-style)
-	if (view_control_modal || window_busy != "" || tl_edit = null)
+	if (view_control_modal || window_busy != "" || tl_edit = null || tl_edit_amount < 1)
 		return 0
 	
 	// The edited timeline must support the requested transform
@@ -154,7 +154,10 @@ function view_control_modal_rotate_value_id(axis)
 function view_control_modal_set_axis(axis)
 {
 	// Modal controls (Blender-style)
-	if (!view_control_modal || axis = view_control_modal_axis)
+	// v10: selection can be lost mid-modal (panel click, delete, undo);
+	// tl_edit is then null (= noone, -4) and tl_edit.value would fatal
+	// in Asset::Find. The keyboard watchdog cancels the session.
+	if (!view_control_modal || axis = view_control_modal_axis || tl_edit = null)
 		return 0
 	
 	if (view_control_modal_mode = "move")
@@ -209,6 +212,26 @@ function view_control_modal_update_keyboard()
 			view_control_modal_pending_view = null
 		}
 		
+		return 0
+	}
+	
+	// v10 watchdog: selection lost mid-modal (click empty space in a
+	// panel, delete, undo restoring no selection). Cancel cleanly
+	// instead of dereferencing tl_edit = null (-4) on the next axis
+	// key / R,R / rotate update.
+	if (tl_edit = null || tl_edit_amount < 1)
+	{
+		view_control_modal_cancelled = true
+		view_control_modal_cancel()
+		view_control_modal_reset()
+		app_mouse_clear()
+		view_control_pivot_items = []
+		window_busy = ""
+		view_control_edit = null
+		view_control_matrix = null
+		view_control_length = null
+		view_control_move_distance = 0
+		view_control_value = 0
 		return 0
 	}
 	
@@ -360,6 +383,13 @@ function view_control_pivot_name()
 /// tl_edit's axis for every selected object.
 function view_control_orientation_axis(axis)
 {
+	// v10: empty selection guard (tl_edit = null = -4)
+	if (tl_edit = null)
+	{
+		var unit0 = vec3(0);
+		unit0[axis] = 1
+		return [unit0, unit0]
+	}
 	return view_control_orientation_axis_tl(tl_edit, axis)
 }
 
@@ -368,6 +398,9 @@ function view_control_orientation_axis_tl(tl, axis)
 	// Modal controls (Blender-style)
 	var unit = vec3(0);
 	unit[axis] = 1
+	
+	if (tl = null) // v10: empty selection guard
+		return [unit, unit]
 	
 	// Parent rotation (no scale), as used by the gizmo drawing code
 	var pmat = array_copy_1d(tl.matrix_parent);
@@ -430,7 +463,7 @@ function view_control_pivot_snapshot_take()
 	if (count < 2)
 		return 0
 	
-	median = (setting_transform_pivot = 2 ? point3D_copy(tl_edit.world_pos) : vec3_mul(median, 1 / count))
+	median = ((setting_transform_pivot = 2 && tl_edit != null) ? point3D_copy(tl_edit.world_pos) : vec3_mul(median, 1 / count)) // v10: tl_edit null guard
 	view_control_pivot_median = median
 	view_control_pivot_items = items
 }
@@ -513,6 +546,17 @@ function view_control_box_select_update(view)
 	if (!view_control_box_select || view != view_control_box_view)
 		return 0
 	
+	// v10: a window/panel took over while box select was armed (eg.
+	// Preferences opened with the rectangle still up). Cancel without
+	// touching the selection: previously the confirm click anywhere,
+	// including over Preferences/panels, deselected everything.
+	if (window_busy != "")
+	{
+		view_control_box_select = false
+		view_control_box_view = null
+		return 0
+	}
+	
 	var x1 = view_control_box_start[X] - content_x;
 	var y1 = view_control_box_start[Y] - content_y;
 	var x2 = mouse_x - content_x;
@@ -533,6 +577,15 @@ function view_control_box_select_update(view)
 	
 	if (!mouse_left_pressed)
 		return 0
+	
+	// v10: confirm click must land in the viewport; a click on a
+	// panel/header cancels instead of deselecting everything.
+	if (!content_mouseon)
+	{
+		view_control_box_select = false
+		view_control_box_view = null
+		return 0
+	}
 	
 	// Finish: select timelines whose projected origin is inside the box
 	var bx1 = min(x1, x2), by1 = min(y1, y2), bx2 = max(x1, x2), by2 = max(y1, y2);
@@ -574,7 +627,7 @@ function view_control_box_select_update(view)
 			{
 				var tl2 = project_timeline_list[|m];
 				var par = tl2;
-				while (par.parent != app)
+				while (par != null && par.parent != app && par.parent != null) // v10: null-parent guard (-4)
 					par = par.parent
 				if (par != root || tl2.hide)
 					continue
@@ -598,7 +651,7 @@ function view_control_box_select_update(view)
 			if (tl3.selected)
 				continue
 			var par3 = tl3;
-			while (par3.parent != app)
+			while (par3 != null && par3.parent != app && par3.parent != null) // v10: null-parent guard (-4)
 				par3 = par3.parent
 			var skip = false;
 			for (var c = 0; c < array_length(covered); c++)
@@ -628,7 +681,7 @@ function view_control_box_select_update(view)
 function view_control_modal_set_plane(axis)
 {
 	// Modal controls (Blender-style)
-	if (!view_control_modal || view_control_modal_mode = "rotate")
+	if (!view_control_modal || view_control_modal_mode = "rotate" || tl_edit = null) // v10: empty selection guard
 		return 0
 	if (view_control_modal_mode = "move")
 	{
@@ -668,6 +721,8 @@ function view_control_pivot_point()
 	// Modal controls (Blender-style): median/active snapshot point, else active object
 	if (array_length(view_control_pivot_items) > 0)
 		return view_control_pivot_median
+	if (tl_edit = null) // v10: empty selection guard (-4)
+		return vec3(0)
 	return tl_edit.world_pos
 }
 
@@ -682,7 +737,7 @@ function view_control_modal_rotate_update(view)
 	// v8: rotate mode only. Without this gate the update also ran during
 	// modal G/S whenever the rotate/transform tool was on, writing ROT
 	// keyframes while moving/scaling (the Grab-changes-rotation bug).
-	if (!view_control_modal || view_control_modal_mode != "rotate")
+	if (!view_control_modal || view_control_modal_mode != "rotate" || tl_edit = null) // v10: empty selection guard
 		return 0
 	mouse_cursor = cr_handpoint
 	var pivot = view_control_pivot_point();
@@ -770,6 +825,8 @@ function view_control_modal_rotate_update(view)
 /// on tl_edit, so rotation gizmo rings follow Global/Local/Parent/View (v6).
 function view_control_orientation_ring_matrix(axis)
 {
+	if (tl_edit = null) // v10: empty selection guard (-4)
+		return MAT_IDENTITY
 	var od = view_control_orientation_axis(axis);
 	var zaxis = vec3_normalize(od[1]);
 	var helper = (abs(zaxis[Z]) < 0.9 ? vec3(0, 0, 1) : vec3(0, 1, 0));
@@ -852,6 +909,14 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 	view_control_rotate_wrap_x = mouse_wrap_x
 	view_control_rotate_wrap_y = mouse_wrap_y
 	var has_pivot = (array_length(view_control_pivot_items) > 0);
+	// v10: empty selection guard; snapshot stays empty and the writer
+	// no-ops instead of dereferencing tl_edit = null (-4).
+	if (tl_edit = null || tl_edit_amount < 1)
+	{
+		view_control_rotate_snapshot = []
+		view_control_rotate_factor = 1
+		return 0
+	}
 	view_control_rotate_pivot = (has_pivot ? point3D_copy(view_control_pivot_median) : point3D_copy(tl_edit.world_pos))
 	// Chaotic pivot rotation (setting, default OFF): with a Median/Active
 	// pivot the own ROT deliberately gets individual + pivot rotation
@@ -909,7 +974,7 @@ function view_control_rotate_free_advance(world_axis, delta)
 		if (item[8])
 		{
 			var offset = point3D_sub(item[9], view_control_rotate_pivot);
-			item[9] = point3D_add(view_control_rotate_pivot, vec3_rotate_axis_angle(offset, world_axis, degtorad(delta)))
+			item[9] = point3D_add(view_control_rotate_pivot, vec3_rotate_axis_angle(offset, world_axis, -degtorad(delta))) // v10: orbit sense must match ROT sense (see apply_total)
 		}
 		view_control_rotate_snapshot[r] = item
 	}
@@ -923,7 +988,14 @@ function view_control_rotate_free_advance(world_axis, delta)
 /// values from the begin-snapshot and the current total/intended
 /// rotation and SETS them (live tl.value and registered keyframes):
 ///   ROT = begin_rot + comp * total * factor   (factor 2 only chaotic)
-///   POS = begin_pos + orbit(begin_world, pivot, axis, total) offset
+///   POS = begin_pos + orbit(begin_world, pivot, axis, -total) offset
+/// v10 ORBIT SIGN: matrix_build transposes its rotation
+/// (RenderFunc.cpp), so ROT_Z +90 spins the object -90 degrees about
+/// +Z (x -> -y), and likewise ROT_X/ROT_Y. The v9 orbit used
+/// vec3_rotate_axis_angle(offset, axis, +total), the opposite sense,
+/// so median/active origins orbited one way while the objects spun
+/// the other (relative error 2x total). Orbit angle is negated so
+/// origin orbit and own ROT are the same rotation, Blender-style.
 /// Nothing is added to the previous frame's values, so the same total
 /// always produces the same POS/ROT however often this runs, and a
 /// 90 degree median rotation is exactly +90 own ROT (axis-aligned)
@@ -944,10 +1016,20 @@ function view_control_rotate_apply_total()
 		view_control_rotate_kf_snapshot = []
 		for (var k = 0; k < history_data.kf_set_amount; k++)
 		{
-			var kf0 = save_id_find(history_data.kf_set_tl_save_id[k]).keyframe_list[|history_data.kf_set_index[k]];
-			view_control_rotate_kf_snapshot[array_length(view_control_rotate_kf_snapshot)] = [kf0,
-				point3D(kf0.value[e_value.POS_X], kf0.value[e_value.POS_Y], kf0.value[e_value.POS_Z]),
-				point3D(kf0.value[e_value.ROT_X], kf0.value[e_value.ROT_Y], kf0.value[e_value.ROT_Z])]
+			// v10: save_id_find can return null (timeline deleted/undone)
+			// and the registered index can be stale; dereferencing
+			// null.keyframe_list / null.value is the -4 Asset::Find
+			// fatal. Keep a null placeholder so indices stay aligned.
+			var _kftl = save_id_find(history_data.kf_set_tl_save_id[k]);
+			var kf0 = null;
+			if (_kftl != null && history_data.kf_set_index[k] >= 0 && history_data.kf_set_index[k] < ds_list_size(_kftl.keyframe_list))
+				kf0 = _kftl.keyframe_list[|history_data.kf_set_index[k]]
+			if (kf0 = null)
+				view_control_rotate_kf_snapshot[array_length(view_control_rotate_kf_snapshot)] = [null, vec3(0), vec3(0)]
+			else
+				view_control_rotate_kf_snapshot[array_length(view_control_rotate_kf_snapshot)] = [kf0,
+					point3D(kf0.value[e_value.POS_X], kf0.value[e_value.POS_Y], kf0.value[e_value.POS_Z]),
+					point3D(kf0.value[e_value.ROT_X], kf0.value[e_value.ROT_Y], kf0.value[e_value.ROT_Z])]
 		}
 		view_control_rotate_kf_stale = false
 	}
@@ -972,7 +1054,7 @@ function view_control_rotate_apply_total()
 			else
 			{
 				var offset = point3D_sub(item[3], view_control_rotate_pivot);
-				new_world = point3D_add(view_control_rotate_pivot, vec3_rotate_axis_angle(offset, view_control_rotate_axis_world, degtorad(view_control_rotate_total)))
+				new_world = point3D_add(view_control_rotate_pivot, vec3_rotate_axis_angle(offset, view_control_rotate_axis_world, -degtorad(view_control_rotate_total))) // v10: negated, see below
 			}
 			var delta_parent = vec3_mul_matrix(point3D_sub(new_world, item[3]), matrix_inverse(item[4]));
 			final_pos = point3D(
@@ -1003,7 +1085,13 @@ function view_control_rotate_apply_total()
 		var capture_old = (history_data.par_set_n = history_data.par_set_amount);
 		for (var k = 0; k < history_data.kf_set_amount; k++)
 		{
-			var kf = save_id_find(history_data.kf_set_tl_save_id[k]).keyframe_list[|history_data.kf_set_index[k]];
+			// v10: null/stale keyframe guard (see capture above)
+			var _kftl2 = save_id_find(history_data.kf_set_tl_save_id[k]);
+			var kf = null;
+			if (_kftl2 != null && history_data.kf_set_index[k] >= 0 && history_data.kf_set_index[k] < ds_list_size(_kftl2.keyframe_list))
+				kf = _kftl2.keyframe_list[|history_data.kf_set_index[k]]
+			if (kf = null)
+				continue
 			if (capture_old)
 				history_data.kf_set_old_value[k, history_data.par_set_n] = tl_value_get_save_id(vid, kf.value[vid])
 			// kf_begin from the segment snapshot (same registration order);

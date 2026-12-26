@@ -62,6 +62,8 @@ function settings_startup()
 	setting_invert_free_rotation = false // Modal controls (Blender-style) v6
 	setting_box_select_parent = true // Modal controls (Blender-style) v6
 	setting_chaotic_pivot_rotation = false // v9: OFF = Blender median/active; ON = deliberate double own-ROT
+	setting_viewport_resolution_scale = 1 // v10: 1 / 0.75 / 0.5 internal viewport render scale; 1 = off (default, zero-risk)
+	setting_idle_frame_cap = false // v10: OFF default; ON caps redraw to ~10fps after 2s with no activity
 	setting_interface_compact = false
 	
 	setting_panel_left_bottom_size = 300

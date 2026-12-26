@@ -32,6 +32,16 @@ function app_startup_window()
 	window_busy = ""
 	window_focus = ""
 	
+	// v10 idle frame cap state (see app_idle_frame_cap). idle_cap_skip_present
+	// is read by C++ AppHandler to skip Present for a skipped draw; it must
+	// exist as a global from startup and default false (never skip).
+	idle_cap_skip_present = false
+	idle_cap_last_activity = 0
+	idle_cap_wake_until = 0 // bridge commands wake drawing until this time
+	idle_cap_last_draw = [0, 0, 0] // per e_window
+	idle_cap_last_width = [0, 0, 0] // per e_window, resize detection
+	idle_cap_last_height = [0, 0, 0]
+	
 	mouse_cursor = cr_default
 	mouse_current_x = 0
 	mouse_current_y = 0

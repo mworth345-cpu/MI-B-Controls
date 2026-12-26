@@ -3,6 +3,9 @@
 
 function view_control_rotate(view)
 {
+	if (tl_edit = null) // v10: empty selection guard (-4)
+		return 0
+	
 	var len, xrot, yrot, zrot;
 	len = point3D_distance(cam_from, tl_edit.world_pos) * view_3d_control_size * 0.6
 	

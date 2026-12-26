@@ -106,6 +106,8 @@ function settings_save()
 	json_save_var_bool("invert_free_rotation", setting_invert_free_rotation)
 	json_save_var_bool("box_select_parent", setting_box_select_parent)
 	json_save_var_bool("chaotic_pivot_rotation", setting_chaotic_pivot_rotation)
+	json_save_var("viewport_resolution_scale", setting_viewport_resolution_scale)
+	json_save_var_bool("idle_frame_cap", setting_idle_frame_cap)
 		
 		json_save_var("panel_left_bottom_size", panel_map[?"left_secondary"].size)
 		json_save_var("panel_right_bottom_size", panel_map[?"right_secondary"].size)
