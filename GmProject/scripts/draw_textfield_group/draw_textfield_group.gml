@@ -22,7 +22,7 @@ function draw_textfield_group(name, xx, yy, wid, mul, minval, maxval, snapval, s
 	fieldy = yy
 	fieldwid = vertical ? wid : (wid/textfield_amount)
 	fieldupdate = undefined
-	hei = (vertical ? (ui_small_height * textfield_amount) : ui_small_height) + ((label_height + 8) * showcaption)
+	hei = (vertical ? (ui_small_height * textfield_amount) : ui_small_height) + ((label_height + ui_px(8)) * showcaption)
 	
 	if (xx + wid < content_x || xx > content_x + content_width || yy + hei < content_y || yy > content_y + content_height)
 	{
@@ -45,7 +45,7 @@ function draw_textfield_group(name, xx, yy, wid, mul, minval, maxval, snapval, s
 	{
 		draw_set_font(font_label)
 		draw_label(string_limit(text_get(name), dw), xx, yy, fa_left, fa_top, c_text_secondary, a_text_secondary)
-		yy += (label_height + 8)
+		yy += (label_height + ui_px(8))
 	}
 	
 	hei = ui_small_height

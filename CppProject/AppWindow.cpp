@@ -107,8 +107,7 @@ namespace CppProject
 		if (newSize == QSize(0, 0))
 			return;
 
-		newSize.rwidth() *= App->scale;
-		newSize.rheight() *= App->scale;
+		// v9: newSize is physical pixels (metrics scaling, no surface scaling).
 		QMainWindow::setGeometry(QStyle::alignedRect(Qt::LeftToRight, Qt::AlignCenter, newSize, qApp->primaryScreen()->geometry()));
 		QTimer::singleShot(100, [&]()
 			{
@@ -147,8 +146,8 @@ namespace CppProject
 		// Draw rendered surface
 		GFX->surface = surface;
 		GFX->SetCulling(false);
-		gpu_set_texfilter(App->scale != 1.0); // v6: linear filter when UI-scaled, nearest garbles text
-		draw_surface_ext(surface->id, 0, 0, App->scale, App->scale, 0.0, -1, 1.0);
+		gpu_set_texfilter(false); // v9: surface is physical size, present 1:1, crisp native text
+		draw_surface_ext(surface->id, 0, 0, 1.0, 1.0, 0.0, -1, 1.0);
 		GFX->SubmitBatch();
 		GFX->SetCulling(true);
 
@@ -181,7 +180,7 @@ namespace CppProject
 	void AppWindow::resizeEvent(QResizeEvent* event)
 	{
 	#if API_D3D11
-		surface->Resize(QSize(std::max(1, (int)(width() / App->scale)), std::max(1, (int)(height() / App->scale)))); // v8: logical, see AppHandler
+		surface->Resize(QSize(std::max(1, width()), std::max(1, height()))); // v9: physical surface, see AppHandler
 		releaseAndReset(d3dRTV);
 
 		D3DCheckError(d3dSwapchain->ResizeBuffers(2, width(), height(), DXGI_FORMAT_B8G8R8A8_UNORM, 0));

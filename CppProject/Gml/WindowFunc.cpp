@@ -23,7 +23,7 @@ namespace CppProject
 	IntType display_mouse_get_x()
 	{
 		if (AppWindow::mouseEnableLock)
-			return QCursor::pos().x() / App->scale;
+			return QCursor::pos().x(); // v9 metrics scaling: mouse = physical = layout coords
 		else
 		{
 			if (AppWin->mouseLocked)
@@ -35,7 +35,7 @@ namespace CppProject
 	IntType display_mouse_get_y()
 	{
 		if (AppWindow::mouseEnableLock)
-			return QCursor::pos().y() / App->scale;
+			return QCursor::pos().y();
 		else
 		{
 			if (AppWin->mouseLocked)
@@ -47,7 +47,7 @@ namespace CppProject
 	void display_mouse_set(IntType x, IntType y)
 	{
 		if (AppWindow::mouseEnableLock)
-			QCursor::setPos(AppWin->screen(), { (int)(x * App->scale), (int)(y * App->scale) });
+			QCursor::setPos(AppWin->screen(), { (int)x, (int)y });
 		else
 		{
 			if (!AppWin->mouseLocked)
@@ -66,12 +66,12 @@ namespace CppProject
 
 	IntType window_get_height()
 	{
-		return AppWin->height() / App->scale;
+		return AppWin->height(); // v9: window size is physical, UI scale only sizes metrics
 	}
 
 	IntType window_get_width()
 	{
-		return AppWin->width() / App->scale;
+		return AppWin->width();
 	}
 
 	IntType window_get_x()
@@ -134,10 +134,7 @@ namespace CppProject
 
 	void window_create(IntType window, IntType x, IntType y, IntType width, IntType height)
 	{
-		x *= App->scale;
-		y *= App->scale;
-		width *= App->scale;
-		height *= App->scale;
+		// v9: secondary window rect is physical pixels, unscaled.
 		ds_list_add({ global::window_list, window });
 		GFX->SubmitBatch();
 		App->addedWindows.append({ window, QRect(x, y, width, height), AppWin });

@@ -61,9 +61,12 @@ function view_control_rotate_axis(view, control, vid, color, mat, len)
 			view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point
 			if (control >= e_view_control.ROT_X && control <= e_view_control.ROT_Z)
 			{
-				// v8: gizmo rotate drag state (incremental batch apply)
+				// v9: gizmo rotate drag state + begin-snapshot around
+				// the ring's orientation axis (pivot snapshot above)
 				view_control_rotate_prev_total = 0
 				view_control_rotate_committed = false
+				var _od = view_control_orientation_axis(control - e_view_control.ROT_X);
+				view_control_rotate_snapshot_take(_od[1], control - e_view_control.ROT_X, false)
 			}
 			view_control_edit = control
 			view_control_edit_view = view

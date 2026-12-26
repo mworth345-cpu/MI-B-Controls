@@ -89,6 +89,17 @@ function app_startup_interface_views()
 	view_control_modal_rot_kf_snapshot = []
 	view_control_rotate_prev_total = 0
 	view_control_rotate_committed = false
+	// v9: rotate begin-snapshot state (one absolute writer, see view_control_modal)
+	view_control_rotate_snapshot = []
+	view_control_rotate_kf_snapshot = []
+	view_control_rotate_kf_stale = true
+	view_control_rotate_axis_world = vec3(0, 0, 1)
+	view_control_rotate_pivot = vec3(0)
+	view_control_rotate_total = 0
+	view_control_rotate_factor = 1
+	view_control_rotate_free = false
+	view_control_rotate_wrap_x = 0
+	view_control_rotate_wrap_y = 0
 	view_control_swallow_click = false
 	view_control_value = 0
 	view_control_move_distance = 0

@@ -285,8 +285,12 @@ namespace CppProject
 	{
 		stepTimer.stop();
 
-		// v8: UI scale changes take effect at a frame boundary so the
-		// surface size, layout and present scale never disagree mid-frame.
+		// v9 metrics scaling: `scale` is only the UI metrics factor
+		// (panel widths, row heights, font sizes in GML). It is NEVER a
+		// coordinate/surface transform: the window surface, ortho,
+		// window_get_width/height and mouse are always physical pixels,
+		// one coordinate space at every scale. Applied at a frame
+		// boundary so GML metrics and this factor never disagree.
 		if (scalePending > 0)
 		{
 			scale = scalePending;
@@ -313,14 +317,14 @@ namespace CppProject
 			{
 				if (AppWin->mouseLocked)
 				{
-					QPoint winPos = AppWin->mouseLockWinPos + (AppWin->mousePos - AppWin->mouseLastPos) / scale;
+					QPoint winPos = AppWin->mouseLockWinPos + (AppWin->mousePos - AppWin->mouseLastPos); // v9: physical mouse
 					gmlGlobal::mouse_x = winPos.x();
 					gmlGlobal::mouse_y = winPos.y();
 				}
 				else
 				{
-					gmlGlobal::mouse_x = win->mousePos.x() / scale;
-					gmlGlobal::mouse_y = win->mousePos.y() / scale;
+					gmlGlobal::mouse_x = win->mousePos.x();
+					gmlGlobal::mouse_y = win->mousePos.y();
 				}
 			}
 			else
@@ -329,19 +333,14 @@ namespace CppProject
 			if (!GFX->StartOffScreenRender())
 				continue;
 			GFX->surface = win->GetSurface();
-			// v8 ROOT CAUSE FIX: the window surface must be LOGICAL size
-			// (physical / scale, exactly window_get_width/height).
-			// It was physical, so its ortho/viewport were physical while
-			// all GML layout/mouse coords are logical: at scale < 100%
-			// everything beyond x=physical logical px (the right-side
-			// panels) was clipped inside the surface, then Present
-			// scaled the remainder by `scale` again, leaving a stale
-			// strip that looked like panels drawn over each other.
-			// app_update_window's surface_resize(application_surface,...)
-			// could not fix it: it only runs on size change and
-			// application_surface is not the window surface in C++.
-			GFX->surface->BeginUse(QSize(std::max(1, (int)(win->width() / scale)),
-				std::max(1, (int)(win->height() / scale))));
+			// v9: surface is ALWAYS physical size. Surface scaling
+			// (v4-v8) is abandoned: at 90% panels went off-screen with a
+			// dead strip. GML shrinks the metrics themselves instead, so
+			// layout/mouse/surface/present are one physical space and
+			// text is rasterised at its final size (crisp, no bitmap
+			// resampling).
+			GFX->surface->BeginUse(QSize(std::max(1, win->width()),
+				std::max(1, win->height())));
 
 			GFX->ClearDepth();
 			GFX->shader = PR->GetShader();

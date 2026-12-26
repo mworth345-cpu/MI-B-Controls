@@ -75,12 +75,13 @@ function popup_draw()
 	if (window_busy = "popup" + popup.name)
 		window_busy = ""
 
-	// Box (v8: size and offset clamped inside the logical window
+	// Box (v8: size and offset clamped inside the physical window;
+	// v9: popup width/height are 100% metrics, scaled by ui_px)
 	// BEFORE the rect is computed; previously offset was clamped
 	// after boxx/boxy, and a popup wider/taller than the window
 	// made clamp(min > max) undefined and drew off-screen)
-	boxw = min(popup.width, max(0, window_width - 16))
-	boxh = clamp(floor(popup.custom_height), 0, max(0, window_height - 16))
+	boxw = min(ui_px(popup.width), max(0, window_width - ui_px(16)))
+	boxh = clamp(floor(popup.custom_height), 0, max(0, window_height - ui_px(16)))
 	if (window_busy != "popupmove")
 	{
 		popup.offset_x = clamp(popup.offset_x, -max(0, (window_width - boxw) / 2), max(0, (window_width - boxw) / 2))
@@ -138,23 +139,23 @@ function popup_draw()
 	// Adjust padding, add header
 	if (!popup.custom)
 	{
-		dy += 12
-		dx += 12
-		dw -= 24
-		dh -= 12
+		dy += ui_px(12)
+		dx += ui_px(12)
+		dw -= ui_px(24)
+		dh -= ui_px(12)
 
 		// Caption
-		draw_label(text_get(popup.name + "caption"), dx, dy + 12, fa_left, fa_middle, c_accent, 1, font_heading)
+		draw_label(text_get(popup.name + "caption"), dx, dy + ui_px(12), fa_left, fa_middle, c_accent, 1, font_heading)
 
-		closex = dx + dw - 24
+		closex = dx + dw - ui_px(24)
 		closey = dy
 
-		dy += (24 + 12)
+		dy += ui_px(36)
 	}
 	else
 	{
-		closex = (dx + dw) - (24 + 12)
-		closey = dy + 12
+		closex = (dx + dw) - ui_px(36)
+		closey = dy + ui_px(12)
 	}
 
 	// Close
@@ -186,7 +187,7 @@ function popup_draw()
 
 	if (popup.height != null)
 	{
-		popup.custom_height_goal = popup.height
+		popup.custom_height_goal = ui_px(popup.height)
 		popup.custom_height = popup.custom_height_goal
 	}
 	else

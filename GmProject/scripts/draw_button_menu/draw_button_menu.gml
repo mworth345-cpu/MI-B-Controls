@@ -26,6 +26,7 @@ function draw_button_menu()
 	yy = argument[3]
 	wid = argument[4]
 	hei = argument[5]
+	if (hei = 24) hei = ui_px(24) // v9: literal height is a 100% metric; ui_large_height callers already scaled
 	value = argument[6]
 	text = argument[7]
 	script = argument[8]
@@ -132,7 +133,7 @@ function draw_button_menu()
 		if (capwid = null && (!window_compact || app.panel_compact))
 		{
 			draw_label(string_limit(cap, dw), xx, yy - 3, fa_left, fa_top, textcolor, textalpha)
-			yy += (label_height + 8)
+			yy += (label_height + ui_px(8))
 		}
 		else
 		{

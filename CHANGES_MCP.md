@@ -316,3 +316,178 @@ not orbit (pivot snapshot excludes hidden, as before); median uniform/
 axis scale orbit POS is still live-only in keyframes (pre-existing,
 not touched here). No GUI verification; Brooks's editor check is the
 finish line.
+## UI metrics scaling (2026-12-26, v9, from Brooks's v8 editor test)
+Surface scaling (v4-v8) abandoned: at 90% panels went off-screen with a
+dead strip, 100% was clean. Brooks chose metrics scaling for 80%.
+- One coordinate space: window surface/ortho, window_get_width/height,
+  mouse (incl. locked/display), secondary-window rects and present are
+  ALWAYS physical pixels; present is 1:1 with nearest filtering. The
+  C++ `scale` factor is now only the UI metrics factor (frame-boundary
+  apply kept). No dead strip/off-screen is possible by construction.
+- GML ui_px(v) = round(v * ui_scale) (app_startup_fonts.gml, with
+  ui_metrics_apply/ui_fonts_load). Scale multiplies the metrics:
+  panel widths/heights (saved panel.size stays in 100% units, desired
+  = clamp(ui_px(size), ui_px(min), ui_px(max)); resize drags divide
+  physical delta by ui_scale), toolbar/shortcut/tab headers, row
+  heights (ui_large/small, compact by physical height), label height,
+  button/dragger/shadow metrics (macros now expand to scaled vars),
+  content/row/column padding, popup size+header, context-menu item
+  height, timeline header/bar/marker/row heights + name-column width
+  (saved list_width stays 100% units), switch/checkbox/meter geometry,
+  literal 24px menu/textfield heights and literal icon-button boxes in
+  the central draw functions.
+- Crisp native text: UI fonts re-rasterise at scaled fractional point
+  sizes on scale change (font_add size is now RealType end-to-end:
+  CppGen/gml.json, AssetFunc, Font; FT_Set_Char_Size size*64). 80%:
+  9pt -> 7.2pt. No bitmap is ever resampled.
+- Range honest 70-125%: menu 70/75/80/90/100/110/125 (150 removed),
+  clamped in action, auto action, settings load/startup and C++.
+  Applies live (fonts reload, metrics next frame), persists as before;
+  Auto now applies the DPI default immediately when switched on.
+  Saved 150% from v8 clamps to 125% on load.
+- 80% on 1366x768 (default layout): panels 240+240 (was 300+300),
+  bottom 240, toolbar 22, rows 19/16, timeline header 26, viewport
+  886x484 (was 766 wide). 70%: panels 210, font 6.3pt (small but
+  crisp). 125%: panels 375, viewport 616 wide, all six panels shrink
+  proportionally via the v8 allocator and clip, never overlap.
+- Proof: tools/ui_layout_sim.py rewritten for metrics scaling; asserts
+  exact partition/no-overlap/in-window/no-dead-strip at
+  70/75/80/90/100/110/125% on 1366x768 (default + all six panels +
+  stress). Ran: ALL CHECKS PASSED.
+- Limits (honest): hardcoded gaps/heights inside individual tab/draw
+  scripts that don't go through the central metrics (e.g. some 8px
+  dy offsets, viewport tool column 32px, timeline transport spacing)
+  stay at 100% size - relatively larger at 80%, never overlapping
+  because rows/panels/clip come from scaled metrics. Icons are drawn
+  into scaled boxes (sprite resample, not text). Popup content taller
+  than the window still clips (v8 limit). No GUI/build verification;
+  Brooks's editor check at 80% is the finish line.
+Bridge behaviour and project format unchanged (panel/list sizes remain
+100%-unit values in settings/project files).
+# v9 modal notes — median/active rotation snapshot writer + Chaotic pivot toggle
+
+Base: git main v8 fe999ac. Not committed/pushed/built. Working tree also
+contains the other agent's simultaneous UI edits — files below are only
+this task's; settings_startup/settings_load are shared with that agent
+(my lines are the single `chaotic_pivot_rotation` line in each).
+
+## What was wrong / what changed
+
+v8's writer still ADDED each frame's delta to live ROT/POS and to
+keyframes (`kf.value += d`). Any repeat application of the same frame
+(extra draw, second view, scrub rebuild, mouse-wrap teleport delta)
+added the rotation again — hence individual+pivot combined feel and
+ROT running past 671 degrees.
+
+v9: one writer, absolute from a begin-snapshot.
+
+- `view_control_rotate_snapshot_take(world_axis, orient_axis, free)` —
+  taken at modal R begin (view axis), on X/Y/Z axis switch and R,R
+  (segment re-begin at folded current values), and on gizmo ring press
+  (ring orientation axis). Per root-most selected timeline only
+  (descendants excluded, inherit only): begin POS, begin ROT, begin
+  world origin, parent matrix, inherited scale, axis expressed in the
+  begin Euler frame (`comp`), orbit flag (in pivot snapshot).
+  Pivot point, orbit axis and chaotic factor frozen at snapshot.
+- `view_control_rotate_apply_total()` — the ONE rotation writer for
+  modal R + gizmo rings (dead `view_control_pivot_rotate*` helpers
+  removed). Every call SETS, from snapshot + current total only:
+    ROT = begin_rot + comp * total * factor
+    POS = begin_pos + orbit(begin_world around pivot by total) offset
+  on live `tl.value` AND registered keyframes
+  (`kf = kf_begin + same delta`; kf begins captured on the segment's
+  first write, after `tl_value_set_start` registers/creates them).
+  Same total => same result however often it runs. History: 6 slots
+  (POS+ROT) always, old captured only on the gesture's first write,
+  new = final every frame, so confirm/cancel (undo of gesture
+  entries)/undo/redo/scrub (`tl_update_values` from keyframes) agree.
+  Descendant keyframes registered with new = old.
+- Update paths now only change the intended total: modal mouse/numeric
+  total, gizmo snapped total. R,R free trackball accumulates intended
+  state (per-root components in begin frame + intended orbit world
+  pos) in `view_control_rotate_free_advance`; writer still sets
+  begin + intended, delta enters exactly once.
+- Mouse-wrap guard (modal + gizmo): `app_mouse_wrap` teleports the
+  cursor after controls run; the next frame's angle delta is spurious
+  and is dropped/re-baselined instead of accumulated.
+- Modal rotate pins `axis_edit = Z` before `tl_value_set_start` so
+  history combine holds across axis switches (one entry, one undo).
+
+## Chaotic pivot rotation toggle
+
+- Settings > Controls switch "Chaotic pivot rotation" (after Box
+  select parent), `setting_chaotic_pivot_rotation`, default OFF =
+  correct Blender median/active (own ROT once + orbit once).
+- ON + Median/Active pivot: factor 2 on own ROT only
+  (individual + pivot combined, deliberately double), origin still
+  orbits once. Individual Origins / single object: no effect.
+- Persisted as `chaotic_pivot_rotation` (interface settings object,
+  same place as invert_free_rotation/box_select_parent), language
+  label + tip in english.milanguage, new
+  `action_setting_chaotic_pivot_rotation` script + .yy + .yyp order 41.
+- Not added to MCP get/set_preferences (outside modal/settings files).
+
+## Numeric verification
+
+`tools/rotate_snapshot_sim.py` mirrors the writer math; ALL PASS:
+median Global Z 90 in 10-degree steps with writer repeated 5x per
+step => each root ROT +90 exactly once, POS orbits 90, keyframes ==
+live, selected descendant own POS/ROT untouched; total back to 0
+restores begin exactly; Active pivot; Individual Local X / Parent
+under Rz30 parent; Median Global X; diagonal view axis (|ROT delta|
+= 90, orbit radius kept, idempotent); chaotic median (+180 ROT,
+90 orbit) and chaotic individual (+90); history old=begin/new=final,
+undo/redo/scrub; axis switch Z45+X45 fold with original undo old;
+non-monotonic gizmo totals; wrap-frame delta dropped; free trackball;
+720 total exact with orbit back at start.
+
+## Known limits (honest)
+
+- `comp` is the axis in the begin Euler frame, applied linearly:
+  exact for axis-aligned and Local/Parent rotation; for large
+  Global/View rotation from a non-aligned begin Euler the ROT delta
+  magnitude is exact but orientation is the linear-Euler approximation
+  (same class as v5-v8, now bounded and idempotent instead of
+  accumulating). Median Z90 from identity/axis-aligned = exact +90.
+- Hidden selected roots get own ROT but do not orbit (pivot snapshot
+  excludes hidden, pre-existing v8 behaviour preserved).
+- No build / no GUI verification; Brooks's editor check is the finish
+  line. Suggested test: 2 objects, Median, R Z 90 (numeric) => ROT
+  +90 each, origins swapped around median; scrub/undo/redo clean;
+  then Chaotic ON, same => ROT +180, origins still swap once.
+
+## Files changed (this task only)
+
+- GmProject/scripts/view_control_modal/view_control_modal.gml
+- GmProject/scripts/view_control_rotate/view_control_rotate.gml
+- GmProject/scripts/view_control_rotate_axis/view_control_rotate_axis.gml
+- GmProject/scripts/app_startup_interface_views/app_startup_interface_views.gml (rotate snapshot state vars only)
+- GmProject/scripts/tab_settings_controls/tab_settings_controls.gml (chaotic switch)
+- GmProject/scripts/settings_startup/settings_startup.gml (1 line, shared file)
+- GmProject/scripts/settings_save/settings_save.gml (1 line)
+- GmProject/scripts/settings_load/settings_load.gml (1 line, shared file)
+- GmProject/scripts/action_setting_chaotic_pivot_rotation/action_setting_chaotic_pivot_rotation.gml (new)
+- GmProject/scripts/action_setting_chaotic_pivot_rotation/action_setting_chaotic_pivot_rotation.yy (new)
+- GmProject/Mine-imator.yyp (script registration)
+- GmProject/datafiles/Data/Languages/english.milanguage (label + tip)
+- tools/rotate_snapshot_sim.py (new, numeric proof)
+
+## Proposed CHANGES_MCP.md section (not appended; other agent may be editing)
+
+## Blender controls fixes (2026-12-26, v9, modal only, from Brooks's v8 editor test)
+- Median/Active rotation still combined individual+pivot and ROT
+  accumulated past 671 degrees: v8's writer added each frame's delta
+  to live values and keyframes, so any repeat application added the
+  rotation again. v9 has one writer computing final POS+ROT
+  absolutely from a begin-snapshot (per root-most selected timeline:
+  begin POS/ROT/world, parent matrix, axis in begin Euler frame;
+  pivot/axis frozen) plus the current total angle, for modal R and
+  gizmo rings alike. Median 90 degrees = own ROT +90 exactly once +
+  90 degree orbit; descendants inherit only; keyframes = live;
+  scrub/undo/redo/cancel agree; mouse-wrap teleport deltas dropped.
+  Proof: tools/rotate_snapshot_sim.py.
+- New Settings > Controls toggle "Chaotic pivot rotation" (default
+  OFF = Blender): ON deliberately doubles own ROT under Median/Active
+  pivot (individual+pivot combined) while origins orbit once, for
+  random results. Persisted.
+Bridge behaviour and project format unchanged.

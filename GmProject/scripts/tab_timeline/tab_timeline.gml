@@ -22,42 +22,42 @@ function tab_timeline()
 	draw_divide(content_x, content_y + 1, content_width)
 	
 	// Init
-	itemh = setting_timeline_compact ? 20 : 24
+	itemh = ui_px(setting_timeline_compact ? 20 : 24) // v9: scaled timeline row height
 	itemhalf = itemh / 2
-	indent = 20
+	indent = ui_px(20)
 	tlhierarchy = (timeline_search = "")
 	
 	// Header
 	headerw = content_width
-	headerh = 32
+	headerh = ui_px(32) // v9: scaled timeline header height
 	headerx = content_x
 	headery = content_y
 	
 	// Bar
-	barw = content_width - tab.list_width
-	barh = 32
-	barx = content_x + min(timeline.list_width, content_width)
+	barw = content_width - ui_px(tab.list_width)
+	barh = ui_px(32)
+	barx = content_x + min(ui_px(timeline.list_width), content_width)
 	bary = content_y + headerh
 	
 	// List
 	listx = content_x
 	listy = content_y + (headerh + barh)
-	listw = min(timeline.list_width, content_width)
-	listh = (content_height - (headerh + barh) - ((12 * timeline.hor_scroll_tl.needed)))
+	listw = min(ui_px(timeline.list_width), content_width)
+	listh = (content_height - (headerh + barh) - ((ui_px(12) * timeline.hor_scroll_tl.needed)))
 	
 	// Timeline
 	show_hor_scroll = (timeline.hor_scroll.needed && !(timeline_playing && setting_timeline_autoscroll))
 	
 	tlx = content_x + listw
 	tly = content_y + (headerh + barh)
-	tlw = content_width - (12 * timeline.ver_scroll.needed) - listw
-	tlh = (content_height - (headerh + barh) - ((12 * show_hor_scroll)))
+	tlw = content_width - (ui_px(12) * timeline.ver_scroll.needed) - listw
+	tlh = (content_height - (headerh + barh) - ((ui_px(12) * show_hor_scroll)))
 	
 	// Marker bar
 	markerbarx = tlx
-	markerbary = (content_y + content_height) - ((12 * show_hor_scroll) + 24)
+	markerbary = (content_y + content_height) - ((ui_px(12) * show_hor_scroll) + ui_px(24))
 	markerbarw = tlw
-	markerbarh = 24
+	markerbarh = ui_px(24)
 	
 	if (markerbary <= tly || !markerbarshow)
 	{
@@ -1253,14 +1253,14 @@ function tab_timeline()
 		if (mouse_left_pressed)
 		{
 			window_busy = "timelinelistresize"
-			timeline_list_resize_start = listw
+			timeline_list_resize_start = tab.list_width // saved 100% units
 		}
 	}
 	
 	if (window_busy = "timelinelistresize")
 	{
 		mouse_cursor = cr_size_we
-		tab.list_width = clamp(timeline_list_resize_start + (mouse_x - mouse_click_x), 128, content_width)
+		tab.list_width = clamp(timeline_list_resize_start + (mouse_x - mouse_click_x) / ui_scale, 128, content_width / ui_scale)
 		if (!mouse_left)
 			window_busy = ""
 	}

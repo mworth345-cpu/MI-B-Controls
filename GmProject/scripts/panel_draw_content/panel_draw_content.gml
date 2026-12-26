@@ -3,13 +3,13 @@
 function panel_draw_content()
 {
 	var minw, minh, maxh, dividew;
-	minw = 288
-	minh = 160
+	minw = ui_px(288)
+	minh = ui_px(160)
 	maxh = 0
 	
-	dx = content_x + 12
-	dy = content_y + 14
-	dw = content_width - 24
+	dx = content_x + ui_px(12) // v9: scaled content padding
+	dy = content_y + ui_px(14)
+	dw = content_width - ui_px(24)
 	dh = content_height
 	tab = content_tab
 	dividew = content_width
@@ -18,15 +18,15 @@ function panel_draw_content()
 	{
 		if (tab.scroll.needed)
 		{
-			dividew -= 12
-			dw -= 12
+			dividew -= ui_px(12)
+			dw -= ui_px(12)
 		}
 		
 		dy -= tab.scroll.value
 	}
 	else
 	{
-		dh -= 30 * tab.scroll.needed
+		dh -= ui_px(30) * tab.scroll.needed
 		dx -= tab.scroll.value
 	
 		// Minimum height
@@ -64,13 +64,13 @@ function panel_draw_content()
 		}
 		
 		columns = 1
-		dw = ceil((dw - 8 * (columns - 1)) / columns)
+		dw = ceil((dw - ui_px(8) * (columns - 1)) / columns)
 		c = 0
 		
 		dy = dy_start
 		dh = dh_start
 		
-		dy -= 8
+		dy -= ui_px(8)
 		
 		// Content at top of categories
 		if (tab.header_script)
@@ -88,22 +88,22 @@ function panel_draw_content()
 			
 			repeat (cats)
 			{
-				tab_control(28)
-				draw_subheader(cat[c], content_x + 4, dy, dividew - 8, 28)
+				tab_control(ui_px(28))
+				draw_subheader(cat[c], content_x + ui_px(4), dy, dividew - ui_px(8), ui_px(28))
 				tab_next(false)
 				
 				// Draw contents
 				if (cat[c].show && cat[c].script)
 				{
-					dy += 8
+					dy += ui_px(8)
 					script_execute(cat[c].script)
-					dy += 8
+					dy += ui_px(8)
 				}
 				
 				if (c < catamount - 1 && cat[c].show && cat[c].script)
 				{
 					draw_divide(content_x, dy, dividew - 1)
-					dy += 8
+					dy += ui_px(8)
 				}
 				
 				maxh = max(dy - dy_start, maxh)
@@ -121,8 +121,8 @@ function panel_draw_content()
 	{
 		// Scrollbar
 		if (content_direction = e_scroll.VERTICAL)
-			scrollbar_draw(tab.scroll, e_scroll.VERTICAL, content_x + dividew, content_y, content_height, maxh + 32)
+			scrollbar_draw(tab.scroll, e_scroll.VERTICAL, content_x + dividew, content_y, content_height, maxh + ui_px(32))
 		else
-			scrollbar_draw(tab.scroll, e_scroll.HORIZONTAL, content_x, content_y + content_height - 35, content_width, dx + dw - content_x + tab.scroll.value + 15)
+			scrollbar_draw(tab.scroll, e_scroll.HORIZONTAL, content_x, content_y + content_height - ui_px(35), content_width, dx + dw - content_x + tab.scroll.value + ui_px(15))
 	}
 }

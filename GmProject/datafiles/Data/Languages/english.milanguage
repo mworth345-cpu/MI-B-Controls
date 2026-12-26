@@ -3642,6 +3642,8 @@
 		"invertfreerotationtip": "Reverse the direction of free/trackball rotation (press R twice).",
 		"boxselectparent": "Box select selects parent object",
 		"boxselectparenttip": "When a box selection covers most of an object\u0027s parts, select the parent object instead of all its parts.",
+		"chaoticpivotrotation": "Chaotic pivot rotation",
+		"chaoticpivotrotationtip": "Median/Active pivot rotation also spins each object around its own origin by the same amount again (double own rotation) for random, chaotic results. Off is correct Blender behaviour.",
 		"controls": "CONTROLS",
 		"controls/": {
 			"keybinds": "Keybinds",

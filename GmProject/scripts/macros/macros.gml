@@ -140,16 +140,16 @@ function macros()
 	
 	// Interface
 	#macro glow_alpha					0.5
-	#macro shadow_size					5
+	#macro shadow_size					ui_shadow_size // v9: scaled metric, see ui_metrics_apply
 	#macro shadow_alpha					0.1
 	#macro view_3d_control_size			0.2125
 	#macro view_3d_control_width		20
 	#macro view_3d_box_size				12
-	#macro button_padding				24
-	#macro button_icon_padding			52
+	#macro button_padding				ui_button_padding // v9: scaled metric, see ui_metrics_apply
+	#macro button_icon_padding			ui_button_icon_padding // v9: scaled metric, see ui_metrics_apply
 	#macro snap_min						0.000001
-	#macro dragger_width				74
-	#macro label_height					9
+	#macro dragger_width				ui_dragger_width // v9: scaled metric, see ui_metrics_apply
+	#macro label_height					ui_label_height // v9: scaled metric, see ui_metrics_apply
 	
 	// Values
 	#macro null							noone

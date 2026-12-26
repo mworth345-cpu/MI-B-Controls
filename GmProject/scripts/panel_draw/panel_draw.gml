@@ -14,7 +14,7 @@ function panel_draw(panel)
 	var dx, dy;
 
 	// v8: rect comes from the layout engine (panel_area_draw), computed
-	// once per frame in logical pixels. No size is recomputed here.
+	// once per frame in physical pixels. No size is recomputed here.
 	if (panel = panel_window_obj)
 	{
 		boxx = 0
@@ -42,7 +42,7 @@ function panel_draw(panel)
 		if (panel.glow && panel != panel_window_obj)
 		{
 			var gw;
-			gw = clamp(panel.size_glow, 0, 300)
+			gw = clamp(panel.size_glow, 0, ui_px(300))
 			if (panel = panel_map[?"right"] || panel = panel_map[?"right_secondary"])
 				draw_box(boxx - gw, boxy, gw, boxh, false, c_accent, glow_alpha)
 			else if (panel = panel_map[?"bottom"])
@@ -67,14 +67,14 @@ function panel_draw(panel)
 	draw_box(boxx, boxy, boxw, boxh, false, c_level_middle, 1)
 
 	// Content
-	tabsh = min(boxh, 24)
+	tabsh = min(boxh, ui_px(24)) // v9: scaled tab header height
 	content_tab = panel.tab_list[panel.tab_selected]
 	content_x = boxx
 	content_y = boxy + (tabsh * content_tab.movable)
 	content_width = boxw
 	content_height = boxh - (tabsh * content_tab.movable)
 	content_mouseon = (app_mouse_box(content_x, content_y, content_width, content_height) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon)
-	panel_compact = (boxw <= 225)
+	panel_compact = (boxw <= ui_px(225))
 	clip_begin(boxx, boxy, boxw, boxh) // v8: content clipped to its layout rect
 	panel_draw_content()
 	clip_end()
@@ -84,7 +84,7 @@ function panel_draw(panel)
 	tabsw = 0
 	tabswprev = 0
 	tabmaxw = boxw
-	padding = 10
+	padding = ui_px(10)
 	tablistmouseon = null
 	tabmouseon = false
 
@@ -102,12 +102,12 @@ function panel_draw(panel)
 				tabtitle[t] = tab_get_title(tab)
 
 				draw_set_font(sel ? font_label : font_value)
-				tabw[t] = string_width(tabtitle[t]) + 8
+				tabw[t] = string_width(tabtitle[t]) + ui_px(8)
 
 				if (tab.closeable)
-					tabw[t] += 36
+					tabw[t] += ui_px(36)
 				else
-					tabw[t] += 16
+					tabw[t] += ui_px(16)
 
 				tabswprev += tabw[t]
 			}
@@ -118,9 +118,9 @@ function panel_draw(panel)
 			// v6: no 28px floor - total tab width must never exceed panel
 			// width (tab bar overlapped neighbouring panel at <100% scale)
 			unselnamew = max(0, (boxw - selnamew) / max(1, panel.tab_list_amount - 1))
-			selnamew = min(selnamew, 144, boxw - (unselnamew * (panel.tab_list_amount - 1)))
+			selnamew = min(selnamew, ui_px(144), boxw - (unselnamew * (panel.tab_list_amount - 1)))
 			unselnamew = max(0, (boxw - selnamew) / max(1, panel.tab_list_amount - 1))
-			unselnamew = min(unselnamew, 144)
+			unselnamew = min(unselnamew, ui_px(144))
 
 			for (var t = 0; t < panel.tab_list_amount; t++)
 			{
@@ -130,12 +130,12 @@ function panel_draw(panel)
 
 				if (sel)
 				{
-					tabw[t] = min(144, tabw[t], selnamew)
+					tabw[t] = min(ui_px(144), tabw[t], selnamew)
 					tabsw += tabw[t]
 				}
 				else
 				{
-					tabw[t] = min(144, tabw[t], unselnamew)
+					tabw[t] = min(ui_px(144), tabw[t], unselnamew)
 					tabsw += tabw[t]
 				}
 			}
@@ -167,7 +167,7 @@ function panel_draw(panel)
 			{
 				hover = true
 
-				if (!app_mouse_box(dx + dw - (20 * tab.closeable), dy + 4, 16 * tab.closeable, 16))
+				if (!app_mouse_box(dx + dw - (ui_px(20) * tab.closeable), dy + ui_px(4), ui_px(16) * tab.closeable, ui_px(16)))
 				{
 					if (!sel)
 					{
@@ -182,10 +182,10 @@ function panel_draw(panel)
 			if (sel)
 				draw_box(dx, dy, dw, dh + 1, false, c_level_middle, 1)
 
-			var limit = dw - 16;
+			var limit = dw - ui_px(16);
 
 			if ((hover || sel) && tab.closeable)
-				limit -= 20
+				limit -= ui_px(20)
 
 			draw_set_font(sel ? font_label : font_value)
 
@@ -203,7 +203,7 @@ function panel_draw(panel)
 					return 0
 				}
 
-				if (draw_button_icon("tabclose" + string(tab), floor(dx + dw - 20), dy + 4, 16, 16, false, icons.CLOSE_SMALL))
+				if (draw_button_icon("tabclose" + string(tab), floor(dx + dw - ui_px(20)), dy + ui_px(4), 16, 16, false, icons.CLOSE_SMALL))
 				{
 					tab_close(tab)
 					return 0
@@ -211,7 +211,7 @@ function panel_draw(panel)
 			}
 
 			// Label
-			draw_label(tabtitle[t], floor(dx + 8), round(dy + (dh/2)), fa_left, fa_center, (sel ? c_accent : (hover ? c_text_main : c_text_secondary)), (sel ? 1 : (hover ? a_text_main : a_text_secondary)), sel ? font_label : font_value)
+			draw_label(tabtitle[t], floor(dx + ui_px(8)), round(dy + (dh/2)), fa_left, fa_center, (sel ? c_accent : (hover ? c_text_main : c_text_secondary)), (sel ? 1 : (hover ? a_text_main : a_text_secondary)), sel ? font_label : font_value)
 
 			// Outline/border
 			if (sel)

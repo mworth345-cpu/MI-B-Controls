@@ -20,6 +20,10 @@ function draw_button_icon()
 	yy = argument[2]
 	wid = argument[3]
 	hei = argument[4]
+	// v9: a literal icon box is a 100% metric; already-scaled sizes
+	// (ui_small_height etc.) do not match these exact pairs.
+	if ((wid = hei && (wid = 16 || wid = 20 || wid = 24 || wid = 36)) || (wid = 16 && hei = 24) || (wid = 20 && (hei = 32 || hei = 40)))
+	{ wid = ui_px(wid); hei = ui_px(hei) }
 	value = argument[5]
 	icon = argument[6]
 	script = null

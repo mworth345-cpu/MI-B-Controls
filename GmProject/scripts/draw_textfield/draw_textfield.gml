@@ -13,6 +13,7 @@
 function draw_textfield(name, xx, yy, w, h, textbox, script, placeholder = "", labelpos = "top", err = false)
 {
 	var capwidth, fieldy;
+	if (h = 24 || h = 76 || h = 88) h = ui_px(h) // v9: literal height is a 100% metric
 	
 	capwidth = 0
 	fieldy = yy
@@ -20,7 +21,7 @@ function draw_textfield(name, xx, yy, w, h, textbox, script, placeholder = "", l
 	draw_set_font(font_label)
 	
 	if (labelpos = "top")
-		fieldy += (label_height + 8)
+		fieldy += (label_height + ui_px(8))
 	else if (labelpos = "none")
 		capwidth = 0
 	else

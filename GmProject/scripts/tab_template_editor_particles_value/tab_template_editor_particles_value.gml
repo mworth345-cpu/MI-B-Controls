@@ -29,7 +29,7 @@ function tab_template_editor_particles_value(name, val, israndom, randommin, ran
 	
 	tab_control_dragger()
 	
-	draw_button_icon("particleeditorrandom" + name, dx + dw - ui_small_height, dy, ui_small_height, ui_small_height, israndom, icons.RANDOMIZE, scripts[1], false, "tooltipparticlesrandom")
+	draw_button_icon("particleeditorrandom" + name, dx + dw - ui_px(20), dy, 20, 20, israndom, icons.RANDOMIZE, scripts[1], false, "tooltipparticlesrandom")
 	
 	var suf1, suf2;
 	suf1 = tbx[0].suffix

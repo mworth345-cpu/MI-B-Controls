@@ -7,7 +7,7 @@ function tab_control(height)
 	
 	if (tab_collumns)
 	{
-		dw = (tab_collumns_width - ((tab_collumns_count - 1) * 8)) / tab_collumns_count
-		dx = tab_collumns_start_x + ceil(dw * (tab_collumns_index)) + (8 * tab_collumns_index)
+		dw = (tab_collumns_width - ((tab_collumns_count - 1) * ui_px(8))) / tab_collumns_count
+		dx = tab_collumns_start_x + ceil(dw * (tab_collumns_index)) + (ui_px(8) * tab_collumns_index)
 	}
 }

@@ -53,6 +53,12 @@ function view_control_rotate(view)
 			ang = point_direction(mouse_x - content_x, mouse_y - content_y, view_control_pos[X], view_control_pos[Y])
 			prevang = point_direction(mouse_previous_x - content_x, mouse_previous_y - content_y, view_control_pos[X], view_control_pos[Y])
 			rot = angle_difference_fix(ang, prevang) * negate(view_control_flip)
+			// v9: mouse wrap teleports the cursor; that frame's angle
+			// delta is spurious, re-baseline instead of accumulating it
+			if (mouse_wrap_x != view_control_rotate_wrap_x || mouse_wrap_y != view_control_rotate_wrap_y)
+				rot = 0
+			view_control_rotate_wrap_x = mouse_wrap_x
+			view_control_rotate_wrap_y = mouse_wrap_y
 			view_control_move_distance += rot * dragger_multiplier
 			
 			snapval = (dragger_snap ? setting_snap_size_rotation : snap_min)
@@ -62,23 +68,20 @@ function view_control_rotate(view)
 			else
 				axesang = snap(axesang, snapval)
 			
-			// v8: apply only this frame's increment through the shared
-			// batch writer, around the ring's orientation axis. The old
-			// code incremented ROT[axis_edit] on every selected timeline
-			// (descendants double-rotated: own + inherited; ring axis
-			// ignored orientation) and orbited origins around the world
-			// axis index with POS never written to keyframes.
-			var delta = axesang - view_control_rotate_prev_total;
-			if (delta != 0)
+			// v9: axesang is the drag total; the one writer sets final
+			// POS+ROT from the press snapshot + total (never adds this
+			// frame's increment to last frame's values), so repeat
+			// calls with the same total cannot accumulate rotation.
+			if (axesang != view_control_rotate_prev_total)
 			{
-				var od = view_control_orientation_axis(axis_edit);
 				// Fresh history entry on the first frame of this drag
 				// (combine after), so keyframes/history are built from
 				// the current selection and one undo = one drag. Modal R
 				// already forces fresh via view_control_modal_set_start.
 				tl_value_set_start(action_tl_frame_rot, view_control_rotate_committed)
 				view_control_rotate_committed = true
-				view_control_rotate_apply(od[1], delta, axesang, axis_edit)
+				view_control_rotate_total = axesang
+				view_control_rotate_apply_total()
 				tl_value_set_done()
 				view_control_rotate_prev_total = axesang
 			}
@@ -103,6 +106,7 @@ function view_control_rotate(view)
 			view_control_value = 0
 			view_control_rotate_prev_total = 0
 			view_control_rotate_committed = false
+			view_control_rotate_snapshot_clear() // v9
 		}
 	}
 }

@@ -6,14 +6,14 @@ function shortcut_bar_draw()
 		return 0
 	
 	content_x = 0
-	content_y = window_height - 28
+	content_y = window_height - ui_px(28) // v9: scaled shortcut bar
 	content_width = window_width
-	content_height = 28
+	content_height = ui_px(28)
 	
-	dx = content_x + 12
+	dx = content_x + ui_px(12)
 	dy = content_y
 	dw = content_width
-	dh = 28
+	dh = ui_px(28)
 	
 	draw_box(content_x, content_y, content_width, content_height, false, c_level_top, 1)
 	draw_divide(content_x, content_y, content_width)

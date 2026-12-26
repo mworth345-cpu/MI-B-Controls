@@ -16,12 +16,12 @@ function draw_button_label(name, xx, yy, w = null, icon = null, type = e_button.
 	
 	cap = text_get(name)
 	
-	h = (type != e_button.TOOLBAR ? 32 : toolbar_size)
+	h = (type != e_button.TOOLBAR ? ui_px(32) : toolbar_size)
 	font = (type != e_button.TOOLBAR ? font_button : font_value)
 	
 	if (type = e_button.BIG)
 	{
-		h = 64
+		h = ui_px(64)
 		font = font_heading_big
 	}
 	
@@ -31,7 +31,7 @@ function draw_button_label(name, xx, yy, w = null, icon = null, type = e_button.
 	
 	if (w = null)
 	{
-		w = capwid + (icon = null ? 24 : 52)
+		w = capwid + (icon = null ? button_padding : button_icon_padding)
 		customw = false
 	}
 	else

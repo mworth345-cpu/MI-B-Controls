@@ -15,15 +15,15 @@ function draw_switch(name, xx, yy, active, script, tip = "", disabled = false)
 	
 	w = dw
 	h = ui_small_height
-	switchx = (xx + dw - 22)
-	switchy = (yy + (h/2) - 7)
+	switchx = (xx + dw - ui_px(22))
+	switchy = (yy + (h/2) - ui_px(7))
 	
 	if (xx + w < content_x || xx > content_x + content_width || yy + h < content_y || yy > content_y + content_height)
 		return 0
 	
 	// Mouse
 	var mouseon, mouseclick;
-	mouseon = app_mouse_box(switchx, switchy, h, 16) && content_mouseon && !disabled
+	mouseon = app_mouse_box(switchx, switchy, h, ui_px(16)) && content_mouseon && !disabled
 	mouseclick = mouseon && mouse_left
 	
 	pressed = false
@@ -64,21 +64,21 @@ function draw_switch(name, xx, yy, active, script, tip = "", disabled = false)
 	color = merge_color(color, c_text_tertiary, microani_arr[e_microani.DISABLED])
 	alpha = lerp(alpha, a_text_tertiary, microani_arr[e_microani.DISABLED])
 	
-	draw_box(switchx, switchy, 20, 14, false, color, alpha)
+	draw_box(switchx, switchy, ui_px(20), ui_px(14), false, color, alpha)
 	
 	// Draw button
 	var buttonx, buttony;
-	buttonx = switchx + 2 + floor(8 * microani_arr[e_microani.GOAL_EASE])
-	buttony = switchy + 2
-	draw_box(buttonx, buttony, 8, 10, false, c_button_text, 1)
-	draw_box_bevel(buttonx, buttony, 8, 10, 1, setting_theme.name = "light")
+	buttonx = switchx + ui_px(2) + floor(ui_px(8) * microani_arr[e_microani.GOAL_EASE])
+	buttony = switchy + ui_px(2)
+	draw_box(buttonx, buttony, ui_px(8), ui_px(10), false, c_button_text, 1)
+	draw_box_bevel(buttonx, buttony, ui_px(8), ui_px(10), 1, setting_theme.name = "light")
 	
 	// Draw hover outline
-	draw_box_hover(switchx, switchy, 20, 14, microani_arr[e_microani.PRESS])
+	draw_box_hover(switchx, switchy, ui_px(20), ui_px(14), microani_arr[e_microani.PRESS])
 	
 	// Label
 	draw_set_font(font_label)
-	draw_label(string_limit(text, w - 32), xx, yy + (h/2), fa_left, fa_middle, lerp(c_text_secondary, c_text_tertiary, microani_arr[e_microani.DISABLED]), lerp(a_text_secondary, a_text_tertiary, microani_arr[e_microani.DISABLED]))
+	draw_label(string_limit(text, w - ui_px(32)), xx, yy + (h/2), fa_left, fa_middle, lerp(c_text_secondary, c_text_tertiary, microani_arr[e_microani.DISABLED]), lerp(a_text_secondary, a_text_tertiary, microani_arr[e_microani.DISABLED]))
 	
 	microani_update(mouseon, mouseclick, active, disabled, 0, thumbgoal)
 	

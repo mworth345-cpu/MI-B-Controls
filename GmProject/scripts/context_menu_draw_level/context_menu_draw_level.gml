@@ -70,16 +70,16 @@ function context_menu_draw_level(argument0)
 	
 	if (level.level_list != null)
 	{
-		dy += 4
+		dy += ui_px(4)
 		
 		for (var i = 0; i < ds_list_size(level.level_list.item); i++)
 		{
 			var item = level.level_list.item[|i];
 			
 			if (item.divider)
-				dy += 8
+				dy += ui_px(8)
 			
-			if (list_item_draw(item, dx, dy + 24 * i, dw, 24, false))
+			if (list_item_draw(item, dx, dy + ui_px(24) * i, dw, ui_px(24), false))
 			{
 				item.context_menu_active = true
 				item.hovertime = 99999
@@ -88,7 +88,7 @@ function context_menu_draw_level(argument0)
 			if (item.context_menu_active)
 				current_microani.active.value = true
 			
-			if (app_mouse_box(dx, dy + 24 * i, dw, 24))
+			if (app_mouse_box(dx, dy + ui_px(24) * i, dw, ui_px(24)))
 				context_menu_mouseon_item = item
 		}
 	}

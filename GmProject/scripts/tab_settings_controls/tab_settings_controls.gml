@@ -173,6 +173,10 @@ function tab_settings_controls()
 	draw_switch("settingsboxselectparent", dx, dy, setting_box_select_parent, action_setting_box_select_parent, "settingsboxselectparenttip")
 	tab_next()
 	
+	tab_control_switch()
+	draw_switch("settingschaoticpivotrotation", dx, dy, setting_chaotic_pivot_rotation, action_setting_chaotic_pivot_rotation, "settingschaoticpivotrotationtip")
+	tab_next()
+	
 	// Restore controls
 	tab_control_button_label()
 	draw_button_label("settingscontrolsrestoredefaults", dx + dw/2, dy, null, icons.RESET, e_button.PRIMARY, action_restore_controls, fa_middle)

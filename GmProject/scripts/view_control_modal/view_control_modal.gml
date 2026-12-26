@@ -87,6 +87,7 @@ function view_control_modal_begin(mode, view)
 	
 	window_busy = "rendercontrol"
 	view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point
+	view_control_rotate_snapshot_clear() // v9: fresh begin-snapshot per gesture
 	view_control_edit_view = view
 	view_control_move_distance = 0
 	
@@ -107,6 +108,10 @@ function view_control_modal_begin(mode, view)
 		view_control_modal_axis = -2
 		view_control_value = 0
 		view_control_edit = e_view_control.ROT_Z
+		// v9: snapshot begin POS/ROT/world + view axis; every frame's
+		// final values are computed from this snapshot and the total
+		// angle, never by adding a delta to the previous frame.
+		view_control_rotate_snapshot_take(vec3_normalize(point3D_sub(cam_from, cam_to)), -2, false)
 	}
 	else if (mode = "scale")
 	{
@@ -181,6 +186,12 @@ function view_control_modal_set_axis(axis)
 	view_control_modal_free = false
 	view_control_modal_total = 0
 	view_control_pivot_snapshot_take() // Modal controls (Blender-style): re-snapshot, totals restart
+	if (view_control_modal_mode = "rotate")
+	{
+		// v9: new segment begins at the folded current values
+		var _od = view_control_orientation_axis(axis);
+		view_control_rotate_snapshot_take(_od[1], axis, false)
+	}
 }
 
 /// view_control_modal_update_keyboard()
@@ -217,6 +228,7 @@ function view_control_modal_update_keyboard()
 		view_control_modal_axis = -1
 		view_control_modal_total = 0
 		view_control_pivot_snapshot_take()
+		view_control_rotate_snapshot_take(vec3_normalize(point3D_sub(cam_from, cam_to)), -1, true) // v9
 	}
 	
 	// Shift+X/Y/Z = plane lock (exclude that axis), X/Y/Z = axis lock
@@ -293,6 +305,7 @@ function view_control_modal_reset()
 	view_control_pivot_items = []
 	view_control_modal_rot_snapshot = []
 	view_control_modal_rot_kf_snapshot = []
+	view_control_rotate_snapshot_clear() // v9
 }
 
 /// view_control_modal_set_start(script)
@@ -445,30 +458,6 @@ function view_control_pivot_register_pos()
 	tl_value_set(e_value.POS_X, 0, true)
 	tl_value_set(e_value.POS_Y, 0, true)
 	tl_value_set(e_value.POS_Z, 0, true)
-}
-
-/// view_control_pivot_rotate(axis, total_degrees)
-/// @desc Median Point: orbit selected origins around the median point.
-function view_control_pivot_rotate(axis, total_degrees)
-{
-	// Modal controls (Blender-style)
-	if (view_control_pivot_items = [])
-		return 0
-	
-	var median = view_control_pivot_median;
-	var items = view_control_pivot_items;
-	var rot = vec3(0);
-	rot[axis] = total_degrees
-	var rmat = matrix_build(0, 0, 0, rot[X], rot[Y], rot[Z], 1, 1, 1);
-	
-	view_control_pivot_register_pos()
-	
-	for (var i = 0; i < array_length(items); i++)
-	{
-		var offset = point3D_sub(items[i][1], median);
-		var new_world = point3D_add(median, vec3_mul_matrix(offset, rmat));
-		view_control_pivot_apply_offset(items[i], new_world)
-	}
 }
 
 /// view_control_pivot_scale(axis, factor)
@@ -682,27 +671,11 @@ function view_control_pivot_point()
 	return tl_edit.world_pos
 }
 
-/// view_control_pivot_rotate_axis(world_axis, total_degrees)
-/// @desc Orbit snapshot origins around pivot point around a world axis.
-function view_control_pivot_rotate_axis(world_axis, total_degrees)
-{
-	if (array_length(view_control_pivot_items) = 0)
-		return 0
-	var median = view_control_pivot_median;
-	var items = view_control_pivot_items;
-	view_control_pivot_register_pos()
-	for (var i = 0; i < array_length(items); i++)
-	{
-		var offset = point3D_sub(items[i][1], median);
-		view_control_pivot_apply_offset(items[i], point3D_add(median, vec3_rotate_axis_angle(offset, world_axis, degtorad(total_degrees))))
-	}
-}
-
 /// view_control_modal_rotate_update(view)
 /// @desc True modal rotation: mouse angle around pivot screen center (axis
 /// lock / default up axis, orientation-respecting), R,R free trackball,
-/// numeric degrees. Euler decomposition is incremental (exact for
-/// Local/Parent axis, approximate over large Global/View rotations).
+/// numeric degrees. v9: only the total/intended rotation changes here;
+/// final POS+ROT are set from the begin-snapshot by the one writer.
 function view_control_modal_rotate_update(view)
 {
 	// Modal controls (Blender-style)
@@ -744,6 +717,14 @@ function view_control_modal_rotate_update(view)
 		delta = angle_difference_fix(ang, prevang) * negate(flip) * dragger_multiplier
 	}
 	
+	// v9: mouse wrap teleports the cursor to the opposite viewport edge
+	// (app_mouse_wrap, after the controls run). The next frame's angle
+	// delta would be a huge spurious jump, so re-baseline instead.
+	if (mouse_wrap_x != view_control_rotate_wrap_x || mouse_wrap_y != view_control_rotate_wrap_y)
+		delta = 0
+	view_control_rotate_wrap_x = mouse_wrap_x
+	view_control_rotate_wrap_y = mouse_wrap_y
+	
 	var num = view_control_modal_numeric_value();
 	if (num != null && !view_control_modal_free)
 	{
@@ -755,14 +736,16 @@ function view_control_modal_rotate_update(view)
 	
 	if (delta != 0)
 	{
+		// v9: only the intended total changes here. The writer sets
+		// final POS+ROT absolutely from the begin-snapshot, so calling
+		// it again with the same total (extra draw, second view, scrub
+		// rebuild) can never accumulate another copy of the rotation.
+		view_control_rotate_total = view_control_modal_total
+		if (view_control_modal_free)
+			view_control_rotate_free_advance(world_axis, delta)
+		axis_edit = Z // constant combine key: axis switches stay one history entry/undo
 		view_control_modal_set_start(action_tl_frame_rot)
-		// v8: one batch write (see view_control_rotate_apply). The v7
-		// per-root tl_value_set loop looked correct on tl.value but
-		// tl_value_set applies every call to EVERY registered keyframe,
-		// so each keyframe got the sum of all roots' ROT deltas
-		// (double with 2 objects, descendants included), and the pivot
-		// orbit POS was never written to keyframes at all.
-		view_control_rotate_apply(world_axis, delta, view_control_modal_total, axis)
+		view_control_rotate_apply_total()
 		tl_value_set_done()
 	}
 	
@@ -833,84 +816,187 @@ function view_control_modal_restore_rot()
 	}
 }
 
-/// view_control_rotate_apply(world_axis, delta, orbit_total, orient_axis)
-/// @desc v8: single batch rotation write shared by modal R and the gizmo
-/// rings. Caller has already done tl_value_set_start(action_tl_frame_rot)
-/// (fresh entry on the first frame of the gesture, combined after) and
-/// calls tl_value_set_done() after. Exactly once total per object:
-/// root-most selected timelines get their own ROT delta once (descendants
-/// inherit it, no own delta), and with Median/Active pivot their origins
-/// additionally orbit the pivot by orbit_total (snapshot-based). Both
-/// tl.value and the registered keyframes are written, with exactly one
-/// history slot per value id, so confirm, cancel, undo and redo all see
-/// the same rotation. tl_value_set cannot do this: one call applies the
-/// same delta to all selected timelines AND all registered keyframes, so
-/// per-object deltas must be written per keyframe here.
-/// orient_axis >= 0 with no pivot items (Individual Origins / single
-/// object) and Local/Parent orientation: each root rotates around its
-/// own orientation axis. Otherwise world_axis is the shared transform
-/// axis (Global/View, view-axis/free modal, Median/Active).
-function view_control_rotate_apply(world_axis, delta, orbit_total, orient_axis)
+/// view_control_rotate_snapshot_clear()
+/// @desc v9: drops the rotate begin-snapshot (gesture end / new gesture).
+function view_control_rotate_snapshot_clear()
 {
-	var roots = [];
-	var root_delta = [];
+	view_control_rotate_snapshot = []
+	view_control_rotate_kf_snapshot = []
+	view_control_rotate_kf_stale = true
+	view_control_rotate_total = 0
+	view_control_rotate_factor = 1
+	view_control_rotate_free = false
+	view_control_rotate_wrap_x = mouse_wrap_x
+	view_control_rotate_wrap_y = mouse_wrap_y
+}
+
+/// view_control_rotate_snapshot_take(world_axis, orient_axis, free)
+/// @desc v9: THE begin-snapshot for one rotate segment (modal R begin,
+/// axis switch, R,R, or gizmo ring press). Captures, per root-most
+/// selected timeline (descendants excluded: they inherit the root
+/// rotation and must never get an own delta), begin POS, begin ROT,
+/// begin world origin, parent matrix, inherited scale, and the
+/// rotation axis expressed in the object's begin Euler frame (comp).
+/// The pivot point, orbit axis and chaotic factor are frozen here too,
+/// so mid-gesture setting/orientation changes cannot leak in.
+/// Item: [tl, begin_pos, begin_rot, begin_world, parent_mat,
+///        inherit_sca, comp, free_acc, orbit, orbit_world]
+function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
+{
+	view_control_rotate_snapshot = []
+	view_control_rotate_kf_snapshot = []
+	view_control_rotate_kf_stale = true
+	view_control_rotate_axis_world = vec3_normalize(world_axis)
+	view_control_rotate_total = 0
+	view_control_rotate_free = free
+	view_control_rotate_wrap_x = mouse_wrap_x
+	view_control_rotate_wrap_y = mouse_wrap_y
+	var has_pivot = (array_length(view_control_pivot_items) > 0);
+	view_control_rotate_pivot = (has_pivot ? point3D_copy(view_control_pivot_median) : point3D_copy(tl_edit.world_pos))
+	// Chaotic pivot rotation (setting, default OFF): with a Median/Active
+	// pivot the own ROT deliberately gets individual + pivot rotation
+	// (2x total) while the origin orbits once. OFF = Blender (1x).
+	view_control_rotate_factor = ((setting_chaotic_pivot_rotation && has_pivot) ? 2 : 1)
+	
 	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 	{
 		var _tl = project_timeline_list[|n];
 		if (!_tl.selected || _tl.parent_is_selected)
 			continue
-		var axis_world = world_axis;
-		if (orient_axis >= 0 && array_length(view_control_pivot_items) = 0 && (setting_transform_orientation = 1 || setting_transform_orientation = 2 || !setting_blender_modal_controls))
+		var axis_world = view_control_rotate_axis_world;
+		if (orient_axis >= 0 && !has_pivot && (setting_transform_orientation = 1 || setting_transform_orientation = 2 || !setting_blender_modal_controls))
 		{
+			// Individual Origins, Local/Parent: each root around its own axis
 			var od = view_control_orientation_axis_tl(_tl, orient_axis);
 			axis_world = od[1]
 		}
-		// World axis expressed in this object's own Euler frame (v7)
 		var pmat = array_copy_1d(_tl.matrix_parent);
 		matrix_remove_scale(pmat)
 		var own = matrix_build(0, 0, 0, _tl.value[e_value.ROT_X], _tl.value[e_value.ROT_Y], _tl.value[e_value.ROT_Z], 1, 1, 1);
 		var comp = vec3_normalize(vec3_mul_matrix(axis_world, matrix_inverse(matrix_multiply(own, pmat))));
-		roots[array_length(roots)] = _tl
-		root_delta[array_length(root_delta)] = [delta * comp[X], delta * comp[Y], delta * comp[Z]]
+		var orbit = false;
+		for (var i = 0; i < array_length(view_control_pivot_items); i++)
+			if (view_control_pivot_items[i][0] = _tl)
+				orbit = true
+		view_control_rotate_snapshot[array_length(view_control_rotate_snapshot)] = [
+			_tl,
+			point3D(_tl.value[e_value.POS_X], _tl.value[e_value.POS_Y], _tl.value[e_value.POS_Z]),
+			point3D(_tl.value[e_value.ROT_X], _tl.value[e_value.ROT_Y], _tl.value[e_value.ROT_Z]),
+			point3D_copy(_tl.world_pos),
+			pmat,
+			point3D(_tl.value_inherit[e_value.SCA_X], _tl.value_inherit[e_value.SCA_Y], _tl.value_inherit[e_value.SCA_Z]),
+			comp,
+			vec3(0),
+			orbit,
+			point3D_copy(_tl.world_pos)]
 	}
-	
-	// Own rotation, once per root (live values)
-	for (var r = 0; r < array_length(roots); r++)
+}
+
+/// view_control_rotate_free_advance(world_axis, delta)
+/// @desc v9: R,R trackball has no single total axis, so the intended
+/// rotation is accumulated as state (per-root Euler components in the
+/// begin frame + intended orbit world position). The writer still only
+/// sets begin + intended, so repeat writer calls stay idempotent; the
+/// mouse delta enters exactly once, here.
+function view_control_rotate_free_advance(world_axis, delta)
+{
+	for (var r = 0; r < array_length(view_control_rotate_snapshot); r++)
 	{
-		roots[r].value[e_value.ROT_X] = tl_value_clamp(e_value.ROT_X, roots[r].value[e_value.ROT_X] + root_delta[r][X])
-		roots[r].value[e_value.ROT_Y] = tl_value_clamp(e_value.ROT_Y, roots[r].value[e_value.ROT_Y] + root_delta[r][Y])
-		roots[r].value[e_value.ROT_Z] = tl_value_clamp(e_value.ROT_Z, roots[r].value[e_value.ROT_Z] + root_delta[r][Z])
-		roots[r].update_matrix = true
-	}
-	
-	// Orbit origins around median/active pivot (live values); remember
-	// this frame's POS change per item so keyframes move by the same
-	// amount (kf POS was previously never written, only registered +0).
-	var items = view_control_pivot_items;
-	var item_delta = [];
-	if (array_length(items) > 0)
-	{
-		var median = view_control_pivot_median;
-		for (var i = 0; i < array_length(items); i++)
+		var item = view_control_rotate_snapshot[r];
+		var own = matrix_build(0, 0, 0, item[2][X], item[2][Y], item[2][Z], 1, 1, 1);
+		var comp = vec3_normalize(vec3_mul_matrix(world_axis, matrix_inverse(matrix_multiply(own, item[4]))));
+		item[7] = point3D(item[7][X] + delta * comp[X], item[7][Y] + delta * comp[Y], item[7][Z] + delta * comp[Z])
+		if (item[8])
 		{
-			var itl = items[i][0];
-			var before = point3D(itl.value[e_value.POS_X], itl.value[e_value.POS_Y], itl.value[e_value.POS_Z]);
-			var offset = point3D_sub(items[i][1], median);
-			view_control_pivot_apply_offset(items[i], point3D_add(median, vec3_rotate_axis_angle(offset, world_axis, degtorad(orbit_total))))
-			item_delta[array_length(item_delta)] = [itl.value[e_value.POS_X] - before[X], itl.value[e_value.POS_Y] - before[Y], itl.value[e_value.POS_Z] - before[Z]]
+			var offset = point3D_sub(item[9], view_control_rotate_pivot);
+			item[9] = point3D_add(view_control_rotate_pivot, vec3_rotate_axis_angle(offset, world_axis, degtorad(delta)))
 		}
+		view_control_rotate_snapshot[r] = item
+	}
+}
+
+/// view_control_rotate_apply_total()
+/// @desc v9: the ONE rotation writer, shared by modal R and gizmo
+/// rings. Caller has done tl_value_set_start(action_tl_frame_rot)
+/// (fresh history entry on the gesture's first write, combined after)
+/// and calls tl_value_set_done() after. Every call recomputes final
+/// values from the begin-snapshot and the current total/intended
+/// rotation and SETS them (live tl.value and registered keyframes):
+///   ROT = begin_rot + comp * total * factor   (factor 2 only chaotic)
+///   POS = begin_pos + orbit(begin_world, pivot, axis, total) offset
+/// Nothing is added to the previous frame's values, so the same total
+/// always produces the same POS/ROT however often this runs, and a
+/// 90 degree median rotation is exactly +90 own ROT (axis-aligned)
+/// plus a 90 degree orbit, once. Descendant keyframes are registered
+/// in history with new = old (they inherit the root transform).
+/// Keyframe begins are captured on the first write of a segment
+/// (after tl_value_set_start created/registered them, before any
+/// write), so keyframe final = kf_begin + the same delta as live,
+/// keeping live, keyframes, scrub (tl_update_values), undo (old
+/// captured on that first frame) and redo (new = final) in agreement.
+function view_control_rotate_apply_total()
+{
+	if (array_length(view_control_rotate_snapshot) = 0)
+		return 0
+	
+	if (view_control_rotate_kf_stale)
+	{
+		view_control_rotate_kf_snapshot = []
+		for (var k = 0; k < history_data.kf_set_amount; k++)
+		{
+			var kf0 = save_id_find(history_data.kf_set_tl_save_id[k]).keyframe_list[|history_data.kf_set_index[k]];
+			view_control_rotate_kf_snapshot[array_length(view_control_rotate_kf_snapshot)] = [kf0,
+				point3D(kf0.value[e_value.POS_X], kf0.value[e_value.POS_Y], kf0.value[e_value.POS_Z]),
+				point3D(kf0.value[e_value.ROT_X], kf0.value[e_value.ROT_Y], kf0.value[e_value.ROT_Z])]
+		}
+		view_control_rotate_kf_stale = false
 	}
 	
-	// Keyframes + history: one slot per value id. Old values are captured
-	// the first time a slot is reached (first frame of the gesture),
-	// mirroring tl_value_set; later combined frames only update new.
-	var vids = [e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z];
-	if (array_length(items) > 0)
+	// Final POS/ROT per root, from snapshot only
+	var finals = [];
+	for (var r = 0; r < array_length(view_control_rotate_snapshot); r++)
 	{
-		vids[array_length(vids)] = e_value.POS_X
-		vids[array_length(vids)] = e_value.POS_Y
-		vids[array_length(vids)] = e_value.POS_Z
+		var item = view_control_rotate_snapshot[r];
+		var rot_delta;
+		if (view_control_rotate_free)
+			rot_delta = vec3_mul(item[7], view_control_rotate_factor)
+		else
+			rot_delta = vec3_mul(item[6], view_control_rotate_total * view_control_rotate_factor)
+		var final_rot = point3D_add(item[2], rot_delta);
+		var final_pos = point3D_copy(item[1]);
+		if (item[8])
+		{
+			var new_world;
+			if (view_control_rotate_free)
+				new_world = item[9]
+			else
+			{
+				var offset = point3D_sub(item[3], view_control_rotate_pivot);
+				new_world = point3D_add(view_control_rotate_pivot, vec3_rotate_axis_angle(offset, view_control_rotate_axis_world, degtorad(view_control_rotate_total)))
+			}
+			var delta_parent = vec3_mul_matrix(point3D_sub(new_world, item[3]), matrix_inverse(item[4]));
+			final_pos = point3D(
+				item[1][X] + delta_parent[X] / max(0.0001, item[5][X]),
+				item[1][Y] + delta_parent[Y] / max(0.0001, item[5][Y]),
+				item[1][Z] + delta_parent[Z] / max(0.0001, item[5][Z]))
+		}
+		finals[array_length(finals)] = [item[0], final_pos, final_rot, point3D_sub(final_pos, item[1]), rot_delta]
+		
+		// Live values: set, never add
+		item[0].value[e_value.POS_X] = tl_value_clamp(e_value.POS_X, final_pos[X])
+		item[0].value[e_value.POS_Y] = tl_value_clamp(e_value.POS_Y, final_pos[Y])
+		item[0].value[e_value.POS_Z] = tl_value_clamp(e_value.POS_Z, final_pos[Z])
+		item[0].value[e_value.ROT_X] = tl_value_clamp(e_value.ROT_X, final_rot[X])
+		item[0].value[e_value.ROT_Y] = tl_value_clamp(e_value.ROT_Y, final_rot[Y])
+		item[0].value[e_value.ROT_Z] = tl_value_clamp(e_value.ROT_Z, final_rot[Z])
+		item[0].update_matrix = true
 	}
+	
+	// Keyframes + history: one slot per value id (POS+ROT always, so
+	// slot count is stable across axis switches within a gesture).
+	// Old values captured only on the gesture's first write frame,
+	// mirroring tl_value_set; later frames only update new.
+	var vids = [e_value.POS_X, e_value.POS_Y, e_value.POS_Z, e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z];
 	for (var s = 0; s < array_length(vids); s++)
 	{
 		var vid = vids[s];
@@ -920,20 +1006,19 @@ function view_control_rotate_apply(world_axis, delta, orbit_total, orient_axis)
 			var kf = save_id_find(history_data.kf_set_tl_save_id[k]).keyframe_list[|history_data.kf_set_index[k]];
 			if (capture_old)
 				history_data.kf_set_old_value[k, history_data.par_set_n] = tl_value_get_save_id(vid, kf.value[vid])
-			var d = 0;
-			if (s < 3)
+			// kf_begin from the segment snapshot (same registration order);
+			// fall back to current value if registration changed
+			var kf_begin = null;
+			if (k < array_length(view_control_rotate_kf_snapshot) && view_control_rotate_kf_snapshot[k][0] = kf)
+				kf_begin = (s < 3 ? view_control_rotate_kf_snapshot[k][1][s] : view_control_rotate_kf_snapshot[k][2][s - 3])
+			if (kf_begin != null)
 			{
-				for (var r = 0; r < array_length(roots); r++)
-					if (roots[r] = kf.timeline)
-						d = root_delta[r][s]
-			}
-			else
-			{
-				for (var i = 0; i < array_length(items); i++)
-					if (items[i][0] = kf.timeline)
-						d = item_delta[i][s - 3]
-			}
-			kf.value[vid] = tl_value_clamp(vid, kf.value[vid] + d)
+				var d = 0;
+				for (var r = 0; r < array_length(finals); r++)
+					if (finals[r][0] = kf.timeline)
+						d = (s < 3 ? finals[r][3][s] : finals[r][4][s - 3])
+				kf.value[vid] = tl_value_clamp(vid, kf_begin + d)
+			} // else: unknown begin, leave kf untouched rather than accumulate
 			history_data.kf_set_new_value[k, history_data.par_set_n] = tl_value_get_save_id(vid, kf.value[vid])
 		}
 		history_data.value[history_data.par_set_n] = vid

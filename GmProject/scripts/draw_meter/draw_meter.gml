@@ -15,8 +15,8 @@
 function draw_meter(name, xx, yy, wid, value, minval, maxval, def, snapval, tbx, script, tip = "")
 {
 	var hei, thumbhei, linex, linewid, trackx, trackwid, dragval, dragx, dragy, mouseon, slidermouseon, locked, inputfocus;
-	thumbhei = 20
-	hei = (thumbhei + 24)
+	thumbhei = ui_px(20)
+	hei = (thumbhei + ui_px(24))
 	locked = (minval = maxval)
 	
 	if (xx + wid < content_x || xx > content_x + content_width || yy + hei < content_y || yy > content_y + content_height)
@@ -28,7 +28,7 @@ function draw_meter(name, xx, yy, wid, value, minval, maxval, def, snapval, tbx,
 	}
 	
 	mouseon = app_mouse_box(xx, yy, wid, hei) && content_mouseon
-	slidermouseon = app_mouse_box(xx, yy + 24, wid, thumbhei) && content_mouseon
+	slidermouseon = app_mouse_box(xx, yy + ui_px(24), wid, thumbhei) && content_mouseon
 	
 	// Textbox
 	microani_set(name, script, false, false, false)
@@ -66,7 +66,7 @@ function draw_meter(name, xx, yy, wid, value, minval, maxval, def, snapval, tbx,
 		return 0
 	
 	// Slider
-	yy += 24
+	yy += ui_px(24)
 	
 	linex = xx
 	linewid = wid

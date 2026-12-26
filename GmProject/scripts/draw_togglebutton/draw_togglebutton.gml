@@ -10,7 +10,7 @@ function draw_togglebutton(name, xx, yy, labels = true, showcaption = true)
 {
 	var h, w, buttonx, buttonh, buttoncount, buttonsize, mouseon, script, scriptvalue, axis;
 	
-	h = ui_large_height + (label_height + 8)
+	h = ui_large_height + (label_height + ui_px(8))
 	w = dw
 	
 	if (xx + w < content_x || xx > content_x + content_width || yy + h < content_y || yy > content_y + content_height)
@@ -24,7 +24,7 @@ function draw_togglebutton(name, xx, yy, labels = true, showcaption = true)
 	{
 		draw_set_font(font_label)
 		draw_label(string_limit(text_get(name), dw), xx, yy - 3, fa_left, fa_top, c_text_secondary, a_text_secondary)
-		yy += (label_height + 8)
+		yy += (label_height + ui_px(8))
 	}
 	
 	buttonx = xx

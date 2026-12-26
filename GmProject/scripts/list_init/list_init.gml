@@ -1388,7 +1388,6 @@ function list_init(name)
 			menu_add_item(1, "100%")
 			menu_add_item(1.1, "110%")
 			menu_add_item(1.25, "125%")
-			menu_add_item(1.5, "150%")
 			break
 		}
 		

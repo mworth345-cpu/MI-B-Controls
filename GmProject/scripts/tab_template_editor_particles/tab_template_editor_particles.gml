@@ -857,7 +857,7 @@ function tab_template_editor_particles()
 	tab_control_meter()
 	
 	// Randomize alpha
-	draw_button_icon("particleeditorrandomalpha", dx + dw - ui_small_height, dy, ui_small_height, ui_small_height, ptype_edit.alpha_israndom, icons.RANDOMIZE, action_lib_pc_type_alpha_israndom, false, "tooltipparticlesrandom")
+	draw_button_icon("particleeditorrandomalpha", dx + dw - ui_px(20), dy, 20, 20, ptype_edit.alpha_israndom, icons.RANDOMIZE, action_lib_pc_type_alpha_israndom, false, "tooltipparticlesrandom")
 	
 	if (ptype_edit.alpha_israndom)
 		draw_meter_range("particleeditortypeopacity", dx, dy, dw - 36, 0, 100, 1, round(ptype_edit.alpha_random_min * 100), round(ptype_edit.alpha_random_max * 100), 0, 100, tab.tbx_type_alpha, tab.tbx_type_alpha_random, action_lib_pc_type_alpha_random_min, action_lib_pc_type_alpha_random_max)
@@ -891,7 +891,7 @@ function tab_template_editor_particles()
 	}
 	
 	tab_control_color()
-	draw_button_icon("particleeditorrandomcolor", dx + dw - ui_small_height, dy + (tab_control_h/2) - 12, ui_small_height, ui_small_height, ptype_edit.color_israndom, icons.RANDOMIZE, action_lib_pc_type_color_israndom, false, "tooltipparticlesrandom")
+	draw_button_icon("particleeditorrandomcolor", dx + dw - ui_px(20), dy + (tab_control_h/2) - 12, 20, 20, ptype_edit.color_israndom, icons.RANDOMIZE, action_lib_pc_type_color_israndom, false, "tooltipparticlesrandom")
 	if (ptype_edit.color_israndom)
 	{
 		name = ptype_edit.color_mix_enabled ? "particleeditortypecolorstartcolor1" : "particleeditortypecolorcolor1"
@@ -914,7 +914,7 @@ function tab_template_editor_particles()
 		tab_next()
 		
 		tab_control_color()
-		draw_button_icon("particleeditorrandommixcolor", dx + dw - ui_small_height, dy + (tab_control_h/2) - 12, ui_small_height, ui_small_height, ptype_edit.color_mix_israndom, icons.RANDOMIZE, action_lib_pc_type_color_mix_israndom, false, "tooltipparticlesrandom")
+		draw_button_icon("particleeditorrandommixcolor", dx + dw - ui_px(20), dy + (tab_control_h/2) - 12, 20, 20, ptype_edit.color_mix_israndom, icons.RANDOMIZE, action_lib_pc_type_color_mix_israndom, false, "tooltipparticlesrandom")
 		if (ptype_edit.color_mix_israndom)
 		{
 			draw_button_color("particleeditortypecolorendcolor1", dx, dy, colwid, ptype_edit.color_mix_random_start, c_gray, false, action_lib_pc_type_color_mix_random_start)

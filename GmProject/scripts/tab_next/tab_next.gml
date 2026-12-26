@@ -5,8 +5,8 @@ function tab_next(padding = true)
 {
 	if (tab_collapse)
 	{
-		dx -= 16
-		dw += 16
+		dx -= ui_px(16)
+		dw += ui_px(16)
 		
 		tab_collapse = false
 	}
@@ -21,5 +21,5 @@ function tab_next(padding = true)
 		dx = tab_collumns_start_x
 	}
 	
-	dy += tab_control_h + (8 * padding)
+	dy += tab_control_h + (ui_px(8) * padding) // v9: scaled row gap
 }

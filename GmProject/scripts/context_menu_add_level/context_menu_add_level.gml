@@ -26,14 +26,14 @@ function context_menu_add_level(name, xx, yy, item = null)
 	if (script = null)
 	{
 		level.level_list = list_init_context_menu(name)
-		level.level_width = level.level_list.width + 8
-		level.level_height = (ds_list_size(level.level_list.item) * 24) + 8
+		level.level_width = level.level_list.width + ui_px(8)
+		level.level_height = (ds_list_size(level.level_list.item) * ui_px(24)) + ui_px(8) // v9: scaled item height
 		level.script = null
 		
 		for (var i = 0; i < ds_list_size(level.level_list.item); i++)
 		{
 			if (level.level_list.item[|i].divider)
-				level.level_height += 8
+				level.level_height += ui_px(8)
 		}
 	}
 	else

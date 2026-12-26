@@ -13,7 +13,7 @@ function draw_checkbox(name, xx, yy, active, script, tip = "")
 	
 	draw_set_font(font_label)
 	
-	w = 32 + string_width(text)
+	w = ui_px(32) + string_width(text)
 	h = ui_small_height
 	
 	if (xx + w < content_x || xx > content_x + content_width || yy + h < content_y || yy > content_y + content_height)
@@ -39,7 +39,7 @@ function draw_checkbox(name, xx, yy, active, script, tip = "")
 	
 	var checkboxx, checkboxy;
 	checkboxx = xx
-	checkboxy = yy + (h/2) - 8
+	checkboxy = yy + (h/2) - ui_px(8)
 	
 	var offcolor, offalpha, oncolor, onalpha, color, alpha;
 	offcolor = merge_color(c_text_secondary, c_text_main, microani_arr[e_microani.HOVER])
@@ -59,20 +59,20 @@ function draw_checkbox(name, xx, yy, active, script, tip = "")
 	alpha = lerp(alpha, a_text_tertiary, microani_arr[e_microani.DISABLED])
 	
 	// Draw checkbox
-	draw_outline(checkboxx, checkboxy, 16, 16, 2 + (6 * microani_arr[e_microani.ACTIVE]), color, alpha, true)
-	draw_image(spr_checkbox_tick, 0, checkboxx + 8, checkboxy + 8, 1, 1, c_level_middle, 1 * microani_arr[e_microani.ACTIVE])
+	draw_outline(checkboxx, checkboxy, ui_px(16), ui_px(16), ui_px(2) + (ui_px(6) * microani_arr[e_microani.ACTIVE]), color, alpha, true)
+	draw_image(spr_checkbox_tick, 0, checkboxx + ui_px(8), checkboxy + ui_px(8), ui_scale, ui_scale, c_level_middle, 1 * microani_arr[e_microani.ACTIVE])
 	
 	// Draw hover outline
-	draw_box_hover(checkboxx, checkboxy, 16, 16, microani_arr[e_microani.PRESS])
+	draw_box_hover(checkboxx, checkboxy, ui_px(16), ui_px(16), microani_arr[e_microani.PRESS])
 	
 	// Label
-	var shortlabel = string_limit(text, dw - 24);
-	draw_label(shortlabel, xx + 24, yy + (h/2), fa_left, fa_middle, c_text_secondary, a_text_secondary)
+	var shortlabel = string_limit(text, dw - ui_px(24));
+	draw_label(shortlabel, xx + ui_px(24), yy + (h/2), fa_left, fa_middle, c_text_secondary, a_text_secondary)
 	
 	microani_update(mouseon, mouseclick, active)
 	
-	if (string_width(shortlabel) < dw - 28)
-		draw_help_circle(tip, xx + 24 + string_width(shortlabel) + 4, yy + (h/2) - 10, false)
+	if (string_width(shortlabel) < dw - ui_px(28))
+		draw_help_circle(tip, xx + ui_px(24) + string_width(shortlabel) + ui_px(4), yy + (h/2) - ui_px(10), false)
 	
 	// Press
 	if (pressed && mouse_left_released)

@@ -8,7 +8,7 @@ function toolbar_draw()
 	content_height = toolbar_size
 	content_mouseon = (app_mouse_box(content_x, content_y, content_width, content_height) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon)
 	
-	dx = content_x + 10
+	dx = content_x + ui_px(10)
 	dy = content_y
 	
 	// Background
@@ -21,31 +21,31 @@ function toolbar_draw()
 	
 	draw_set_font(font_value)
 	
-	capwid = string_width(text_get("toolbarfile")) + 16
+	capwid = string_width(text_get("toolbarfile")) + ui_px(16)
 	toolbar_draw_button("toolbarfile", dx, dy, capwid)
 	dx += capwid + padding
 	
 	if (window_state = "")
 	{
-		capwid = string_width(text_get("toolbaredit")) + 16
+		capwid = string_width(text_get("toolbaredit")) + ui_px(16)
 		toolbar_draw_button("toolbaredit", dx, dy, capwid)
 		dx += capwid + padding
 		
-		capwid = string_width(text_get("toolbarrender")) + 16
+		capwid = string_width(text_get("toolbarrender")) + ui_px(16)
 		toolbar_draw_button("toolbarrender", dx, dy, capwid)
 		dx += capwid + padding
 	}
 	
-	capwid = string_width(text_get("toolbarview")) + 16
+	capwid = string_width(text_get("toolbarview")) + ui_px(16)
 	toolbar_draw_button("toolbarview", dx, dy, capwid)
 	dx += capwid + padding
 	
-	capwid = string_width(text_get("toolbarhelp")) + 16
+	capwid = string_width(text_get("toolbarhelp")) + ui_px(16)
 	toolbar_draw_button("toolbarhelp", dx, dy, capwid)
 	dx += capwid + padding
 	
-	dx += 8
-	draw_label(text_get("toolbarbackup"), dx, dy + 22, fa_left, fa_bottom, c_text_secondary, a_text_secondary * clamp(backup_text_ani, 0, 1), font_value)
+	dx += ui_px(8)
+	draw_label(text_get("toolbarbackup"), dx, dy + toolbar_size - ui_px(6), fa_left, fa_bottom, c_text_secondary, a_text_secondary * clamp(backup_text_ani, 0, 1), font_value)
 	
 	// "Simple mode" button label
 	if (!setting_advanced_mode)

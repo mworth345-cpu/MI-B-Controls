@@ -12,11 +12,14 @@ function panel_area_draw()
 	tab_move_mouseon_position = 0
 
 	// Shortcut bar
-	panel_area_height -= (28 * setting_show_shortcuts_bar)
+	panel_area_height -= (ui_px(28) * setting_show_shortcuts_bar) // v9: scaled shortcut bar
 
-	// v8 deterministic layout engine. ONE logical coordinate space
-	// (physical / UI scale): window_width/height, mouse, panel sizes and
-	// the window surface (see AppHandler BeginUse) are all logical.
+	// v8 deterministic layout engine, v9 metrics scaling. ONE physical
+	// coordinate space: window_width/height, mouse and the window
+	// surface (see AppHandler BeginUse) are physical pixels at every
+	// UI scale. panel.size stays saved in 100% units; the desired
+	// size below is ui_px(size), so at 80% a saved 300px panel is
+	// 240 physical px and the viewport gains the difference.
 	// Every rect is computed once here, in integers, from the window
 	// size; panel_draw/view_area_draw only consume layout_* rects.
 	// No animated size participates in layout (size_real_ani is kept
@@ -37,21 +40,21 @@ function panel_area_draw()
 	var desired_side, alloc_side, desired_vert, alloc_vert;
 	desired_side = [0, 0, 0, 0] // left, left_secondary, right_secondary, right
 	if (lay_left.tab_list_amount > 0)
-		desired_side[0] = clamp(floor(lay_left.size), 200, 640)
+		desired_side[0] = clamp(ui_px(lay_left.size), ui_px(200), ui_px(640))
 	if (lay_left2.tab_list_amount > 0)
-		desired_side[1] = clamp(floor(lay_left2.size), 200, 640)
+		desired_side[1] = clamp(ui_px(lay_left2.size), ui_px(200), ui_px(640))
 	if (lay_right2.tab_list_amount > 0)
-		desired_side[2] = clamp(floor(lay_right2.size), 200, 640)
+		desired_side[2] = clamp(ui_px(lay_right2.size), ui_px(200), ui_px(640))
 	if (lay_right.tab_list_amount > 0)
-		desired_side[3] = clamp(floor(lay_right.size), 200, 640)
-	alloc_side = layout_allocate(desired_side, max(0, panel_area_width - min(320, floor(panel_area_width * 0.25))), [3, 2, 0, 1])
+		desired_side[3] = clamp(ui_px(lay_right.size), ui_px(200), ui_px(640))
+	alloc_side = layout_allocate(desired_side, max(0, panel_area_width - min(ui_px(320), floor(panel_area_width * 0.25))), [3, 2, 0, 1])
 
 	desired_vert = [0, 0] // top, bottom
 	if (lay_top.tab_list_amount > 0)
-		desired_vert[0] = clamp(floor(lay_top.size), 50, 480)
+		desired_vert[0] = clamp(ui_px(lay_top.size), ui_px(50), ui_px(480))
 	if (lay_bottom.tab_list_amount > 0)
-		desired_vert[1] = clamp(floor(lay_bottom.size), 32, 640)
-	alloc_vert = layout_allocate(desired_vert, max(0, panel_area_height - min(200, floor(panel_area_height * 0.3))), [1, 0])
+		desired_vert[1] = clamp(ui_px(lay_bottom.size), ui_px(32), ui_px(640))
+	alloc_vert = layout_allocate(desired_vert, max(0, panel_area_height - min(ui_px(200), floor(panel_area_height * 0.3))), [1, 0])
 
 	var lw, l2w, r2w, rw, th, bh, midw;
 	lw = alloc_side[0]
@@ -98,7 +101,7 @@ function panel_area_draw()
 	{
 		glow_ani += test_reduced_motion(1, 0.035 * delta)
 		glow_ani = clamp(glow_ani, 0, 1)
-		size_glow = (size - 16) + (16 * ease("easeoutcirc", glow_ani))
+		size_glow = (ui_px(size) - ui_px(16)) + (ui_px(16) * ease("easeoutcirc", glow_ani))
 	}
 	lay_left.size_real = lw
 	lay_left2.size_real = l2w
@@ -126,22 +129,22 @@ function panel_area_draw()
 		if (panel_resize = panel_map[?"left"] || panel_resize = panel_map[?"left_secondary"])
 		{
 			mouse_cursor = cr_size_we
-			panel_resize.size = clamp(panel_resize_size + (mouse_x - mouse_click_x), 200, 640)
+			panel_resize.size = clamp(panel_resize_size + (mouse_x - mouse_click_x) / ui_scale, 200, 640)
 		}
 		else if (panel_resize = panel_map[?"right"] || panel_resize = panel_map[?"right_secondary"])
 		{
 			mouse_cursor = cr_size_we
-			panel_resize.size = clamp(panel_resize_size - (mouse_x - mouse_click_x), 200, 640)
+			panel_resize.size = clamp(panel_resize_size - (mouse_x - mouse_click_x) / ui_scale, 200, 640)
 		}
 		else if (panel_resize = panel_map[?"bottom"])
 		{
 			mouse_cursor = cr_size_ns
-			panel_resize.size = clamp(panel_resize_size - (mouse_y - mouse_click_y), 32, 640)
+			panel_resize.size = clamp(panel_resize_size - (mouse_y - mouse_click_y) / ui_scale, 32, 640)
 		}
 		else if (panel_resize = panel_map[?"top"])
 		{
 			mouse_cursor = cr_size_ns
-			panel_resize.size = clamp(panel_resize_size + (mouse_y - mouse_click_y), 50, 480)
+			panel_resize.size = clamp(panel_resize_size + (mouse_y - mouse_click_y) / ui_scale, 50, 480)
 		}
 
 		if (!mouse_left)

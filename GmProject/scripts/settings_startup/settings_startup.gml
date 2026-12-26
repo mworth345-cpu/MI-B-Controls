@@ -61,6 +61,7 @@ function settings_startup()
 	setting_transform_pivot = 0 // 0 Individual Origins, 1 Median Point, 2 Active Element
 	setting_invert_free_rotation = false // Modal controls (Blender-style) v6
 	setting_box_select_parent = true // Modal controls (Blender-style) v6
+	setting_chaotic_pivot_rotation = false // v9: OFF = Blender median/active; ON = deliberate double own-ROT
 	setting_interface_compact = false
 	
 	setting_panel_left_bottom_size = 300
@@ -154,6 +155,14 @@ function settings_startup()
 	setting_wind_enable = true
 	
 	settings_load()
+	// v9: if no settings file existed, settings_load returned early;
+	// still apply the (clamped) default scale so label/metrics agree.
+	setting_interface_scale = clamp(setting_interface_scale, 0.7, 1.25)
+	if (ui_scale != setting_interface_scale)
+	{
+		ui_metrics_apply(setting_interface_scale)
+		interface_scale_set(setting_interface_scale)
+	}
 	languages_load()
 	interface_update_instant()
 }

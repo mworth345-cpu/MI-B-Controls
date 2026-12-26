@@ -373,14 +373,14 @@ namespace CppProject
 
 	void interface_scale_set(RealType factor)
 	{
-		factor = std::clamp(factor, 0.7, 1.5); // below 70% layout breaks on small screens
+		factor = std::clamp(factor, 0.7, 1.25); // v9 metrics scaling range 70-125%
 		if (App->scale == factor)
 		{
 			App->scalePending = -1.0;
 			return;
 		}
 
-		App->scalePending = factor; // v8: applied at next frame start
+		App->scalePending = factor; // v9: metrics factor only, never a coordinate transform; applied at frame start
 	}
 
 	IntType platform_get()
