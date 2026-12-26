@@ -151,10 +151,11 @@ function view_update_surface(view, cam)
 						
 					if (tl_edit.value_type[e_value_type.TRANSFORM_POS])
 					{
+						var pivotpos = tl_edit.world_pos;
 						// Modal controls (Blender-style): origin marker at pivot
 						if (setting_transform_pivot != 0 && tl_edit_amount >= 2)
 						{
-							var pivotpos = vec3(0);
+							pivotpos = vec3(0);
 							if (setting_transform_pivot = 2)
 							{
 								// v12: marker on the root-most selected ancestor
@@ -193,6 +194,32 @@ function view_update_surface(view, cam)
 					}
 				}
 				
+				// v12 axis guide lines (Brooks): modal G/R/S red/green/blue
+				// through pivot along orientation axes, 50% transparent;
+				// locked axis brighter (0.9) + thicker (3 lines).
+				if (view_control_modal && tl_edit != null)
+				{
+					var _guide_colors = [c_control_red, c_control_green, c_control_blue];
+					for (var _ax = 0; _ax < 3; _ax++)
+					{
+						var _od = view_control_orientation_axis(_ax);
+						var _dir = _od[1];
+						var _p1 = point3D_project(point3D_sub(pivotpos, vec3_mul(_dir, 256)), view_proj_matrix, content_width, content_height);
+						var _e1 = point3D_project_error;
+						var _p2 = point3D_project(point3D_add(pivotpos, vec3_mul(_dir, 256)), view_proj_matrix, content_width, content_height);
+						if (_e1 || point3D_project_error)
+							continue
+						var _locked = (view_control_modal_axis = _ax);
+						var _alpha = (_locked ? 0.9 : 0.5);
+						draw_line_ext(_p1[X] * view_overlay_scale_x, _p1[Y] * view_overlay_scale_y, _p2[X] * view_overlay_scale_x, _p2[Y] * view_overlay_scale_y, _guide_colors[_ax], _alpha)
+						if (_locked)
+						{
+							draw_line_ext(_p1[X] * view_overlay_scale_x, (_p1[Y] + 1) * view_overlay_scale_y, _p2[X] * view_overlay_scale_x, (_p2[Y] + 1) * view_overlay_scale_y, _guide_colors[_ax], _alpha)
+							draw_line_ext((_p1[X] + 1) * view_overlay_scale_x, _p1[Y] * view_overlay_scale_y, (_p2[X] + 1) * view_overlay_scale_x, _p2[Y] * view_overlay_scale_y, _guide_colors[_ax], _alpha)
+						}
+					}
+				}
+
 				// Alpha fix (v11: surface pixels, so render size, not content)
 				gpu_set_blendmode_ext(bm_src_color, bm_one)
 				draw_box(0, 0, render_width, render_height, false, c_black, 1)

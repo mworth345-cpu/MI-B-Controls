@@ -619,3 +619,5 @@ settings not added to MCP preferences); project format unchanged.
   active root follows, Individual=active root handle. One undo.
   Sky pixels intersect ground plane z=0 instead of sticky far-plane
   depth; group delta clamped 256 units (no wild fling).
+- Axis guide lines during modal G/R/S: red/green/blue through pivot
+  along orientation axes, 50% transparent, locked axis 0.9 + thicker.
