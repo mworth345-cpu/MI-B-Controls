@@ -497,7 +497,34 @@ function view_control_pivot_snapshot_take()
 	if (count < 2)
 		return 0
 	
-	median = ((setting_transform_pivot = 2 && tl_edit != null) ? point3D_copy(tl_edit.world_pos) : vec3_mul(median, 1 / count)) // v10: tl_edit null guard
+	if (setting_transform_pivot = 2 && tl_edit != null)
+	{
+		// v12 Active Element: pivot must be the origin of the root-most
+		// selected timeline that CONTAINS tl_edit, not tl_edit.world_pos
+		// itself. Viewport clicks select body parts, so tl_edit is often
+		// a part under a selected parent; the writer transforms the
+		// parent (root-most item), and pivoting on the part origin made
+		// the parent orbit the part while the part also inherited the
+		// parent rotation - active element looked like individual+pivot
+		// combined and the active object moved. Median never hit this
+		// (average of root-most origins). Resolving to the containing
+		// item guarantees the active item offset is exactly zero: its
+		// position is unchanged, ROT +total once, others orbit it.
+		median = point3D_copy(tl_edit.world_pos) // fallback if not contained
+		for (var i = 0; i < array_length(items); i++)
+		{
+			var _anc = tl_edit;
+			while (_anc != null && _anc != app && _anc != items[i][0])
+				_anc = _anc.parent
+			if (_anc = items[i][0])
+			{
+				median = point3D_copy(items[i][1])
+				break
+			}
+		}
+	}
+	else
+		median = vec3_mul(median, 1 / count)
 	view_control_pivot_median = median
 	view_control_pivot_items = items
 }

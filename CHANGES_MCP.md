@@ -594,3 +594,16 @@ Proof: tools/v11_features_sim.py ALL PASS; optimizations_sim updated
 for the new viewport options. No build/GUI verification; Brooks's
 editor check is the finish line. Bridge behaviour unchanged (new
 settings not added to MCP preferences); project format unchanged.
+
+## v12 active pivot + hidden toggles (2026-12-26)
+- Active Element rotation: pivot resolved to root-most selected
+  ancestor of tl_edit (containing snapshot item), not tl_edit.world_pos.
+  Viewport clicks select body parts under selected parents; pivoting on
+  the part origin made the parent orbit the part while the part also
+  inherited parent rotation (individual+pivot look, active moved).
+  Now active item offset exactly zero: position unchanged, ROT +total
+  once, others orbit active origin. Marker matches. Chaotic preserved.
+  Sim: rotate_snapshot_sim ALL PASS incl. v11-bug/v12-fixed checks.
+- Hidden from Settings UI (code/dependencies kept, forced off on
+  load/startup, not toggleable): "Hide gizmos during modal" and
+  automatic UI scaling. UI Scale % options remain and always apply.

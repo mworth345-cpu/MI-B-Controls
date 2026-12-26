@@ -54,7 +54,7 @@ function settings_startup()
 	setting_fade_gizmos = true
 	setting_camera_lock_mouse = (platform_get() != e_platform.MAC_OS)
 	setting_place_new = true
-	setting_interface_scale_auto = true
+	setting_interface_scale_auto = false // v12: toggle hidden, forced off (code kept)
 	setting_interface_scale = interface_scale_default_get()
 	setting_blender_modal_controls = true // Modal controls (Blender-style)
 	setting_transform_orientation = 0 // 0 Global, 1 Local, 2 Parent, 3 View

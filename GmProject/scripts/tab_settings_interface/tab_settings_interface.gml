@@ -51,9 +51,9 @@ function tab_settings_interface()
 	draw_button_menu("settingsinterfacescale", e_menu.LIST, dx, dy, dw, 24, setting_interface_scale, "UI Scale: " + string(setting_interface_scale * 100) + "%", action_setting_interface_scale)
 	tab_next()
 
-	tab_control_switch()
-	draw_switch("settingsinterfacescaleauto", dx, dy, setting_interface_scale_auto, action_setting_interface_scale_auto, "settingsinterfacescaleautotip")
-	tab_next()
+	// v12: automatic UI scaling toggle hidden at Brooks's request.
+	// Feature/code remains, setting forced off on load so the chosen
+	// UI Scale % above always applies; just not visible/toggleable.
 
 	// Language
 	tab_control_menu()

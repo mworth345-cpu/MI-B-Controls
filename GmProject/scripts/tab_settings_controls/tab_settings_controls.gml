@@ -180,9 +180,9 @@ function tab_settings_controls()
 	// v11: gizmo appearance (Tool = follow tool mode, Always = even when
 	// the tool/separate mode hides it, Hidden = never; modal keys still
 	// work, viewport overlays toggle still hides everything)
-	tab_control_switch()
-	draw_switch("settingshidegizmosmodal", dx, dy, setting_hide_gizmos_modal, action_setting_hide_gizmos_modal, "settingshidegizmosmodaltip")
-	tab_next()
+	// v12: "Hide gizmos during modal" toggle hidden at Brooks's request
+	// (unnecessary instability). Feature/code/dependencies remain,
+	// setting forced off on load; just not visible/toggleable.
 	
 	tab_control_togglebutton()
 	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_move = 0, action_setting_gizmo_move)

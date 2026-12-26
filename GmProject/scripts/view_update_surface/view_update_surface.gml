@@ -156,7 +156,18 @@ function view_update_surface(view, cam)
 						{
 							var pivotpos = vec3(0);
 							if (setting_transform_pivot = 2)
+							{
+								// v12: marker on the root-most selected ancestor
+								// of tl_edit (the actual Active pivot, see
+								// view_control_pivot_snapshot_take), not on a
+								// selected body part under a selected parent.
 								pivotpos = tl_edit.world_pos
+								var _anc2 = tl_edit;
+								while (_anc2 != null && _anc2 != app && !(_anc2.selected && !_anc2.parent_is_selected))
+									_anc2 = _anc2.parent
+								if (_anc2 != null && _anc2 != app)
+									pivotpos = _anc2.world_pos
+							}
 							else
 							{
 								var pcnt = 0;

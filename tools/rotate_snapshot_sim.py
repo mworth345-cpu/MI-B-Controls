@@ -346,4 +346,17 @@ for total in range(0, 721, 15):
 check("720 total exact, orbit back at start",
       close(a.rot, (0,0,725)) and close(a.pos, (-10,0,0)))
 
+# 10. v12 Active with tl_edit = body part under selected parent.
+# Old pivot = part world_pos (root + (0,6,12)); writer transforms the
+# root, so root orbited the part origin and moved. New pivot resolves
+# to containing root-most item: active root fixed, other orbits it.
+root_a, part_a, root_b = (-10,0,0), (-10,6,12), (10,0,0)
+old_a = vadd(part_a, rodrigues(vsub(root_a, part_a), (0,0,1), -90))
+check("v11 active-part pivot moved active root (bug)", not close(old_a, root_a, 1e-6))
+a = TL("a", root_a, (0,0,0)); b = TL("b", root_b, (0,0,0))
+Gesture([a, b], 2, (0,0,1), orient_axis=2).apply_total(90)
+check("v12 active root fixed, b orbits active origin, ROT+90 once",
+      close(a.pos, root_a) and close(b.pos, (-10,-20,0))
+      and close(a.rot, (0,0,90)) and close(b.rot, (0,0,90)))
+
 print("ALL PASS")
