@@ -400,8 +400,8 @@ function view_control_pivot_rotate(axis, total_degrees)
 	if (view_control_pivot_items = [])
 		return 0
 	
-	var median = view_control_pivot_snapshot[0];
-	var items = view_control_pivot_snapshot[1];
+	var median = view_control_pivot_median;
+	var items = view_control_pivot_items;
 	var rot = vec3(0);
 	rot[axis] = total_degrees
 	var rmat = matrix_build(0, 0, 0, rot[X], rot[Y], rot[Z], 1, 1, 1);
@@ -425,8 +425,8 @@ function view_control_pivot_scale(axis, factor)
 	if (view_control_pivot_items = [])
 		return 0
 	
-	var median = view_control_pivot_snapshot[0];
-	var items = view_control_pivot_snapshot[1];
+	var median = view_control_pivot_median;
+	var items = view_control_pivot_items;
 	
 	view_control_pivot_register_pos()
 	
