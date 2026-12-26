@@ -188,3 +188,4 @@ POS/ROT/SCA values).
 - Single R = view-axis rotation (mouse angle around pivot screen center);
   X/Y/Z orientation axis lock; R,R free/trackball.
 Bridge behaviour and project format unchanged.
+- Text readability: present pass used nearest-neighbor filtering, garbling text when UI scale != 100%; now linear filtering when scaled.

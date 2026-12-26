@@ -146,7 +146,7 @@ namespace CppProject
 		// Draw rendered surface
 		GFX->surface = surface;
 		GFX->SetCulling(false);
-		gpu_set_texfilter(false);
+		gpu_set_texfilter(App->scale != 1.0); // v6: linear filter when UI-scaled, nearest garbles text
 		draw_surface_ext(surface->id, 0, 0, App->scale, App->scale, 0.0, -1, 1.0);
 		GFX->SubmitBatch();
 		GFX->SetCulling(true);
