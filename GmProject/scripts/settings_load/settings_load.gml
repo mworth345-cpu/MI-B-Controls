@@ -134,6 +134,7 @@ function settings_load()
 				setting_interface_scale = interface_scale_default_get()
 			else
 				setting_interface_scale = value_get_real(interfacemap[?"scale"], setting_interface_scale)
+			setting_interface_scale = clamp(setting_interface_scale, 0.7, 1.5)
 			interface_scale_set(setting_interface_scale)
 			setting_blender_modal_controls = value_get_real(interfacemap[?"blender_modal_controls"], setting_blender_modal_controls)
 			setting_transform_orientation = clamp(value_get_real(interfacemap[?"transform_orientation"], setting_transform_orientation), 0, 3)

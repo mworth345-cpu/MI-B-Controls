@@ -32,6 +32,11 @@ function panel_area_draw()
 	panel_map[?"left_secondary"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right_secondary"].size_real + panel_map[?"right"].size_real - panel_area_width)
 	panel_map[?"left"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real - panel_area_width)
 	panel_map[?"bottom"].size_real -= max(0, panel_map[?"top"].size_real + panel_map[?"bottom"].size_real - panel_area_height)
+	panel_map[?"right"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real - panel_area_width)
+	panel_map[?"right_secondary"].size_real -= max(0, panel_map[?"left"].size_real + panel_map[?"left_secondary"].size_real + panel_map[?"right"].size_real + panel_map[?"right_secondary"].size_real - panel_area_width)
+	panel_map[?"top"].size_real -= max(0, panel_map[?"top"].size_real + panel_map[?"bottom"].size_real - panel_area_height)
+	with (obj_panel)
+		size_real = max(0, size_real)
 	
 	// Set max size
 	panel_map[?"left"].size_real = min(panel_map[?"left"].size_real, panel_area_width)

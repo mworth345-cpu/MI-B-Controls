@@ -158,3 +158,9 @@ Bridge behaviour unchanged.
   gizmo math is parent-space). Gizmo arrows/rings still draw parent-space.
 Bridge behaviour and project format unchanged (tools only set normal
 POS/ROT/SCA values).
+- UI Scale layout fix (Brooks screenshot at 50%: panels overlapped/clipped):
+  range restricted to 70%-150% (50/60/200 removed, clamped in action, load
+  and C++), changing scale forces layout reflow (window_width reset),
+  compact row heights key off physical height so 70-90% stays compact, and
+  panel overlap prevention now shrinks right/top panels too and never goes
+  negative. 70/75/80% on 1366x768 is the intended smaller-UI range.

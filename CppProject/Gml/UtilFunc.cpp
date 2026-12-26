@@ -373,7 +373,7 @@ namespace CppProject
 
 	void interface_scale_set(RealType factor)
 	{
-		factor = std::clamp(factor, 0.5, 2.0);
+		factor = std::clamp(factor, 0.7, 1.5); // below 70% layout breaks on small screens
 		if (App->scale == factor)
 			return;
 
