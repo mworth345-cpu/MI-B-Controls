@@ -115,7 +115,7 @@ function view_control_scale(view)
 				view_control_modal_reset()
 				app_mouse_clear()
 			}
-			view_control_pivot_snapshot = null
+			view_control_pivot_items = []
 			window_busy = ""
 			view_control_edit = null
 			view_control_plane = false
@@ -169,7 +169,7 @@ function view_control_scale(view)
 				view_control_modal_reset()
 				app_mouse_clear()
 			}
-			view_control_pivot_snapshot = null
+			view_control_pivot_items = []
 			window_busy = ""
 			view_control_edit = null
 			view_control_matrix = null
@@ -206,7 +206,7 @@ function view_control_scale(view)
 			action_tl_frame_scale_all_axis(scaleval, true)
 			
 			// Modal controls (Blender-style): Median Point for uniform scale
-			if (view_control_pivot_snapshot != null)
+			if (array_length(view_control_pivot_items) > 0)
 			{
 				view_control_modal_set_start(action_tl_frame_pos_xyz)
 				view_control_pivot_scale(-1, view_control_scale_amount)
@@ -225,7 +225,7 @@ function view_control_scale(view)
 				view_control_modal_reset()
 				app_mouse_clear()
 			}
-			view_control_pivot_snapshot = null
+			view_control_pivot_items = []
 			window_busy = ""
 			view_control_edit = null
 			view_control_scale_amount = 1

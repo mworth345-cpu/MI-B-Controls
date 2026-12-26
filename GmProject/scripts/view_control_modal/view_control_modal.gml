@@ -242,7 +242,7 @@ function view_control_modal_reset()
 	view_control_modal_axis = -1
 	view_control_modal_committed = false
 	view_control_modal_cancelled = false
-	view_control_pivot_snapshot = null
+	view_control_pivot_items = []
 }
 
 /// view_control_modal_set_start(script)
@@ -335,7 +335,7 @@ function view_control_orientation_axis(axis)
 function view_control_pivot_snapshot_take()
 {
 	// Modal controls (Blender-style)
-	view_control_pivot_snapshot = null
+	view_control_pivot_items = []
 	
 	if (setting_transform_pivot != 1 || tl_edit_amount < 2)
 		return 0
@@ -360,7 +360,8 @@ function view_control_pivot_snapshot_take()
 		return 0
 	
 	median = vec3_mul(median, 1 / count)
-	view_control_pivot_snapshot = [median, items]
+	view_control_pivot_median = median
+	view_control_pivot_items = items
 }
 
 /// view_control_pivot_apply_offset(item, new_world)
@@ -396,7 +397,7 @@ function view_control_pivot_register_pos()
 function view_control_pivot_rotate(axis, total_degrees)
 {
 	// Modal controls (Blender-style)
-	if (view_control_pivot_snapshot = null)
+	if (view_control_pivot_items = [])
 		return 0
 	
 	var median = view_control_pivot_snapshot[0];
@@ -421,7 +422,7 @@ function view_control_pivot_rotate(axis, total_degrees)
 function view_control_pivot_scale(axis, factor)
 {
 	// Modal controls (Blender-style)
-	if (view_control_pivot_snapshot = null)
+	if (view_control_pivot_items = [])
 		return 0
 	
 	var median = view_control_pivot_snapshot[0];

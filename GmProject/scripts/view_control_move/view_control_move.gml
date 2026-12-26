@@ -99,7 +99,7 @@ function view_control_move(view)
 				view_control_modal_reset()
 				app_mouse_clear()
 			}
-			view_control_pivot_snapshot = null
+			view_control_pivot_items = []
 			window_busy = ""
 			view_control_edit = null
 			view_control_plane = false
@@ -182,7 +182,7 @@ function view_control_move(view)
 				view_control_modal_reset()
 				app_mouse_clear()
 			}
-			view_control_pivot_snapshot = null
+			view_control_pivot_items = []
 			window_busy = ""
 			view_control_edit = null
 			view_control_value = 0

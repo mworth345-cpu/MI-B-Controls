@@ -75,7 +75,8 @@ function app_startup_interface_views()
 	view_control_modal_committed = false
 	view_control_modal_cancelled = false
 	// Modal controls (Blender-style): orientation/pivot/box-select state
-	view_control_pivot_snapshot = null
+	view_control_pivot_median = vec3(0)
+	view_control_pivot_items = []
 	view_control_box_select = false
 	view_control_box_view = null
 	view_control_box_start = [0, 0]
