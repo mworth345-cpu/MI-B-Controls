@@ -335,15 +335,16 @@ function view_control_pivot_snapshot_take()
 	var median = vec3(0);
 	var count = 0;
 	
-	with (obj_timeline)
+	for (var n = 0; n < instance_number(obj_timeline); n++)
 	{
-		if (!selected || hide)
+		var tl = instance_find(obj_timeline, n);
+		if (!tl.selected || tl.hide)
 			continue
 		
-		var pmat = array_copy_1d(matrix_parent);
+		var pmat = array_copy_1d(tl.matrix_parent);
 		matrix_remove_scale(pmat)
-		items[array_length(items)] = [id, point3D_copy(world_pos), point3D(value[e_value.POS_X], value[e_value.POS_Y], value[e_value.POS_Z]), pmat]
-		median = point3D_add(median, world_pos)
+		items[array_length(items)] = [tl, point3D_copy(tl.world_pos), point3D(tl.value[e_value.POS_X], tl.value[e_value.POS_Y], tl.value[e_value.POS_Z]), pmat]
+		median = point3D_add(median, tl.world_pos)
 		count++
 	}
 	
@@ -365,13 +366,10 @@ function view_control_pivot_apply_offset(item, new_world)
 	var delta_world = point3D_sub(new_world, item[1]);
 	var delta_parent = vec3_mul_matrix(delta_world, matrix_inverse(item[3]));
 	
-	with (tl)
-	{
-		value[e_value.POS_X] = item[2][X] + delta_parent[X] / max(0.0001, value_inherit[e_value.SCA_X])
-		value[e_value.POS_Y] = item[2][Y] + delta_parent[Y] / max(0.0001, value_inherit[e_value.SCA_Y])
-		value[e_value.POS_Z] = item[2][Z] + delta_parent[Z] / max(0.0001, value_inherit[e_value.SCA_Z])
-		update_matrix = true
-	}
+	tl.value[e_value.POS_X] = item[2][X] + delta_parent[X] / max(0.0001, tl.value_inherit[e_value.SCA_X])
+	tl.value[e_value.POS_Y] = item[2][Y] + delta_parent[Y] / max(0.0001, tl.value_inherit[e_value.SCA_Y])
+	tl.value[e_value.POS_Z] = item[2][Z] + delta_parent[Z] / max(0.0001, tl.value_inherit[e_value.SCA_Z])
+	tl.update_matrix = true
 }
 
 function view_control_pivot_register_pos()
@@ -487,17 +485,21 @@ function view_control_box_select_update(view)
 		tl_deselect_all()
 	}
 	
-	with (obj_timeline)
+	for (var n = 0; n < instance_number(obj_timeline); n++)
 	{
-		if (hide || !value_inherit[e_value.VISIBLE] || selected)
+		var tl = instance_find(obj_timeline, n);
+		if (tl.hide || !tl.value_inherit[e_value.VISIBLE] || tl.selected)
 			continue
 		
-		var coord = point3D_project(world_pos, view_proj_matrix, content_width, content_height);
+		var coord = point3D_project(tl.world_pos, view_proj_matrix, content_width, content_height);
 		if (point3D_project_error)
 			continue
 		
 		if (coord[X] >= bx1 && coord[X] <= bx2 && coord[Y] >= by1 && coord[Y] <= by2)
-			tl_select()
+		{
+			with (tl)
+				tl_select()
+		}
 	}
 	
 	view_control_box_select = false
