@@ -878,7 +878,7 @@ function mcp_set_environment_value(name, val)
 			action_background_ambient_color(val); return true
 		case "biome":
 			if (!is_string(val)) return false
-			action_background_biome(val); return true
+			action_background_biome(string(val)); return true
 		case "fog_color":
 			if (is_string(val)) val = hex_to_color(val)
 			if (!is_real(val)) return false
@@ -916,7 +916,7 @@ function mcp_set_environment_value(name, val)
 			action_background_ground_show(val); return true
 		case "ground_slot":
 			if (!is_string(val)) return false
-			action_background_ground_slot(val); return true
+			action_background_ground_slot(string(val)); return true
 		case "image_box_mapped":
 			action_background_image_box_mapped(val); return true
 		case "image_rotation":
@@ -928,7 +928,7 @@ function mcp_set_environment_value(name, val)
 			action_background_image_stretch(val); return true
 		case "image_type":
 			if (!is_string(val)) return false
-			action_background_image_type(val); return true
+			action_background_image_type(string(val)); return true
 		case "leaves_acacia_color":
 			if (is_string(val)) val = hex_to_color(val)
 			if (!is_real(val)) return false
@@ -970,7 +970,7 @@ function mcp_set_environment_value(name, val)
 			action_background_sky_clouds_height(val, false); return true
 		case "sky_clouds_mode":
 			if (!is_string(val)) return false
-			action_background_sky_clouds_mode(val); return true
+			action_background_sky_clouds_mode(string(val)); return true
 		case "sky_clouds_offset":
 			if (!is_real(val) && !is_bool(val)) return false
 			action_background_sky_clouds_offset(val, false); return true
@@ -1123,7 +1123,7 @@ function mcp_set_render_value(name, val)
 			action_project_render_alpha_mode(val); return true
 		case "bend_style":
 			if (!is_string(val)) return false
-			action_project_bend_style(val); return true
+			action_project_bend_style(string(val)); return true
 		case "block_emissive":
 			if (!is_real(val) && !is_bool(val)) return false
 			action_project_render_block_emissive(val * 100, false); return true
@@ -1328,7 +1328,7 @@ function mcp_set_preference_value(name, val)
 			action_setting_move_speed(val, false); return true
 		case "project_folder":
 			if (!is_string(val)) return false
-			action_setting_project_folder(val); return true
+			action_setting_project_folder(string(val)); return true
 		case "reduced_motion":
 			action_setting_reduced_motion(val); return true
 		case "scenery_remove_edges":
