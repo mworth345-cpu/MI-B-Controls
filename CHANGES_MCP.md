@@ -670,3 +670,23 @@ settings not added to MCP preferences); project format unchanged.
   the local after the with block (as scale already did). Bend rings
   also anchored at pivot/3D cursor. All pivot modes share
   view_control_pivot_world_current() with marker/guides.
+
+## v16 view/free rotation rigid matrix writer (2026-12-26)
+- Root cause (all versions, Brooks): view-axis R and free R,R in
+  Median/Active orbited plus extra individual spin. Trace showed no
+  engine double-apply: the one snapshot writer itself computed
+  ROT = begin_rot + comp*total, adding Euler components of the
+  (diagonal) view axis. That is not a rigid rotation about that
+  axis: 90 degrees about a diagonal axis produced a 99.3 degree
+  orientation about the wrong axis, while origins orbited exactly
+  90. Axis-aligned locks were exact, which is why v12 looked fixed.
+- Fix: view/free final transform computed as a matrix from the
+  begin snapshot. World orientation = begin orientation then
+  Q = Rodrigues(axis, -total) (ROT sense, same as orbit); own
+  Euler decomposed from own_begin * parent * Q * inverse(parent),
+  written once together with POS (live + keyframes, one batch).
+  Free R,R accumulates Q as a matrix per advance. Chaotic toggle
+  preserved (own Q angle x2, orbit once). Axis-locked rotation
+  unchanged (v12 single-axis write). Sim: diagonal view 90
+  Median/Active/parented/chaotic/free orientation == begin then Q
+  exactly, origins orbit 90, writer idempotent, kf == live.

@@ -1013,6 +1013,7 @@ function view_control_rotate_snapshot_clear()
 	view_control_rotate_total = 0
 	view_control_rotate_factor = 1
 	view_control_rotate_free = false
+	view_control_rotate_matrix_mode = false // v16
 	view_control_rotate_wrap_x = mouse_wrap_x
 	view_control_rotate_wrap_y = mouse_wrap_y
 	view_control_rotate_free_last_x = -99999 // v14: free advance once per mouse position/frame
@@ -1038,6 +1039,7 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 	view_control_rotate_axis_world = vec3_normalize(world_axis)
 	view_control_rotate_total = 0
 	view_control_rotate_free = free
+	view_control_rotate_matrix_mode = (orient_axis < 0) // v16: view/free only; axis-locked keeps v12 single-axis write
 	view_control_rotate_wrap_x = mouse_wrap_x
 	view_control_rotate_wrap_y = mouse_wrap_y
 	view_control_modal_angle_valid = false // v12: re-baseline bounded total
@@ -1100,16 +1102,17 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 			pmat,
 			point3D(_tl.value_inherit[e_value.SCA_X], _tl.value_inherit[e_value.SCA_Y], _tl.value_inherit[e_value.SCA_Z]),
 			comp,
-			vec3(0),
+			[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1], // v16: intended free-rotation matrix Q (was Euler acc)
 			orbit,
-			point3D_copy(_tl.world_pos)]
+			point3D_copy(_tl.world_pos),
+			vec3(0)] // v16: Euler reference only, for decomposition continuity
 	}
 }
 
 /// view_control_rotate_free_advance(world_axis, delta)
 /// @desc v9: R,R trackball has no single total axis, so the intended
-/// rotation is accumulated as state (per-root Euler components in the
-/// begin frame + intended orbit world position). The writer still only
+/// rotation is accumulated as state (per-root intended rotation
+/// MATRIX item[7] + intended orbit world position; v16). The writer still only
 /// sets begin + intended, so repeat writer calls stay idempotent; the
 /// mouse delta enters exactly once, here.
 function view_control_rotate_free_advance(world_axis, delta)
@@ -1119,7 +1122,15 @@ function view_control_rotate_free_advance(world_axis, delta)
 		var item = view_control_rotate_snapshot[r];
 		var own = matrix_build(0, 0, 0, item[2][X], item[2][Y], item[2][Z], 1, 1, 1);
 		var comp = vec3_normalize(vec3_mul_matrix(world_axis, matrix_inverse(matrix_multiply(own, item[4]))));
-		item[7] = point3D(item[7][X] + delta * comp[X], item[7][Y] + delta * comp[Y], item[7][Z] + delta * comp[Z])
+		// v16: accumulate the intended rotation as a MATRIX. Adding
+		// Euler components (comp*delta) is not a rigid rotation about
+		// world_axis: a 90 degree diagonal view rotation produced a
+		// 99.3 degree orientation about the wrong axis, i.e. orbit
+		// plus extra individual spin in Median/Active (all versions;
+		// axis-aligned locks were exact, hence v12 looked fixed).
+		// Chaotic factor applies to own spin only; orbit stays once.
+		item[7] = matrix_multiply(item[7], view_control_rotate_axis_matrix(world_axis, -delta * view_control_rotate_factor))
+		item[10] = point3D(item[10][X] + delta * comp[X], item[10][Y] + delta * comp[Y], item[10][Z] + delta * comp[Z])
 		if (item[8])
 		{
 			var offset = point3D_sub(item[9], view_control_rotate_pivot);
@@ -1127,6 +1138,66 @@ function view_control_rotate_free_advance(world_axis, delta)
 		}
 		view_control_rotate_snapshot[r] = item
 	}
+}
+
+
+/// view_control_rotate_axis_matrix(axis, angle_deg)
+/// @desc v16: Rodrigues rotation matrix (16-array, column-major as
+/// matrix_build/matrix_multiply) rotating vectors by angle_deg about
+/// axis, same sense as vec3_rotate_axis_angle(v, axis, degtorad(angle)).
+function view_control_rotate_axis_matrix(axis, angle_deg)
+{
+	var a = vec3_normalize(axis);
+	var c = dcos(angle_deg);
+	var s = dsin(angle_deg);
+	var t = 1 - c;
+	// Rows of R; array index = col*4+row
+	return [c + a[X]*a[X]*t,        a[Y]*a[X]*t + a[Z]*s,  a[Z]*a[X]*t - a[Y]*s, 0,
+	        a[X]*a[Y]*t - a[Z]*s,  c + a[Y]*a[Y]*t,        a[Z]*a[Y]*t + a[X]*s, 0,
+	        a[X]*a[Z]*t + a[Y]*s,  a[Y]*a[Z]*t - a[X]*s,  c + a[Z]*a[Z]*t,       0,
+	        0, 0, 0, 1]
+}
+
+/// view_control_rotate_euler_from_own(own, reference)
+/// @desc v16: decompose an own-orientation matrix (as matrix_build
+/// rotation-only produces: transpose(Rz*Rx*Ry)) back to ROT_X/Y/Z
+/// degrees. In 16-array indices (verified symbolically against
+/// matrix_build): own[6]=-sin(x), own[2]=sin(y)cos(x),
+/// own[10]=cos(y)cos(x), own[4]=sin(z)cos(x), own[5]=cos(z)cos(x).
+/// Picks the equivalent representation (incl. 180-x/y+180/z+180 and
+/// +-360 shifts) closest to reference, for keyframe continuity.
+function view_control_rotate_euler_from_own(own, reference)
+{
+	var ex = radtodeg(arcsin(clamp(-own[6], -1, 1)));
+	var ey, ez;
+	if (abs(dcos(ex)) < 0.000001)
+	{
+		ey = 0
+		ez = radtodeg(arctan2(-own[1], own[0]))
+	}
+	else
+	{
+		ey = radtodeg(arctan2(own[2], own[10]))
+		ez = radtodeg(arctan2(own[4], own[5]))
+	}
+	var best = point3D(ex, ey, ez);
+	var best_dist = 999999999;
+	for (var cand = 0; cand < 2; cand++)
+	{
+		var cx = (cand = 0 ? ex : 180 - ex);
+		var cy = (cand = 0 ? ey : ey + 180);
+		var cz = (cand = 0 ? ez : ez + 180);
+		cx += 360 * round((reference[X] - cx) / 360)
+		cy += 360 * round((reference[Y] - cy) / 360)
+		cz += 360 * round((reference[Z] - cz) / 360)
+		var dist = power(cx - reference[X], 2) + power(cy - reference[Y], 2) + power(cz - reference[Z], 2);
+		if (dist < best_dist)
+		{
+			best_dist = dist
+			best = point3D(cx, cy, cz)
+		}
+	}
+	return best
 }
 
 /// view_control_rotate_apply_total()
@@ -1189,11 +1260,30 @@ function view_control_rotate_apply_total()
 	{
 		var item = view_control_rotate_snapshot[r];
 		var rot_delta;
-		if (view_control_rotate_free)
-			rot_delta = vec3_mul(item[7], view_control_rotate_factor)
+		var final_rot;
+		if (view_control_rotate_matrix_mode)
+		{
+			// v16 rigid matrix writer (view-axis R and free R,R): final
+			// world orientation = begin orientation, then Q (Rodrigues
+			// -total about the view axis, matching ROT sense/orbit), so
+			// own spin and origin orbit are the SAME rotation, exactly
+			// once. Own Euler values are decomposed from that matrix
+			// (own_final = own_begin * parent * Q * inverse(parent))
+			// and written once, together with POS below. The old
+			// begin_rot + comp*total Euler addition overshot diagonal
+			// axes (90 -> 99.3 degrees) = the extra individual spin.
+			var _q = (view_control_rotate_free ? item[7] : view_control_rotate_axis_matrix(view_control_rotate_axis_world, -view_control_rotate_total * view_control_rotate_factor));
+			var _own_begin = matrix_build(0, 0, 0, item[2][X], item[2][Y], item[2][Z], 1, 1, 1);
+			var _own_final = matrix_multiply(matrix_multiply(matrix_multiply(_own_begin, item[4]), _q), matrix_inverse(item[4]));
+			var _ref = (view_control_rotate_free ? point3D_add(item[2], vec3_mul(item[10], view_control_rotate_factor)) : point3D_add(item[2], vec3_mul(item[6], view_control_rotate_total * view_control_rotate_factor)));
+			final_rot = view_control_rotate_euler_from_own(_own_final, _ref)
+			rot_delta = point3D_sub(final_rot, item[2])
+		}
 		else
+		{
 			rot_delta = vec3_mul(item[6], view_control_rotate_total * view_control_rotate_factor)
-		var final_rot = point3D_add(item[2], rot_delta);
+			final_rot = point3D_add(item[2], rot_delta)
+		}
 		var final_pos = point3D_copy(item[1]);
 		if (item[8])
 		{

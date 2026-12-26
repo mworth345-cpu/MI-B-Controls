@@ -21,7 +21,14 @@ Mirrors the ACTUAL GML/C++ semantics, not idealized math:
 - Snapshot/writer mirror view_control_rotate_snapshot_take /
   view_control_rotate_apply_total (view_control_modal.gml):
     comp  = normalize(axis_world * inverse(multiply(own, pmat)))
-    ROT   = begin_rot + comp * total * factor   (factor 2 = chaotic+pivot)
+    ROT   = begin_rot + comp * total * factor   (axis-locked only)
+    v16 view/free (orient_axis<0): rigid matrix writer. Euler comp
+    addition is NOT a rotation about a diagonal axis (90deg view
+    rotation -> 99.3deg orientation, wrong axis = orbit + extra
+    individual spin, Brooks all versions). Final world orientation
+    = begin orientation then Q=Rodrigues(axis,-total*factor); own
+    Euler decomposed from own_begin*pmat*Q*inverse(pmat). Free
+    accumulates Q as a matrix per advance.
     POS   = begin_pos + (inverse(pmat) * orbit_delta_world)/inherit_sca
   POS is parent-space; world_pos is the translation of
   multiply(matrix_local, matrix_parent) as in tl_update_matrix.
@@ -178,6 +185,7 @@ class Gesture:
         self.axis = vnorm(axis_world)
         self.factor = 2 if (chaotic and self.has_pivot) else 1
         self.free, self.orbit_sign = free, orbit_sign
+        self.matrix_mode = orient_axis < 0  # v16 view/free
         self.history = history if history is not None else {"old": {}, "new": {}}
         self.kf_begin = {}
         self.items = []
@@ -196,7 +204,7 @@ class Gesture:
                 axis, mat_inverse(mat_mul(own, pmat))))
             self.items.append(dict(tl=t, begin_pos=t.pos, begin_rot=t.rot,
                                    begin_world=t.world, pmat=pmat, comp=comp,
-                                   acc=(0,0,0),
+                                   acc=list(IDENT), ref=(0,0,0),
                                    orbit=self.has_pivot and not t.hidden,
                                    orbit_world=t.world))
     def free_advance(self, axis, delta):
@@ -205,7 +213,8 @@ class Gesture:
             own = matrix_build((0,0,0), it["begin_rot"], (1,1,1))
             comp = vnorm(vec_mul_matrix(
                 vnorm(axis), mat_inverse(mat_mul(own, it["pmat"]))))
-            it["acc"] = vadd(it["acc"], vmul(comp, delta))
+            it["acc"] = mat_mul(it["acc"], orbit_rotation(axis, delta * self.factor))
+            it["ref"] = vadd(it["ref"], vmul(comp, delta))
             if it["orbit"]:
                 it["orbit_world"] = vadd(self.pivot, rodrigues(
                     vsub(it["orbit_world"], self.pivot), axis,
@@ -219,9 +228,20 @@ class Gesture:
                     self.history["old"][t.name] = (t.kf_pos, t.kf_rot)
         for it in self.items:
             t = it["tl"]
-            rot_delta = vmul(it["acc"] if self.free else vmul(it["comp"], total),
-                             self.factor)
-            final_rot = vadd(it["begin_rot"], rot_delta)
+            if self.matrix_mode:
+                q = it["acc"] if self.free else orbit_rotation(
+                    self.axis, total * self.factor)
+                own_begin = matrix_build((0,0,0), it["begin_rot"], (1,1,1))
+                own_final = mat_mul(mat_mul(mat_mul(own_begin, it["pmat"]), q),
+                                    mat_inverse(it["pmat"]))
+                ref = vadd(it["begin_rot"], vmul(
+                    it["ref"] if self.free else vmul(it["comp"], total),
+                    self.factor))
+                final_rot = euler_from_own(own_final, ref)
+                rot_delta = vsub(final_rot, it["begin_rot"])
+            else:
+                rot_delta = vmul(it["comp"], total * self.factor)
+                final_rot = vadd(it["begin_rot"], rot_delta)
             final_pos = it["begin_pos"]
             if it["orbit"]:
                 new_world = it["orbit_world"] if self.free else vadd(
@@ -246,6 +266,23 @@ def orbit_rotation(axis, total):
                  [cols[0][1], cols[1][1], cols[2][1], 0],
                  [cols[0][2], cols[1][2], cols[2][2], 0],
                  [0, 0, 0, 1]])
+
+def euler_from_own(own, reference):
+    """Mirror view_control_rotate_euler_from_own (GML)."""
+    ex = math.degrees(math.asin(max(-1, min(1, -own[6]))))
+    if abs(math.cos(math.radians(ex))) < 1e-6:
+        ey, ez = 0.0, math.degrees(math.atan2(-own[1], own[0]))
+    else:
+        ey = math.degrees(math.atan2(own[2], own[10]))
+        ez = math.degrees(math.atan2(own[4], own[5]))
+    best, best_dist = None, 1e18
+    for cx, cy, cz in ((ex, ey, ez), (180-ex, ey+180, ez+180)):
+        cand = tuple(v + 360*round((r-v)/360)
+                     for v, r in zip((cx, cy, cz), reference))
+        dist = sum((v-r)**2 for v, r in zip(cand, reference))
+        if dist < best_dist:
+            best, best_dist = cand, dist
+    return best
 
 # 1. Parents-only median Global Z90 (2 Steves, roots, identity parent).
 a = TL("a", (-10,0,0), (0,0,10)); b = TL("b", (10,0,0), (0,0,-20))
@@ -358,5 +395,63 @@ Gesture([a, b], 2, (0,0,1), orient_axis=2).apply_total(90)
 check("v12 active root fixed, b orbits active origin, ROT+90 once",
       close(a.pos, root_a) and close(b.pos, (-10,-20,0))
       and close(a.rot, (0,0,90)) and close(b.rot, (0,0,90)))
+
+# 11. v16 diagonal view-axis R, Median/Active, tilted begins.
+axis = vnorm((0.5, -0.7, 0.51))
+# old Euler-comp writer demonstrably overshoots:
+old_rot = vmul(axis, 90)
+old_m = matrix_build((0,0,0), old_rot, (1,1,1))
+old_ang = math.degrees(math.acos(max(-1, min(1, (old_m[0]+old_m[5]+old_m[10]-1)/2))))
+check("v15 Euler-comp 90deg diagonal -> 99.3deg orientation (extra spin)",
+      abs(old_ang - 99.3) < 0.1)
+for mode, name in ((1, "median"), (2, "active")):
+    a = TL("a", (-10,0,0), (10,20,30)); b = TL("b", (10,5,-3), (-15,5,40))
+    bw = {t.name: t.world for t in (a, b)}
+    bo = {t.name: t.orientation for t in (a, b)}
+    g = Gesture([a, b], mode, axis, orient_axis=-2)
+    pivot = g.pivot
+    for total in (15, 45, 90, 90):  # repeat writer idempotent
+        g.apply_total(total)
+    check(f"v16 {name} view90 orientation == begin then Q(-90) exactly once",
+          all(close(t.orientation,
+                    mat_mul(bo[t.name], orbit_rotation(axis, 90)), 1e-9)
+              for t in (a, b)))
+    check(f"v16 {name} view90 origins orbit -90 about pivot, kf==live",
+          all(close(t.world, vadd(pivot, rodrigues(
+                  vsub(bw[t.name], pivot), axis, -90)), 1e-9)
+              and close(t.kf_rot, t.rot) and close(t.kf_pos, t.pos)
+              for t in (a, b)))
+    if mode == 2:
+        check("v16 active view90 active origin fixed", close(a.world, bw["a"], 1e-9))
+# parented + chaotic view
+pmat = matrix_build((100,50,0), (0,0,30), (2,2,2))
+a = TL("a", (-5,0,0), (10,0,20), parent_mat=pmat, inherit_sca=(2,2,2))
+b = TL("b", (5,0,0), (0,10,-20), parent_mat=pmat, inherit_sca=(2,2,2))
+bo = {t.name: t.orientation for t in (a, b)}
+bw = {t.name: t.world for t in (a, b)}
+g = Gesture([a, b], 1, axis, orient_axis=-2, chaotic=True)
+g.apply_total(90)
+check("v16 chaotic view90: own Q(-180), orbit once Q(-90)",
+      all(close(t.orientation,
+                mat_mul(bo[t.name], orbit_rotation(axis, 180)), 1e-9)
+          and close(t.world, vadd(g.pivot, rodrigues(
+              vsub(bw[t.name], g.pivot), axis, -90)), 1e-9)
+          for t in (a, b)))
+# free diagonal multi-segment median
+a = TL("a", (-10,0,0), (10,20,30)); b = TL("b", (10,5,-3), (-15,5,40))
+bo = {t.name: t.orientation for t in (a, b)}
+bw = {t.name: t.world for t in (a, b)}
+g = Gesture([a, b], 1, axis, orient_axis=-1, free=True)
+q = list(IDENT)
+for ax, d in ((axis, 40), (vnorm((1,0.2,-0.3)), 35), (axis, 50)):
+    g.free_advance(ax, d)
+    q = mat_mul(q, orbit_rotation(ax, d))
+g.apply_total(0); once = (a.pos, a.rot, b.pos, b.rot); g.apply_total(0)
+check("v16 free diagonal median orientation == begin then Q, idempotent",
+      all(close(t.orientation, mat_mul(bo[t.name], q), 1e-9) for t in (a, b))
+      and (a.pos, a.rot, b.pos, b.rot) == once)
+check("v16 free origins orbited by same Q",
+      all(close(t.world, vadd(g.pivot, vec_mul_matrix(
+              vsub(bw[t.name], g.pivot), q)), 1e-9) for t in (a, b)))
 
 print("ALL PASS")

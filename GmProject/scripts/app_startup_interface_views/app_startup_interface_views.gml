@@ -105,6 +105,7 @@ function app_startup_interface_views()
 	view_control_rotate_total = 0
 	view_control_rotate_factor = 1
 	view_control_rotate_free = false
+	view_control_rotate_matrix_mode = false // v16: view/free rigid matrix rotation
 	view_control_rotate_wrap_x = 0
 	view_control_rotate_wrap_y = 0
 	view_control_rotate_free_last_x = -99999 // v14
