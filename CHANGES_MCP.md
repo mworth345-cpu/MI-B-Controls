@@ -611,3 +611,6 @@ settings not added to MCP preferences); project format unchanged.
   accumulated noise when mouse near centre (Active footage ROT
   -281 -> 1045). Dead zone 24px re-baselines, delta clamped +-45/frame,
   baseline = last angle. Gizmo ring drag same clamp/dead zone.
+- Axis-locked rotation writes only locked axis value (no X/Y leak
+  from Euler decomposition of world axis on tilted objects), all
+  pivot modes/orientations. View/free rotation unchanged.

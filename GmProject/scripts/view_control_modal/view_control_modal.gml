@@ -1016,7 +1016,21 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 		var pmat = array_copy_1d(_tl.matrix_parent);
 		matrix_remove_scale(pmat)
 		var own = matrix_build(0, 0, 0, _tl.value[e_value.ROT_X], _tl.value[e_value.ROT_Y], _tl.value[e_value.ROT_Z], 1, 1, 1);
-		var comp = vec3_normalize(vec3_mul_matrix(axis_world, matrix_inverse(matrix_multiply(own, pmat))));
+		// v12 axis leak fix: axis-locked rotation writes ONLY the locked
+		// axis value. Decomposing the world axis into a tilted object's
+		// Euler frame spread the delta across ROT_X/Y/Z (Brooks: set Z,
+		// X/Y drifted, Active/Global footage). Native ROT_Z drag edits
+		// ROT_Z only; modal/gizmo axis lock now matches in every pivot
+		// mode and orientation. View-axis/free rotation (orient_axis<0)
+		// keeps the decomposition, as no single axis was locked.
+		var comp;
+		if (orient_axis >= 0)
+		{
+			comp = vec3(0)
+			comp[orient_axis] = 1
+		}
+		else
+			comp = vec3_normalize(vec3_mul_matrix(axis_world, matrix_inverse(matrix_multiply(own, pmat))));
 		var orbit = false;
 		for (var i = 0; i < array_length(view_control_pivot_items); i++)
 			if (view_control_pivot_items[i][0] = _tl)
