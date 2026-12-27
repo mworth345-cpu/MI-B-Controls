@@ -42,10 +42,18 @@ function view_update_surface(view, cam)
 	else
 		render_low()
 	
-	if (view.gizmos)
+	// v18 (Brooks): Blender tools work with the overlay disabled.
+	// Modal begin/update/release, box select, gizmos and axis guides
+	// all lived inside if (view.gizmos), so with overlays off G/R/S
+	// requests never started and a running gesture could not cancel.
+	// The block now also runs while a Blender gesture is pending/
+	// active on this view (or GG placing); plain overlay shapes and
+	// idle gizmos still respect the toggle.
+	var blender_active = setting_blender_modal_controls && ((view_control_modal_pending != "" && view = view_control_modal_pending_view) || (view_control_modal && view_control_edit_view = view) || (view_control_box_select && view = view_control_box_view) || place_gg);
+	if (view.gizmos || blender_active)
 	{
 		// Selection
-		if (tl_edit_amount > 0)
+		if (view.gizmos && tl_edit_amount > 0)
 			view.surface_select = render_select(e_render_mode.SELECT, view.surface_select)
 		
 		// Shapes and controls
@@ -74,7 +82,8 @@ function view_update_surface(view, cam)
 				view_overlay_scale_x = renderw / content_width
 				view_overlay_scale_y = renderh / content_height
 				
-				// Shapes
+				// Shapes (overlay only; v18)
+				if (view.gizmos)
 				with (obj_timeline)
 				{
 					with (app)
@@ -116,8 +125,9 @@ function view_update_surface(view, cam)
 				view_control_box_select_update(view) // Modal controls (Blender-style)
 				var pivotpos = view_control_pivot_world_current(); // v14: always defined (guides/marker/gizmos)
 				
-				// Controls
-				if (tl_edit != null && tl_edit != cam && view.gizmos)
+				// Controls (v18: also during a modal gesture with
+				// overlay off; GG guides/marker below still draw)
+				if (tl_edit != null && tl_edit != cam && (view.gizmos || view_control_modal))
 				{
 					var vis = tl_edit.render_visible;
 					
@@ -129,16 +139,16 @@ function view_update_surface(view, cam)
 					{
 						view_control_ratio = 1//max(1, (100 / content_height) * 1.25)
 						
-						if (tl_edit.value_type[e_value_type.TRANSFORM_SCA] && (setting_tool_scale || setting_tool_transform))
+						if (tl_edit.value_type[e_value_type.TRANSFORM_SCA] && (setting_tool_scale || setting_tool_transform || (view_control_modal && view_control_modal_mode = "scale")))
 							view_control_scale(view)
 						
 						if (tl_edit.value_type[e_value_type.CAMERA] && tl_edit.value[e_value.CAM_ROTATE])
 							view_control_camera(view)
 						
-						if (tl_edit.value_type[e_value_type.TRANSFORM_POS] && (setting_tool_move || setting_tool_transform))
+						if (tl_edit.value_type[e_value_type.TRANSFORM_POS] && (setting_tool_move || setting_tool_transform || (view_control_modal && view_control_modal_mode = "move")))
 							view_control_move(view)
 						
-						if (tl_edit.value_type[e_value_type.TRANSFORM_ROT] && (setting_tool_rotate || setting_tool_transform))
+						if (tl_edit.value_type[e_value_type.TRANSFORM_ROT] && (setting_tool_rotate || setting_tool_transform || (view_control_modal && view_control_modal_mode = "rotate")))
 							view_control_rotate(view)
 						
 						if (tl_edit.value_type[e_value_type.TRANSFORM_BEND] && setting_tool_bend)

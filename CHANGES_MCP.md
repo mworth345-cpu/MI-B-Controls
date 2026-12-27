@@ -733,3 +733,36 @@ settings not added to MCP preferences); project format unchanged.
   rotate/modal/v11/optimizations sims still pass. No GUI
   verification; Brooks's editor check is the finish line. Bridge
   behaviour and project format unchanged.
+
+## v18 GG determinism + exact cancel + overlay-off tools (2026-12-27)
+- GG multi-object randomness (Brooks, Individual/Median/Active):
+  (1) GG snapshot took world_pos/matrix_parent caches immediately
+  after unwinding the modal move, before the animate step refreshed
+  them - pivot/items started from stale mid-G offsets. Values +
+  matrices now refresh before snapshotting. (2) Confirm isolated
+  other timelines but not the target's own selected keyframes, so a
+  stray selected keyframe received the delta instead of the marker
+  keyframe and that object jumped back on scrub. Own keyframes are
+  deselected/restored per target. (3) Left click entered viewclick
+  and mouse_move > 5 turned it into camera rotate (release never
+  confirmed, depth cache refreshed under the group); right click
+  entered viewmovecamera and fought the cancel. GG left press now
+  confirms and right press cancels deterministically in the
+  viewport; spawn placement unchanged.
+- Right-click/Esc cancel exact: history entries counted as created
+  (effective depth amount-pos; old formula undid unrelated actions
+  when a redo stack existed and cancel ran only inside the gizmo
+  update). Cancel now also runs in the step-phase keyboard update
+  and restores an exact begin snapshot (POS/ROT/SCA live + all
+  keyframes, every selected timeline, all pivot modes, G/R/S)
+  after unwinding gesture entries (created keyframes removed).
+- Blender tools with overlay disabled (Brooks): modal begin/update/
+  release, box select, gizmos and axis guides lived inside
+  if (view.gizmos). The block now also runs while a Blender
+  gesture is pending/active on the view or GG placing; idle overlay
+  shapes/gizmos still respect the toggle. Modal tool update also
+  runs when its tool toggle is off.
+- Proof: tools/gg_cancel_overlay_sim.py ALL PASS (GG rigid/pivot
+  all modes, entry counting redo cases, exact restore, confirm
+  isolation, overlay gate); existing sims pass. Not GUI-verified;
+  Brooks's editor check is the finish line. v16 remains fallback.

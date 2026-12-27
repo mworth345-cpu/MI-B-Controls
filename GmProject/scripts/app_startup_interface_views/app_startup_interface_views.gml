@@ -94,6 +94,9 @@ function app_startup_interface_views()
 	view_control_modal_angle_valid = false
 	view_control_modal_rot_snapshot = []
 	view_control_modal_rot_kf_snapshot = []
+	view_control_modal_history_entries = 0 // v18: entries this gesture created
+	view_control_modal_snapshot = [] // v18: exact POS/ROT/SCA live snapshot
+	view_control_modal_kf_snapshot = [] // v18: exact POS/ROT/SCA keyframe snapshot
 	view_control_rotate_prev_total = 0
 	view_control_rotate_committed = false
 	// v9: rotate begin-snapshot state (one absolute writer, see view_control_modal)

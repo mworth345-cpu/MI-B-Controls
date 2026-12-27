@@ -19,7 +19,7 @@ function view_control_modal_request(mode)
 	// Modal controls (Blender-style)
 	if (view_control_modal || window_busy != "")
 		return 0
-	
+
 	if (view_second.show && view_second.mouseon)
 	{
 		view_control_modal_pending = mode
@@ -44,17 +44,17 @@ function view_control_modal_begin(mode, view)
 	// Modal controls (Blender-style)
 	if (view_control_modal || window_busy != "" || tl_edit = null || tl_edit_amount < 1)
 		return 0
-	
+
 	// The edited timeline must support the requested transform
 	if (mode = "move" && !tl_edit.value_type[e_value_type.TRANSFORM_POS])
 		return 0
-	
+
 	if (mode = "rotate" && !tl_edit.value_type[e_value_type.TRANSFORM_ROT])
 		return 0
-	
+
 	if (mode = "scale" && !tl_edit.value_type[e_value_type.TRANSFORM_SCA])
 		return 0
-	
+
 	view_control_modal = true
 	axis_edit = X // v14: never read undefined in plane move/history combine
 	view_control_vec = point2D(0, 0)
@@ -68,6 +68,9 @@ function view_control_modal_begin(mode, view)
 	view_control_modal_committed = false
 	view_control_modal_cancelled = false
 	view_control_modal_history_amount = history_amount - history_pos
+	view_control_modal_history_entries = 0 // v18
+	view_control_modal_snapshot = []
+	view_control_modal_kf_snapshot = []
 	view_control_modal_rot_snapshot = []
 	view_control_modal_rot_kf_snapshot = []
 	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
@@ -76,6 +79,12 @@ function view_control_modal_begin(mode, view)
 		if (_rtl.selected)
 		{
 			view_control_modal_rot_snapshot[array_length(view_control_modal_rot_snapshot)] = [_rtl, _rtl.value[e_value.ROT_X], _rtl.value[e_value.ROT_Y], _rtl.value[e_value.ROT_Z]]
+			// v18 exact cancel snapshot: POS/ROT/SCA live + keyframes,
+			// every selected timeline, all pivot modes.
+			view_control_modal_snapshot[array_length(view_control_modal_snapshot)] = [_rtl,
+				_rtl.value[e_value.POS_X], _rtl.value[e_value.POS_Y], _rtl.value[e_value.POS_Z],
+				_rtl.value[e_value.ROT_X], _rtl.value[e_value.ROT_Y], _rtl.value[e_value.ROT_Z],
+				_rtl.value[e_value.SCA_X], _rtl.value[e_value.SCA_Y], _rtl.value[e_value.SCA_Z]]
 			// v8: tl.value is only the live/interpolated copy; the stored
 			// rotation lives in keyframes (tl_update_values rebuilds
 			// tl.value from them). Snapshot those too, or a ROT leak
@@ -84,21 +93,25 @@ function view_control_modal_begin(mode, view)
 			{
 				var _rkf = _rtl.keyframe_list[|k];
 				view_control_modal_rot_kf_snapshot[array_length(view_control_modal_rot_kf_snapshot)] = [_rkf, _rkf.value[e_value.ROT_X], _rkf.value[e_value.ROT_Y], _rkf.value[e_value.ROT_Z]]
+				view_control_modal_kf_snapshot[array_length(view_control_modal_kf_snapshot)] = [_rkf,
+					_rkf.value[e_value.POS_X], _rkf.value[e_value.POS_Y], _rkf.value[e_value.POS_Z],
+					_rkf.value[e_value.ROT_X], _rkf.value[e_value.ROT_Y], _rkf.value[e_value.ROT_Z],
+					_rkf.value[e_value.SCA_X], _rkf.value[e_value.SCA_Y], _rkf.value[e_value.SCA_Z]]
 			}
 		}
 	}
-	
+
 	window_busy = "rendercontrol"
 	view_control_pivot_snapshot_take() // Modal controls (Blender-style): Median Point
 	view_control_rotate_snapshot_clear() // v9: fresh begin-snapshot per gesture
 	view_control_edit_view = view
 	view_control_move_distance = 0
-	
+
 	if (mode = "move")
 	{
 		// Free move on the camera-facing plane through the object, like the POS_PAN gizmo
 		var normal = vec3_normalize(point3D_sub(cam_from, view_control_pivot_point()));
-		
+
 		view_control_plane_start(view_control_pivot_point(), normal) // v14: plane through 3D cursor
 		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
 		view_control_edit = e_view_control.POS_PAN
@@ -120,14 +133,14 @@ function view_control_modal_begin(mode, view)
 	{
 		// Uniform scale, like the SCA_XYZ gizmo
 		var coord = point3D_project(view_control_pivot_point(), view_proj_matrix, content_width, content_height); // v14
-		
+
 		if (point3D_project_error)
 		{
 			view_control_modal_reset()
 			window_busy = ""
 			return 0
 		}
-		
+
 		view_control_value_scale = point3D(tl_edit.value[e_value.SCA_X], tl_edit.value[e_value.SCA_Y], tl_edit.value[e_value.SCA_Z])
 		view_control_scale_amount = 1
 		view_control_scale_coords[X] = coord[X]
@@ -186,7 +199,7 @@ function view_control_modal_set_axis(axis)
 	// in Asset::Find. The keyboard watchdog cancels the session.
 	if (!view_control_modal || axis = view_control_modal_axis || tl_edit = null)
 		return 0
-	
+
 	if (view_control_modal_mode = "move")
 	{
 		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
@@ -205,12 +218,12 @@ function view_control_modal_set_axis(axis)
 		// Single-axis scale gizmos are not drawn while the frame editor links all scale axes
 		if (frame_editor.transform.scale_all)
 			return 0
-		
+
 		view_control_value = tl_edit.value[e_value.SCA_X + axis]
 		view_control_move_distance = 0
 		view_control_edit = e_view_control.SCA_X + axis
 	}
-	
+
 	view_control_modal_axis = axis
 	view_control_modal_plane_axis = -1
 	view_control_modal_free = false
@@ -238,10 +251,10 @@ function view_control_modal_update_keyboard()
 			view_control_modal_pending = ""
 			view_control_modal_pending_view = null
 		}
-		
+
 		return 0
 	}
-	
+
 	// v10 watchdog: selection lost mid-modal (click empty space in a
 	// panel, delete, undo restoring no selection). Cancel cleanly
 	// instead of dereferencing tl_edit = null (-4) on the next axis
@@ -261,7 +274,7 @@ function view_control_modal_update_keyboard()
 		view_control_value = 0
 		return 0
 	}
-	
+
 	// Watchdog: if the drag ended through another path (eg. the edited timeline
 	// was removed), drop the session instead of leaving the modal state stuck
 	if (window_busy != "rendercontrol")
@@ -270,7 +283,31 @@ function view_control_modal_update_keyboard()
 		view_control_modal_reset()
 		return 0
 	}
-	
+
+	// v18: Esc/right-click cancel HERE, in the step phase, not only in
+	// the gizmo drag update. That update is skipped when the overlay
+	// (view.gizmos) is off, the tool is off, or the object is not
+	// render-visible, so right-click cancel behaved randomly (camera
+	// orbit instead, or cancel a frame late after another write).
+	// Exact snapshot restore in view_control_modal_cancel makes the
+	// result identical whatever the mouse did this frame.
+	if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
+	{
+		view_control_modal_cancelled = true
+		view_control_modal_cancel()
+		view_control_modal_restore_rot()
+		view_control_modal_reset()
+		app_mouse_clear()
+		view_control_pivot_items = []
+		window_busy = ""
+		view_control_edit = null
+		view_control_matrix = null
+		view_control_length = null
+		view_control_move_distance = 0
+		view_control_value = 0
+		return 0
+	}
+
 	// R,R = free/trackball rotation (Blender)
 	if (view_control_modal_mode = "rotate" && keyboard_check_pressed(ord("R")) && !view_control_modal_free)
 	{
@@ -280,7 +317,7 @@ function view_control_modal_update_keyboard()
 		view_control_pivot_snapshot_take()
 		view_control_rotate_snapshot_take(vec3_normalize(point3D_sub(cam_from, cam_to)), -1, true) // v9
 	}
-	
+
 	// Shift+X/Y/Z = plane lock (exclude that axis), X/Y/Z = axis lock.
 	// v11: keys are axis labels, mapped to internal axes (Z-up setting).
 	if (keyboard_check_pressed(ord("X")))
@@ -289,7 +326,7 @@ function view_control_modal_update_keyboard()
 		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(view_control_modal_user_axis(Y)) else view_control_modal_set_axis(view_control_modal_user_axis(Y)) }
 	if (keyboard_check_pressed(ord("Z")))
 		{ if (keyboard_check(vk_shift)) view_control_modal_set_plane(view_control_modal_user_axis(Z)) else view_control_modal_set_axis(view_control_modal_user_axis(Z)) }
-	
+
 	// Numeric type-in: digits, dot, minus, backspace (G X 2 Enter, R Z 45, S 2)
 	for (var d = 0; d <= 9; d++)
 		if (keyboard_check_pressed(ord(string(d))) || keyboard_check_pressed(vk_numpad0 + d))
@@ -315,7 +352,7 @@ function view_control_modal_release()
 		view_control_modal_cancelled = true
 		return true
 	}
-	
+
 	return (mouse_left_pressed || keyboard_check_pressed(vk_enter))
 }
 
@@ -327,13 +364,57 @@ function view_control_modal_release()
 function view_control_modal_cancel()
 {
 	// Modal controls (Blender-style)
-	var entries = history_amount - view_control_modal_history_amount;
-	
-	while (entries > 0)
+	// v18 ROOT CAUSE of weird right-click cancel (Brooks, esp. multi):
+	// entries was history_amount - (amount-pos at begin). With a redo
+	// stack (history_pos > 0) cancel before any commit undid
+	// history_pos UNRELATED earlier actions; and cancel only ran
+	// inside the gizmo drag update, skipped with overlay/tool off. Entries are now
+	// counted as they are created (view_control_modal_set_start), and
+	// the exact begin snapshot is restored afterwards regardless, so
+	// cancel is bit-exact for every selected object in every pivot
+	// mode and tool (G/R/S), keyframes included. Undo still runs
+	// first so keyframes created by the gesture are removed.
+	var entries = view_control_modal_history_entries;
+
+	while (entries > 0 && history_pos < history_amount)
 	{
 		action_toolbar_undo()
 		entries--
 	}
+	view_control_modal_history_entries = 0
+
+	for (var i = 0; i < array_length(view_control_modal_kf_snapshot); i++)
+	{
+		var _kitem = view_control_modal_kf_snapshot[i];
+		if (!instance_exists(_kitem[0]))
+			continue
+		_kitem[0].value[e_value.POS_X] = _kitem[1]
+		_kitem[0].value[e_value.POS_Y] = _kitem[2]
+		_kitem[0].value[e_value.POS_Z] = _kitem[3]
+		_kitem[0].value[e_value.ROT_X] = _kitem[4]
+		_kitem[0].value[e_value.ROT_Y] = _kitem[5]
+		_kitem[0].value[e_value.ROT_Z] = _kitem[6]
+		_kitem[0].value[e_value.SCA_X] = _kitem[7]
+		_kitem[0].value[e_value.SCA_Y] = _kitem[8]
+		_kitem[0].value[e_value.SCA_Z] = _kitem[9]
+	}
+	for (var i = 0; i < array_length(view_control_modal_snapshot); i++)
+	{
+		var _item = view_control_modal_snapshot[i];
+		if (!instance_exists(_item[0]))
+			continue
+		_item[0].value[e_value.POS_X] = _item[1]
+		_item[0].value[e_value.POS_Y] = _item[2]
+		_item[0].value[e_value.POS_Z] = _item[3]
+		_item[0].value[e_value.ROT_X] = _item[4]
+		_item[0].value[e_value.ROT_Y] = _item[5]
+		_item[0].value[e_value.ROT_Z] = _item[6]
+		_item[0].value[e_value.SCA_X] = _item[7]
+		_item[0].value[e_value.SCA_Y] = _item[8]
+		_item[0].value[e_value.SCA_Z] = _item[9]
+		_item[0].update_matrix = true
+	}
+	tl_update_matrix()
 }
 
 /// view_control_modal_reset()
@@ -356,6 +437,9 @@ function view_control_modal_reset()
 	view_control_pivot_items = []
 	view_control_modal_rot_snapshot = []
 	view_control_modal_rot_kf_snapshot = []
+	view_control_modal_snapshot = [] // v18
+	view_control_modal_kf_snapshot = [] // v18
+	view_control_modal_history_entries = 0 // v18
 	view_control_rotate_snapshot_clear() // v9
 }
 
@@ -369,6 +453,10 @@ function view_control_modal_reset()
 function view_control_modal_set_start(script)
 {
 	// Modal controls (Blender-style)
+	// v18: count history entries this gesture actually creates.
+	// Effective depth = amount - pos; history_pop truncates redo
+	// (depth unchanged on combine), a fresh entry raises it by 1.
+	var _depth_before = history_amount - history_pos;
 	if (view_control_modal && !view_control_modal_committed)
 	{
 		tl_value_set_start(script, false)
@@ -376,6 +464,8 @@ function view_control_modal_set_start(script)
 	}
 	else
 		tl_value_set_start(script, true)
+	if (view_control_modal && history_amount - history_pos > _depth_before)
+		view_control_modal_history_entries += (history_amount - history_pos) - _depth_before
 }
 
 /// Modal controls (Blender-style): transform orientation + pivot + box select
@@ -428,27 +518,27 @@ function view_control_orientation_axis_tl(tl, axis)
 	// Modal controls (Blender-style)
 	var unit = vec3(0);
 	unit[axis] = 1
-	
+
 	if (tl = null) // v10: empty selection guard
 		return [unit, unit]
-	
+
 	// Parent rotation (no scale), as used by the gizmo drawing code
 	var pmat = array_copy_1d(tl.matrix_parent);
 	matrix_remove_scale(pmat)
-	
+
 	// v8: modal controls off = upstream parent-space gizmo, whatever the
 	// orientation setting says (rings already gate on the setting).
 	var orient = (setting_blender_modal_controls ? setting_transform_orientation : 2);
 	if (orient = 2) // Parent: existing gizmo behaviour
 		return [unit, vec3_normalize(vec3_mul_matrix(unit, pmat))]
-	
+
 	if (orient = 1) // Local: object's own rotated axes
 	{
 		var own = matrix_build(0, 0, 0, tl.value[e_value.ROT_X], tl.value[e_value.ROT_Y], tl.value[e_value.ROT_Z], 1, 1, 1);
 		var dirp = vec3_normalize(vec3_mul_matrix(unit, own));
 		return [dirp, vec3_normalize(vec3_mul_matrix(dirp, pmat))]
 	}
-	
+
 	if (orient = 3) // View (internal axes): X right, Y forward, Z up (camera)
 	{
 		var fwd = vec3_normalize(point3D_sub(cam_to, cam_from));
@@ -464,7 +554,7 @@ function view_control_orientation_axis_tl(tl, axis)
 		var dirw = (axis = X ? right : (axis = Y ? fwd : up));
 		return [vec3_normalize(vec3_mul_matrix(dirw, matrix_inverse(pmat))), dirw]
 	}
-	
+
 	// Global: world axes
 	return [vec3_normalize(vec3_mul_matrix(unit, matrix_inverse(pmat))), unit]
 }
@@ -476,30 +566,30 @@ function view_control_pivot_snapshot_take()
 {
 	// Modal controls (Blender-style)
 	view_control_pivot_items = []
-	
+
 	if (setting_transform_pivot = 0 || tl_edit_amount < 2)
 		return 0
-	
+
 	var items = [];
 	var median = vec3(0);
 	var count = 0;
-	
+
 	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 	{
 		var tl = project_timeline_list[|n];
 		if (!tl.selected || tl.hide || tl.parent_is_selected)
 			continue
-		
+
 		var pmat = array_copy_1d(tl.matrix_parent);
 		matrix_remove_scale(pmat)
 		items[array_length(items)] = [tl, point3D_copy(tl.world_pos), point3D(tl.value[e_value.POS_X], tl.value[e_value.POS_Y], tl.value[e_value.POS_Z]), pmat]
 		median = point3D_add(median, tl.world_pos)
 		count++
 	}
-	
+
 	if (count < 2)
 		return 0
-	
+
 	if (setting_transform_pivot = 2 && tl_edit != null)
 	{
 		// v12 Active Element: pivot must be the origin of the root-most
@@ -541,7 +631,7 @@ function view_control_pivot_apply_offset(item, new_world)
 	var tl = item[0];
 	var delta_world = point3D_sub(new_world, item[1]);
 	var delta_parent = vec3_mul_matrix(delta_world, matrix_inverse(item[3]));
-	
+
 	tl.value[e_value.POS_X] = item[2][X] + delta_parent[X] / max(0.0001, tl.value_inherit[e_value.SCA_X])
 	tl.value[e_value.POS_Y] = item[2][Y] + delta_parent[Y] / max(0.0001, tl.value_inherit[e_value.SCA_Y])
 	tl.value[e_value.POS_Z] = item[2][Z] + delta_parent[Z] / max(0.0001, tl.value_inherit[e_value.SCA_Z])
@@ -565,12 +655,12 @@ function view_control_pivot_scale(axis, factor)
 	// Modal controls (Blender-style)
 	if (view_control_pivot_items = [])
 		return 0
-	
+
 	var median = view_control_pivot_median;
 	var items = view_control_pivot_items;
-	
+
 	view_control_pivot_register_pos()
-	
+
 	for (var i = 0; i < array_length(items); i++)
 	{
 		var offset = point3D_sub(items[i][1], median);
@@ -590,14 +680,14 @@ function view_control_box_select_request()
 	// Modal controls (Blender-style)
 	if (view_control_box_select || view_control_modal || window_busy != "")
 		return 0
-	
+
 	if (view_second.show && view_second.mouseon)
 		view_control_box_view = view_second
 	else if (view_main.mouseon)
 		view_control_box_view = view_main
 	else
 		return 0
-	
+
 	view_control_box_select = true
 	view_control_box_add = false // Ctrl held at confirm click adds instead of replacing
 	view_control_box_start = [mouse_x, mouse_y]
@@ -606,12 +696,12 @@ function view_control_box_select_request()
 function view_control_box_select_update(view)
 {
 	view_control_gizmo_always_update(view) // v11: Always-on gizmos whose tool is off
-	
+
 	// Modal controls (Blender-style): called from view_update_surface for the
 	// box-select view, inside the render target so coordinates are content-local.
 	if (!view_control_box_select || view != view_control_box_view)
 		return 0
-	
+
 	// v10: a window/panel took over while box select was armed (eg.
 	// Preferences opened with the rectangle still up). Cancel without
 	// touching the selection: previously the confirm click anywhere,
@@ -622,17 +712,17 @@ function view_control_box_select_update(view)
 		view_control_box_view = null
 		return 0
 	}
-	
+
 	var x1 = view_control_box_start[X] - content_x;
 	var y1 = view_control_box_start[Y] - content_y;
 	var x2 = mouse_x - content_x;
 	var y2 = mouse_y - content_y;
-	
+
 	// Draw rectangle outline (v11: content coords scaled to render-surface
 	// pixels at the draw boundary; selection logic below stays content px)
 	draw_set_color(c_white)
 	draw_rectangle(min(x1, x2) * view_overlay_scale_x, min(y1, y2) * view_overlay_scale_y, max(x1, x2) * view_overlay_scale_x, max(y1, y2) * view_overlay_scale_y, true)
-	
+
 	if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
 	{
 		view_control_box_select = false
@@ -641,10 +731,10 @@ function view_control_box_select_update(view)
 		app_mouse_clear()
 		return 0
 	}
-	
+
 	if (!mouse_left_pressed)
 		return 0
-	
+
 	// v10: confirm click must land in the viewport; a click on a
 	// panel/header cancels instead of deselecting everything.
 	if (!content_mouseon)
@@ -653,16 +743,16 @@ function view_control_box_select_update(view)
 		view_control_box_view = null
 		return 0
 	}
-	
+
 	// Finish: select timelines whose projected origin is inside the box
 	var bx1 = min(x1, x2), by1 = min(y1, y2), bx2 = max(x1, x2), by2 = max(y1, y2);
-	
+
 	view_control_box_add = keyboard_check(vk_control)
 	if (!view_control_box_add)
 	{
 		tl_deselect_all()
 	}
-	
+
 	// Collect timelines whose origin is inside the box
 	var inbox = [];
 	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
@@ -670,15 +760,15 @@ function view_control_box_select_update(view)
 		var tl = project_timeline_list[|n];
 		if (tl.hide || !tl.value_inherit[e_value.VISIBLE])
 			continue
-		
+
 		var coord = point3D_project(tl.world_pos, view_proj_matrix, content_width, content_height);
 		if (point3D_project_error)
 			continue
-		
+
 		if (coord[X] >= bx1 && coord[X] <= bx2 && coord[Y] >= by1 && coord[Y] <= by2)
 			inbox[array_length(inbox)] = tl
 	}
-	
+
 	if (setting_box_select_parent)
 	{
 		// If the box covers >=70% of a root object's parts, select the
@@ -736,7 +826,7 @@ function view_control_box_select_update(view)
 				with (inbox[q])
 					tl_select()
 	}
-	
+
 	view_control_box_select = false
 	view_control_box_view = null
 	view_control_swallow_click = true
@@ -861,7 +951,7 @@ function view_control_modal_rotate_update(view)
 	else // view axis: out of screen toward camera (Blender single R)
 		world_axis = vec3_normalize(point3D_sub(cam_from, cam_to))
 	var delta = 0;
-	
+
 	if (view_control_modal_free)
 	{
 		var fwd = vec3_normalize(point3D_sub(cam_to, cam_from));
@@ -901,7 +991,7 @@ function view_control_modal_rotate_update(view)
 		view_control_modal_angle_prev = ang
 		view_control_modal_angle_valid = true
 	}
-	
+
 	// v9: mouse wrap teleports the cursor to the opposite viewport edge
 	// (app_mouse_wrap, after the controls run). The next frame's angle
 	// delta would be a huge spurious jump, so re-baseline instead.
@@ -909,7 +999,7 @@ function view_control_modal_rotate_update(view)
 		delta = 0
 	view_control_rotate_wrap_x = mouse_wrap_x
 	view_control_rotate_wrap_y = mouse_wrap_y
-	
+
 	var num = view_control_modal_numeric_value();
 	if (num != null && !view_control_modal_free)
 	{
@@ -918,7 +1008,7 @@ function view_control_modal_rotate_update(view)
 	}
 	else
 		view_control_modal_total += delta
-	
+
 	if (delta != 0)
 	{
 		// v9: only the intended total changes here. The writer sets
@@ -933,7 +1023,7 @@ function view_control_modal_rotate_update(view)
 		view_control_rotate_apply_total()
 		tl_value_set_done()
 	}
-	
+
 	if (view_control_modal_release())
 	{
 		if (view_control_modal_cancelled)
@@ -1059,7 +1149,7 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 	// pivot the own ROT deliberately gets individual + pivot rotation
 	// (2x total) while the origin orbits once. OFF = Blender (1x).
 	view_control_rotate_factor = ((setting_chaotic_pivot_rotation && has_pivot) ? 2 : 1)
-	
+
 	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 	{
 		var _tl = project_timeline_list[|n];
@@ -1230,7 +1320,7 @@ function view_control_rotate_apply_total()
 {
 	if (array_length(view_control_rotate_snapshot) = 0)
 		return 0
-	
+
 	if (view_control_rotate_kf_stale)
 	{
 		view_control_rotate_kf_snapshot = []
@@ -1253,7 +1343,7 @@ function view_control_rotate_apply_total()
 		}
 		view_control_rotate_kf_stale = false
 	}
-	
+
 	// Final POS/ROT per root, from snapshot only
 	var finals = [];
 	for (var r = 0; r < array_length(view_control_rotate_snapshot); r++)
@@ -1302,7 +1392,7 @@ function view_control_rotate_apply_total()
 				item[1][Z] + delta_parent[Z] / max(0.0001, item[5][Z]))
 		}
 		finals[array_length(finals)] = [item[0], final_pos, final_rot, point3D_sub(final_pos, item[1]), rot_delta]
-		
+
 		// Live values: set, never add
 		item[0].value[e_value.POS_X] = tl_value_clamp(e_value.POS_X, final_pos[X])
 		item[0].value[e_value.POS_Y] = tl_value_clamp(e_value.POS_Y, final_pos[Y])
@@ -1312,7 +1402,7 @@ function view_control_rotate_apply_total()
 		item[0].value[e_value.ROT_Z] = tl_value_clamp(e_value.ROT_Z, final_rot[Z])
 		item[0].update_matrix = true
 	}
-	
+
 	// Keyframes + history: one slot per value id (POS+ROT always, so
 	// slot count is stable across axis switches within a gesture).
 	// Old values captured only on the gesture's first write frame,

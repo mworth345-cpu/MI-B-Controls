@@ -22,13 +22,30 @@ function view_update(view, cam)
 	{
 		place_view_mouse = view
 		mouse_cursor = cr_handpoint
-		if (mouse_left_pressed)
+		// v18 GG deterministic clicks: left press confirms, right
+		// press cancels, here in the viewport. Previously a left
+		// press entered viewclick and any mouse_move > 5 turned it
+		// into camera rotate, so the release never confirmed (and
+		// the camera move refreshed the depth cache under the
+		// group); right press entered viewmovecamera and fought
+		// the step-phase cancel. Spawn placement unchanged.
+		if (place_gg && window_busy = "place" && mouse_right_pressed)
+		{
+			app_place_gg_cancel()
+			place_view_mouse = null
+		}
+		else if (place_gg && window_busy = "place" && mouse_left_pressed)
+		{
+			app_stop_place() // GG confirm, one undo entry
+			place_view_mouse = null
+		}
+		else if (mouse_left_pressed)
 		{
 			window_busy = "viewclick"
 			window_focus = string(view)
 		}
 		
-		if ((!cam || editcamobj) && mouse_right_pressed)
+		if ((!cam || editcamobj) && mouse_right_pressed && !place_gg) // v18: GG right = cancel above
 		{
 			view_click_x = display_mouse_get_x()
 			view_click_y = display_mouse_get_y()
