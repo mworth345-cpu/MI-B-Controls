@@ -107,7 +107,8 @@ function copy_constraint_target_creates_cycle(owner, candidate)
 		deps[4] = node.value[e_value.IK_TARGET]
 		deps[5] = node.value[e_value.IK_TARGET_ANGLE]
 		deps[6] = node.value[e_value.ATTRACTOR]
-		for (var d = 0; d < 7; d++)
+		deps[7] = node.value[e_value.BEND_IK_TARGET]
+		for (var d = 0; d < 8; d++)
 			if (deps[d] != null && deps[d] != node)
 				array_add(queue, deps[d])
 	}

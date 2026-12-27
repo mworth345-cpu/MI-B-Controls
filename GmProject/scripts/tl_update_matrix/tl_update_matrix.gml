@@ -25,7 +25,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// child propagation below, their children) every update.
 	if (start = 0)
 		with (obj_timeline)
-			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null)
+			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null)
 				update_matrix = true
 	
 	for (var i = start; i < tlamount; i++)
@@ -52,7 +52,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[1] = curtl.value[e_value.ROT_TARGET]
 			_targets[2] = curtl.value[e_value.SCALE_TARGET]
 			_targets[3] = curtl.value[e_value.BEND_TARGET]
-			for (var _ti = 0; _ti < 4; _ti++)
+			_targets[4] = curtl.value[e_value.BEND_IK_TARGET]
+			for (var _ti = 0; _ti < 5; _ti++)
 			{
 				var _tgt = _targets[_ti];
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(copy_constraint_evaluating, _tgt))
@@ -451,10 +452,13 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			if (hasik)
 				value_inherit[e_value.BEND_ANGLE_X] += part_joint_bend_angle * ikblend
 
-			// v22 Copy Bend constraint: after own/pose/parent/IK
-			// bend inheritance, before the bend shape update below
-			// (and before lock_bend children read value_inherit).
+			// v22 Copy Bend + v23 Bend IK constraints: after
+			// own/pose/parent/IK bend inheritance, before the bend
+			// shape update below (and before lock_bend children
+			// read value_inherit). bend_pre_copy_* = bend before
+			// BOTH constraints (Bake delta reference).
 			bend_pre_copy_x = value_inherit[e_value.BEND_ANGLE_X]; bend_pre_copy_y = value_inherit[e_value.BEND_ANGLE_Y]; bend_pre_copy_z = value_inherit[e_value.BEND_ANGLE_Z];
+			tl_update_bend_ik_constraint()
 			tl_update_copy_bend_constraint()
 			
 			if ((value_inherit[e_value.ALPHA] * 1000) != 0)
@@ -634,13 +638,66 @@ function tl_update_copy_bend_constraint()
 	var bendtarget = value[e_value.BEND_TARGET];
 	if (bendtarget = null || bendtarget = id || !instance_exists(bendtarget))
 		return 0
-	bend_pre_copy_x = value_inherit[e_value.BEND_ANGLE_X]; bend_pre_copy_y = value_inherit[e_value.BEND_ANGLE_Y]; bend_pre_copy_z = value_inherit[e_value.BEND_ANGLE_Z];
 	var bendblend = clamp(value[e_value.COPY_BEND_BLEND], 0, 1);
 	if (bendblend = 0)
 		return 0
 	for (var i = X; i <= Z; i++)
 		if (value[e_value.COPY_BEND_X + i])
 			value_inherit[e_value.BEND_ANGLE_X + i] += angle_difference_fix(bendtarget.value_inherit[e_value.BEND_ANGLE_X + i] + value[e_value.COPY_BEND_OFFSET_X + i], value_inherit[e_value.BEND_ANGLE_X + i]) * bendblend
+}
+
+
+/// tl_update_bend_ik_constraint()
+/// @desc v23 Bend inverse kinematics (Brooks, MICB semantics
+/// re-engineered clean): the part bends parallel to the rotation
+/// of a target timeline -- target world rotation converted into
+/// bend (hand/foot IK in custom models). MICB formula: relative
+/// rotation = target world rotation o inverse(own world matrix),
+/// decomposed to Euler, bend_invert signs applied, replaces
+/// value_inherit[BEND_ANGLE_*]. Clean fixes vs MICB: influence
+/// blends authored bend -> desired (MICB multiplied desired by
+/// influence, so influence 0 forced bend 0); Euler branch chosen
+/// nearest the authored bend (MICB matrix_rotation flipped Y/Z
+/// when X passed 90, their own noted issue); offset XYZ added
+/// (auto-captured on target pick so the part does not snap, like
+/// copy constraints); target updated first / re-marked every
+/// update / deleted-self-cycle guarded like copy constraints;
+/// authored keyframes never written. Only body parts with a bend
+/// part evaluate. Values BEND_IK_TARGET / BEND_IK_INFLUENCE are
+/// MICB's names (MICB/HCl projects load working; stock ignores
+/// them, constraint lost if re-saved there -- Bake Bend first).
+/// BEND_IK_OFFSET_* is ours: MICB ignores it, so a project using
+/// a captured offset snaps in MICB (Bake for exact transfer).
+function tl_update_bend_ik_constraint()
+{
+	var iktarget = value[e_value.BEND_IK_TARGET];
+	if (iktarget = null || iktarget = id || !instance_exists(iktarget))
+		return 0
+	if (type != e_tl_type.BODYPART || model_part = null || model_part.bend_part = null)
+		return 0
+	var influence = clamp(value[e_value.BEND_IK_INFLUENCE], 0, 1);
+	if (influence = 0)
+		return 0
+	// Relative rotation: target world rotation in own space.
+	var tmat = array_copy_1d(iktarget.matrix);
+	matrix_remove_scale(tmat)
+	tmat[MAT_X] = 0; tmat[MAT_Y] = 0; tmat[MAT_Z] = 0
+	var ownmat = array_copy_1d(matrix);
+	matrix_remove_scale(ownmat)
+	ownmat[MAT_X] = 0; ownmat[MAT_Y] = 0; ownmat[MAT_Z] = 0
+	var relmat = matrix_multiply(tmat, matrix_inverse(ownmat));
+	var authored = vec3(value_inherit[e_value.BEND_ANGLE_X], value_inherit[e_value.BEND_ANGLE_Y], value_inherit[e_value.BEND_ANGLE_Z]);
+	// Reference with bend_invert undone so the Euler branch is
+	// nearest the authored bend in relative-rotation space.
+	var ref = vec3(0);
+	for (var i = X; i <= Z; i++)
+		ref[i] = authored[i] * (model_part.bend_invert[i] ? -1 : 1)
+	var rel = view_control_rotate_euler_from_own(relmat, ref);
+	for (var j = X; j <= Z; j++)
+	{
+		var desired = rel[j] * (model_part.bend_invert[j] ? -1 : 1) + value[e_value.BEND_IK_OFFSET_X + j];
+		value_inherit[e_value.BEND_ANGLE_X + j] = authored[j] + angle_difference_fix(desired, authored[j]) * influence
+	}
 }
 
 /// copy_constraint_capture_offset(target_value, target, [child_override])
@@ -724,6 +781,30 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 			off[i] = cursca - target.value[e_value.SCA_X + i]
 		}
 		return off
+	}
+	if (target_value = e_value.BEND_IK_TARGET)
+	{
+		// desired bend (offset 0) from relative rotation, exactly
+		// as tl_update_bend_ik_constraint computes it; offset =
+		// wrap(current final bend - desired) so picking the
+		// target does not snap the part.
+		if (own.type != e_tl_type.BODYPART || own.model_part = null || own.model_part.bend_part = null)
+			return vec3(0)
+		var tmatb = array_copy_1d(target.matrix);
+		matrix_remove_scale(tmatb)
+		tmatb[MAT_X] = 0; tmatb[MAT_Y] = 0; tmatb[MAT_Z] = 0
+		var ownmatb = array_copy_1d(own.matrix);
+		matrix_remove_scale(ownmatb)
+		ownmatb[MAT_X] = 0; ownmatb[MAT_Y] = 0; ownmatb[MAT_Z] = 0
+		var cur = vec3(own.value_inherit[e_value.BEND_ANGLE_X], own.value_inherit[e_value.BEND_ANGLE_Y], own.value_inherit[e_value.BEND_ANGLE_Z]);
+		var refb = vec3(0);
+		for (var i = X; i <= Z; i++)
+			refb[i] = cur[i] * (own.model_part.bend_invert[i] ? -1 : 1)
+		var relb = view_control_rotate_euler_from_own(matrix_multiply(tmatb, matrix_inverse(ownmatb)), refb);
+		var offik = vec3(0);
+		for (var j = X; j <= Z; j++)
+			offik[j] = angle_difference_fix(cur[j], relb[j] * (own.model_part.bend_invert[j] ? -1 : 1))
+		return offik
 	}
 	if (target_value = e_value.BEND_TARGET)
 	{

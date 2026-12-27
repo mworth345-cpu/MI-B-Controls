@@ -150,6 +150,7 @@ function tl_value_default(valueid)
 		case e_value.ROT_TARGET:
 		case e_value.SCALE_TARGET:
 		case e_value.BEND_TARGET:
+		case e_value.BEND_IK_TARGET:
 		case e_value.IK_TARGET:
 		case e_value.IK_TARGET_ANGLE:
 		case e_value.ATTRACTOR:
@@ -171,6 +172,7 @@ function tl_value_default(valueid)
 		case e_value.COPY_SCALE_Y:
 		case e_value.COPY_SCALE_Z:
 		case e_value.COPY_BEND_BLEND:
+		case e_value.BEND_IK_INFLUENCE:
 		case e_value.COPY_BEND_X:
 		case e_value.COPY_BEND_Y:
 		case e_value.COPY_BEND_Z:
@@ -195,7 +197,10 @@ function tl_value_default(valueid)
 		case e_value.COPY_SCALE_OFFSET_Z:
 		case e_value.COPY_BEND_OFFSET_X:
 		case e_value.COPY_BEND_OFFSET_Y:
-		case e_value.COPY_BEND_OFFSET_Z: return 0
+		case e_value.COPY_BEND_OFFSET_Z:
+		case e_value.BEND_IK_OFFSET_X:
+		case e_value.BEND_IK_OFFSET_Y:
+		case e_value.BEND_IK_OFFSET_Z: return 0
 	}
 	
 	return 0

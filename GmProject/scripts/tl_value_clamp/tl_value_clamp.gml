@@ -70,7 +70,10 @@ function tl_value_clamp(vid, val)
 		case e_value.BEND_ANGLE_Z:
 		case e_value.COPY_BEND_OFFSET_X:
 		case e_value.COPY_BEND_OFFSET_Y:
-		case e_value.COPY_BEND_OFFSET_Z: return clamp(val, -180, 180)
+		case e_value.COPY_BEND_OFFSET_Z:
+		case e_value.BEND_IK_OFFSET_X:
+		case e_value.BEND_IK_OFFSET_Y:
+		case e_value.BEND_IK_OFFSET_Z: return clamp(val, -180, 180)
 		case e_value.CAM_FOV: return clamp(val, 1, 170)
 		case e_value.CAM_BLADE_AMOUNT: return clamp(val, 0, 32)
 		case e_value.CAM_ROTATE_DISTANCE: return max(1, val)

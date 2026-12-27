@@ -371,6 +371,13 @@ function enums()
 		COPY_BEND_OFFSET_X,
 		COPY_BEND_OFFSET_Y,
 		COPY_BEND_OFFSET_Z,
+		// v23 Bend IK constraint (MICB names BEND_IK_TARGET/
+		// BEND_IK_INFLUENCE + our offset, appended at end)
+		BEND_IK_TARGET,
+		BEND_IK_INFLUENCE,
+		BEND_IK_OFFSET_X,
+		BEND_IK_OFFSET_Y,
+		BEND_IK_OFFSET_Z,
 		amount
 	} // Update app_startup_lists() when adding values
 	

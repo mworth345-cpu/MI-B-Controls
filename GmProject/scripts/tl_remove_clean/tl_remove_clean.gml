@@ -83,6 +83,18 @@ function tl_remove_clean()
 			if (value[e_value.IK_TARGET_ANGLE] = other.id)
 				value[e_value.IK_TARGET_ANGLE] = null
 			
+			// v23: constraint targets (copy + bend IK)
+			if (value[e_value.POS_TARGET] = other.id)
+				value[e_value.POS_TARGET] = null
+			if (value[e_value.ROT_TARGET] = other.id)
+				value[e_value.ROT_TARGET] = null
+			if (value[e_value.SCALE_TARGET] = other.id)
+				value[e_value.SCALE_TARGET] = null
+			if (value[e_value.BEND_TARGET] = other.id)
+				value[e_value.BEND_TARGET] = null
+			if (value[e_value.BEND_IK_TARGET] = other.id)
+				value[e_value.BEND_IK_TARGET] = null
+			
 			if (value[e_value.ATTRACTOR] = other.id)
 				value[e_value.ATTRACTOR] = null
 			
@@ -118,6 +130,17 @@ function tl_remove_clean()
 			
 			if (value[e_value.IK_TARGET_ANGLE] = other.id)
 				value[e_value.IK_TARGET_ANGLE] = null
+			
+			if (value[e_value.POS_TARGET] = other.id)
+				value[e_value.POS_TARGET] = null
+			if (value[e_value.ROT_TARGET] = other.id)
+				value[e_value.ROT_TARGET] = null
+			if (value[e_value.SCALE_TARGET] = other.id)
+				value[e_value.SCALE_TARGET] = null
+			if (value[e_value.BEND_TARGET] = other.id)
+				value[e_value.BEND_TARGET] = null
+			if (value[e_value.BEND_IK_TARGET] = other.id)
+				value[e_value.BEND_IK_TARGET] = null
 			
 			if (value[e_value.ATTRACTOR] = other.id)
 				value[e_value.ATTRACTOR] = null

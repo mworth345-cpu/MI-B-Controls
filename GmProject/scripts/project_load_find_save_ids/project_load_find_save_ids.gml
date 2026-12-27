@@ -198,6 +198,7 @@ function project_load_find_save_ids()
 		value_default[e_value.ROT_TARGET] = save_id_find(save_id_map[?value_default[e_value.ROT_TARGET]])
 		value_default[e_value.SCALE_TARGET] = save_id_find(save_id_map[?value_default[e_value.SCALE_TARGET]])
 		value_default[e_value.BEND_TARGET] = save_id_find(save_id_map[?value_default[e_value.BEND_TARGET]])
+		value_default[e_value.BEND_IK_TARGET] = save_id_find(save_id_map[?value_default[e_value.BEND_IK_TARGET]])
 		
 		// Glint
 		glint_tex = save_id_find(save_id_map[?glint_tex])
@@ -238,6 +239,7 @@ function project_load_find_save_ids()
 		value[e_value.ROT_TARGET] = save_id_find(save_id_map[?value[e_value.ROT_TARGET]])
 		value[e_value.SCALE_TARGET] = save_id_find(save_id_map[?value[e_value.SCALE_TARGET]])
 		value[e_value.BEND_TARGET] = save_id_find(save_id_map[?value[e_value.BEND_TARGET]])
+		value[e_value.BEND_IK_TARGET] = save_id_find(save_id_map[?value[e_value.BEND_IK_TARGET]])
 		
 		if (value[e_value.TEXTURE_OBJ] = "none")
 			value[e_value.TEXTURE_OBJ] = 0

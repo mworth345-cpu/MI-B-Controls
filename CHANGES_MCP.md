@@ -934,3 +934,23 @@ target/axes/blend). All 36 copy values now ease in
 tl_update_values under TRANSFORM_POS; one undo restores
 target+offsets, redo re-applies. Proof:
 tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
+
+- v23-wip: Bend inverse kinematics constraint (Brooks, MICB-style:
+  part bends parallel to target rotation, rotation converted to
+  bend; hand/foot IK). Dropdown in Constraints (body parts with a
+  bend part): Target + Influence + Offset X/Y/Z, keyframable.
+  MICB semantics researched from public source: relative rotation
+  = target world rotation o inverse(own matrix), Euler decomposed,
+  bend_invert signs, replaces value_inherit bend. Clean fixes:
+  influence blends authored->desired (MICB influence 0 forced bend
+  0), Euler branch nearest authored bend (MICB Y/Z mirrored past
+  X 90), offset auto-captured on target pick (no snap, one undo),
+  picker excludes self/descendants/cycles, target updated first /
+  re-marked, deleted/self guarded, authored keyframes untouched.
+  Bake Bend includes Bend IK delta; Bake & Remove clears
+  BEND_IK_TARGET everywhere. Compat: BEND_IK_TARGET /
+  BEND_IK_INFLUENCE are MICB names (MICB/HCl projects load working;
+  stock ignores them, lost if re-saved there -- Bake first).
+  BEND_IK_OFFSET_* is ours; MICB ignores it (captured-offset
+  projects snap in MICB, Bake for exact transfer). Proof:
+  tools/bend_ik_sim.py ALL PASS + related sims pass. NOT compiled.
