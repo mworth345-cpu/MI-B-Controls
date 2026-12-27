@@ -865,3 +865,25 @@ settings not added to MCP preferences); project format unchanged.
   flip across azimuths, new follows mouse; rotate both facings);
   existing sims pass. Not GUI-verified; Brooks's editor check is
   the finish line. v16 remains fallback.
+
+## v22 long list (2026-12-27)
+Brooks approved list: (1) v17 one-time Copy Transform panel +
+Ctrl+Shift+C/V removed (constraint replaces it). (2) Mirror-values
+button top-right of Rotation (flip ROT_Y/Z, keep ROT_X, one undo).
+(3) Collapsible dropdown per copy constraint Pos/Rot/Scale/Bend.
+(4) Copy Scale Offset X/Y/Z. (5) Copy Bend constraint
+(BEND_TARGET/COPY_BEND_*) + dropdown, wrap-aware per-axis blend,
+guards; constraint targets now save/load as save_ids (pos/rot/
+scale/bend). (6) Bend Blender modal: B (existing bend keybind),
+B,B/R free bend, Global/Local/View, pivot permanently Individual,
+axis locks/numeric/exact cancel. (7) Parent orientation removed
+(Global/Local/View; saved Parent -> Global). (8) Bake section
+collapsible, ? help (Bake + Step), text overflow fixed; bake now
+includes scale offset + bend copy, Bake & Remove clears
+BEND_TARGET too. (9) Trackball rotation gizmo toggle Settings ->
+Controls, default on. (10) Modal confirm/cancel no longer opens
+Transform tab. (11) Shortcut bar removed. (12) Simple mode
+removed, Advanced only (saved Simple upgrades).
+Proof: bend_modal_sim, v22_copy_bend_scale_sim, v22_ui_sim + all
+existing sims ALL PASS. Not GUI-verified; Brooks's editor check is
+finish line. v16 remains fallback.

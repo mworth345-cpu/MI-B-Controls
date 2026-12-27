@@ -3,6 +3,6 @@
 
 function action_setting_program_mode(advanced)
 {
-	// v11: full version by default; advanced mode needs no upgrade code.
-	setting_advanced_mode = advanced
+	// v22: Simple mode removed; always Advanced, whatever was asked.
+	setting_advanced_mode = true
 }

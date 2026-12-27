@@ -2,5 +2,5 @@
 
 function action_setting_shortcuts_bar()
 {
-	setting_show_shortcuts_bar = !setting_show_shortcuts_bar
+	setting_show_shortcuts_bar = false // v22: shortcut bar removed, cannot be turned back on
 }

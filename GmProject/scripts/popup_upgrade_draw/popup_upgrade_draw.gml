@@ -85,14 +85,7 @@ function popup_upgrade_draw()
 				if (popup.custom_rendering != "default")
 					action_project_render_settings(popup.custom_rendering)
 				
-				// Open "Advanced mode" popup
-				if (popup.open_advanced)
-				{
-					popup_switch(popup_advanced)
-					popup_upgrade.open_advanced = false
-				}
-				else
-					popup_close()
+				popup_close() // v22: no Advanced-mode popup anymore
 			}
 		}
 		else

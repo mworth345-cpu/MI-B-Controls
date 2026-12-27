@@ -248,7 +248,18 @@ function app_startup_lists()
 		"EASE_IN_X",
 		"EASE_IN_Y",
 		"EASE_OUT_X",
-		"EASE_OUT_Y"
+		"EASE_OUT_Y",
+		"COPY_SCALE_OFFSET_X",
+		"COPY_SCALE_OFFSET_Y",
+		"COPY_SCALE_OFFSET_Z",
+		"BEND_TARGET",
+		"COPY_BEND_BLEND",
+		"COPY_BEND_X",
+		"COPY_BEND_Y",
+		"COPY_BEND_Z",
+		"COPY_BEND_OFFSET_X",
+		"COPY_BEND_OFFSET_Y",
+		"COPY_BEND_OFFSET_Z"
 	)
 	
 	// Camera values

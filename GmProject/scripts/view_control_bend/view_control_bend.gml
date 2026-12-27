@@ -10,6 +10,10 @@ function view_control_bend(view)
 	var len, part, color;
 	var gizmo_show = view_control_gizmo_draw_begin("bend"); // v11: hide-during-modal only
 	var pivotpos = view_control_pivot_world_current(); // v15
+	// v22: modal bend pivot is permanently Individual Origins, so its
+	// rings centre on the edited part itself, not the median/active point
+	if (view_control_modal && view_control_modal_mode = "bend")
+		pivotpos = point3D_copy(tl_edit.world_pos)
 	len = point3D_distance(cam_from, pivotpos) * view_3d_control_size * 0.4
 	part = tl_edit.model_part
 	
@@ -37,13 +41,27 @@ function view_control_bend(view)
 		
 		matrix_remove_scale(mat)
 		mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z] // v15: bend rings at 3D cursor
+		// v22: bend rings follow Global/Local/View orientation like the
+		// rotation rings (v6) when Blender modal controls are on; the
+		// stock part-local rings above remain for modal-controls-off.
+		if (setting_blender_modal_controls)
+		{
+			mat = view_control_orientation_ring_matrix(i)
+			mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z]
+		}
 		view_control_rotate_axis(view, e_view_control.BEND_X + i, e_value.BEND_ANGLE_X + i, color, mat, len)
 	}
 	
 	view_control_gizmo_draw_end(view, gizmo_show, e_view_control.BEND_X, e_view_control.BEND_Z)
-	
+	view_control_bend_guides_draw() // v22: guides during modal bend (own toggles)
+
+	// v22: modal bend update (B / X/Y/Z / B,B free / numeric). Runs
+	// instead of the ring drag; the B key switched the bend tool on,
+	// so this is reached with the gizmo hidden or overlays off too.
+	if (view_control_modal && view_control_modal_mode = "bend" && window_busy = "rendercontrol" && view_control_edit_view = view)
+		view_control_modal_bend_update(view)
 	// Is dragging
-	if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.BEND_X && view_control_edit <= e_view_control.BEND_Z)
+	else if (window_busy = "rendercontrol" && view_control_edit_view = view && view_control_edit >= e_view_control.BEND_X && view_control_edit <= e_view_control.BEND_Z)
 	{
 		mouse_cursor = cr_handpoint
 		

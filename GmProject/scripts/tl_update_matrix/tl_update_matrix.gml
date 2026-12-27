@@ -25,7 +25,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// child propagation below, their children) every update.
 	if (start = 0)
 		with (obj_timeline)
-			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null)
+			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null)
 				update_matrix = true
 	
 	for (var i = start; i < tlamount; i++)
@@ -51,7 +51,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[0] = curtl.value[e_value.POS_TARGET]
 			_targets[1] = curtl.value[e_value.ROT_TARGET]
 			_targets[2] = curtl.value[e_value.SCALE_TARGET]
-			for (var _ti = 0; _ti < 3; _ti++)
+			_targets[3] = curtl.value[e_value.BEND_TARGET]
+			for (var _ti = 0; _ti < 4; _ti++)
 			{
 				var _tgt = _targets[_ti];
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(copy_constraint_evaluating, _tgt))
@@ -151,10 +152,16 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// v19 Copy Scale constraint: adjust local sca before the
 			// matrix is built (MICB multiplied scale onto the finished
 			// matrix, double-applying own scale and scaling in world
-			// axes under rotation).
+			// axes under rotation). v22: + COPY_SCALE_OFFSET_* on the
+			// desired scale (default 0; a disabled axis / blend 0
+			// keeps own scale, offset included, like pos/rot).
 			if (value[e_value.SCALE_TARGET] != null && value[e_value.SCALE_TARGET] != id && instance_exists(value[e_value.SCALE_TARGET]))
 				for (var _sci = X; _sci <= Z; _sci++)
-					sca[_sci] = lerp(sca[_sci], value[e_value.SCALE_TARGET].value[e_value.SCA_X + _sci], clamp(value[e_value.COPY_SCALE_BLEND], 0, 1) * value[e_value.COPY_SCALE_X + _sci])
+				{
+					sca[_sci] = lerp(sca[_sci], value[e_value.SCALE_TARGET].value[e_value.SCA_X + _sci] + value[e_value.COPY_SCALE_OFFSET_X + _sci], clamp(value[e_value.COPY_SCALE_BLEND], 0, 1) * value[e_value.COPY_SCALE_X + _sci])
+					if (sca[_sci] = 0)
+						sca[_sci] = 0.0001 // never a singular matrix
+				}
 			
 			matrix_local = matrix_create(pos, rot, sca)
 			matrix = matrix_multiply(matrix_local, matrix_parent)
@@ -236,7 +243,10 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 				if (inherit_scale)
 					matrix = matrix_multiply(matrix_create(point3D(0, 0, 0), vec3(0), sca), matrix)
 				else
-					matrix = matrix_multiply(matrix_create(point3D(0, 0, 0), vec3(0), vec3(value[e_value.SCA_X], value[e_value.SCA_Y], value[e_value.SCA_Z])), matrix) 
+					// sca (not raw SCA values) so Copy Scale still
+					// applies when inherit_scale is off; sca is the
+					// un-multiplied own scale in this branch.
+					matrix = matrix_multiply(matrix_create(point3D(0, 0, 0), vec3(0), sca), matrix)
 			}
 			
 			// Replace position
@@ -440,6 +450,11 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// Add bend angle from IK
 			if (hasik)
 				value_inherit[e_value.BEND_ANGLE_X] += part_joint_bend_angle * ikblend
+
+			// v22 Copy Bend constraint: after own/pose/parent/IK
+			// bend inheritance, before the bend shape update below
+			// (and before lock_bend children read value_inherit).
+			tl_update_copy_bend_constraint()
 			
 			if ((value_inherit[e_value.ALPHA] * 1000) != 0)
 			{
@@ -591,6 +606,38 @@ function tl_update_copy_constraints()
 			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
 	}
 
+}
+
+/// tl_update_copy_bend_constraint()
+/// @desc v22: live Copy Bend constraint, analogous to Copy
+/// Position/Rotation/Scale (BEND_TARGET, COPY_BEND_X/Y/Z axis
+/// toggles, COPY_BEND_OFFSET_X/Y/Z in degrees, COPY_BEND_BLEND).
+/// Runs inside with(curtl) in tl_update_matrix after bend
+/// inheritance (own/pose/parent/IK) is final in
+/// value_inherit[BEND_ANGLE_*], which is what rendering and
+/// lock_bend children read, so it blends that final bend toward
+/// the target's final bend + offset. Bend is three independent
+/// per-axis angles in this engine (no orientation matrix), so
+/// per-axis wrap-aware blending is exact -- no Euler-component
+/// addition of a composed rotation. A disabled axis keeps own
+/// bend (offset not applied); blend 0 / no target / deleted /
+/// self target leaves the authored bend untouched. Cycles are
+/// guarded by the copy_constraint_evaluating stack in
+/// tl_update_matrix (target updated first, never recursed into),
+/// so A<->B reads the other side's previous-frame bend instead
+/// of looping. Keyframe values are never written.
+function tl_update_copy_bend_constraint()
+{
+	var bendtarget = value[e_value.BEND_TARGET];
+	if (bendtarget = null || bendtarget = id || !instance_exists(bendtarget))
+		return 0
+	bend_pre_copy = [value_inherit[e_value.BEND_ANGLE_X], value_inherit[e_value.BEND_ANGLE_Y], value_inherit[e_value.BEND_ANGLE_Z]];
+	var bendblend = clamp(value[e_value.COPY_BEND_BLEND], 0, 1);
+	if (bendblend = 0)
+		return 0
+	for (var i = X; i <= Z; i++)
+		if (value[e_value.COPY_BEND_X + i])
+			value_inherit[e_value.BEND_ANGLE_X + i] += angle_difference_fix(bendtarget.value_inherit[e_value.BEND_ANGLE_X + i] + value[e_value.COPY_BEND_OFFSET_X + i], value_inherit[e_value.BEND_ANGLE_X + i]) * bendblend
 }
 
 function copy_constraint_evaluating_pop()

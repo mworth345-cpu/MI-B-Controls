@@ -55,6 +55,20 @@ function view_control_modal_begin(mode, view)
 	if (mode = "scale" && !tl_edit.value_type[e_value_type.TRANSFORM_SCA])
 		return 0
 
+	// v22 modal bend (B): like rotation, but BEND_ANGLE values
+	if (mode = "bend" && (!tl_edit.value_type[e_value_type.TRANSFORM_BEND] || tl_edit.model_part = null))
+		return 0
+
+	// v22 item 10: a modal gesture must not auto-open (or close) the
+	// Transform category. Cancel unwinds history (undo re-selects and
+	// app_update_tl_edit_select forces transform.show = true) and a
+	// confirm click can leak into a viewport select with the same
+	// effect, so snapshot the category state here and restore it for
+	// the whole gesture and until the confirm/cancel buttons are up
+	// (view_control_modal_reset + update_keyboard).
+	view_control_modal_transform_show = frame_editor.transform.show
+	view_control_modal_tab_restore = true
+
 	view_control_modal = true
 	axis_edit = X // v14: never read undefined in plane move/history combine
 	view_control_vec = point2D(0, 0)
@@ -85,7 +99,8 @@ function view_control_modal_begin(mode, view)
 			view_control_modal_snapshot[array_length(view_control_modal_snapshot)] = [_rtl,
 				_rtl.value[e_value.POS_X], _rtl.value[e_value.POS_Y], _rtl.value[e_value.POS_Z],
 				_rtl.value[e_value.ROT_X], _rtl.value[e_value.ROT_Y], _rtl.value[e_value.ROT_Z],
-				_rtl.value[e_value.SCA_X], _rtl.value[e_value.SCA_Y], _rtl.value[e_value.SCA_Z]]
+				_rtl.value[e_value.SCA_X], _rtl.value[e_value.SCA_Y], _rtl.value[e_value.SCA_Z],
+				_rtl.value[e_value.BEND_ANGLE_X], _rtl.value[e_value.BEND_ANGLE_Y], _rtl.value[e_value.BEND_ANGLE_Z]] // v22: bend exact cancel
 			// v8: tl.value is only the live/interpolated copy; the stored
 			// rotation lives in keyframes (tl_update_values rebuilds
 			// tl.value from them). Snapshot those too, or a ROT leak
@@ -97,7 +112,8 @@ function view_control_modal_begin(mode, view)
 				view_control_modal_kf_snapshot[array_length(view_control_modal_kf_snapshot)] = [_rkf,
 					_rkf.value[e_value.POS_X], _rkf.value[e_value.POS_Y], _rkf.value[e_value.POS_Z],
 					_rkf.value[e_value.ROT_X], _rkf.value[e_value.ROT_Y], _rkf.value[e_value.ROT_Z],
-					_rkf.value[e_value.SCA_X], _rkf.value[e_value.SCA_Y], _rkf.value[e_value.SCA_Z]]
+					_rkf.value[e_value.SCA_X], _rkf.value[e_value.SCA_Y], _rkf.value[e_value.SCA_Z],
+					_rkf.value[e_value.BEND_ANGLE_X], _rkf.value[e_value.BEND_ANGLE_Y], _rkf.value[e_value.BEND_ANGLE_Z]] // v22
 			}
 		}
 	}
@@ -148,6 +164,19 @@ function view_control_modal_begin(mode, view)
 		view_control_scale_coords[Y] = coord[Y]
 		view_control_scale_start = point_distance(mouse_x - content_x, mouse_y - content_y, coord[X], coord[Y]) // v7: travel-based factor, 1 at press
 		view_control_edit = e_view_control.SCA_XYZ
+	}
+	else if (mode = "bend")
+	{
+		// v22: single B bends around the view axis (like single R),
+		// X/Y/Z lock to the Global/Local/View orientation axis, B,B
+		// (or R) is free/trackball bend. Pivot is permanently
+		// Individual Origins: bend is per-part, so no median/active
+		// orbit ever applies, whatever the pivot setting says.
+		view_control_pivot_items = []
+		view_control_modal_axis = -2
+		view_control_value = 0
+		view_control_edit = e_view_control.BEND_Z
+		view_control_bend_snapshot_take(vec3_normalize(point3D_sub(cam_from, cam_to)), -2)
 	}
 }
 
@@ -224,18 +253,32 @@ function view_control_modal_set_axis(axis)
 		view_control_move_distance = 0
 		view_control_edit = e_view_control.SCA_X + axis
 	}
+	else if (view_control_modal_mode = "bend") // v22
+	{
+		view_control_value = tl_edit.value[e_value.BEND_ANGLE_X + axis]
+		view_control_move_distance = 0
+		view_control_edit = e_view_control.BEND_X + axis
+	}
 
 	view_control_modal_axis = axis
 	view_control_modal_plane_axis = -1
 	view_control_modal_plane_pending = -1 // v19
 	view_control_modal_free = false
 	view_control_modal_total = 0
-	view_control_pivot_snapshot_take() // Modal controls (Blender-style): re-snapshot, totals restart
+	if (view_control_modal_mode = "bend")
+		view_control_pivot_items = [] // v22: bend pivot is permanently Individual
+	else
+		view_control_pivot_snapshot_take() // Modal controls (Blender-style): re-snapshot, totals restart
 	if (view_control_modal_mode = "rotate")
 	{
 		// v9: new segment begins at the folded current values
 		var _od = view_control_orientation_axis(axis);
 		view_control_rotate_snapshot_take(_od[1], axis, false)
+	}
+	if (view_control_modal_mode = "bend") // v22: new segment at folded values
+	{
+		var _bod = view_control_orientation_axis(axis);
+		view_control_bend_snapshot_take(_bod[1], axis)
 	}
 }
 
@@ -244,6 +287,20 @@ function view_control_modal_set_axis(axis)
 
 function view_control_modal_update_keyboard()
 {
+	// v22 item 10: keep the Transform category exactly as it was when
+	// the modal gesture began, during the gesture and until the
+	// confirm/cancel mouse buttons are released (a leaked confirm
+	// click selects in the viewport and would force it open; cancel
+	// undo does the same). Runs every step, modal or not, so the
+	// restore lands before the panel next draws. A deliberate later
+	// selection (buttons already up) opens it as stock.
+	if (view_control_modal_tab_restore)
+	{
+		frame_editor.transform.show = view_control_modal_transform_show
+		if (!view_control_modal && !mouse_check_button(mb_left) && !mouse_check_button(mb_right))
+			view_control_modal_tab_restore = false
+	}
+
 	// Modal controls (Blender-style)
 	if (!view_control_modal)
 	{
@@ -318,6 +375,20 @@ function view_control_modal_update_keyboard()
 		view_control_modal_total = 0
 		view_control_pivot_snapshot_take()
 		view_control_rotate_snapshot_take(vec3_normalize(point3D_sub(cam_from, cam_to)), -1, true) // v9
+	}
+
+	// v22: B,B = free/trackball bend (Brooks's "RR free bend": the
+	// bend key twice, like R,R; R during a bend gesture also enters
+	// free bend). Shift+B stays box select and never reaches here
+	// as a bend key; axis locks below still fold out of free bend.
+	if (view_control_modal_mode = "bend" && !view_control_modal_free && !keyboard_check(vk_shift) && !keyboard_check(vk_control) && !keyboard_check(vk_alt) &&
+		(keyboard_check_pressed(ord("B")) || keyboard_check_pressed(ord("R"))))
+	{
+		view_control_modal_free = true
+		view_control_modal_axis = -1
+		view_control_modal_total = 0
+		view_control_pivot_items = [] // Individual, always
+		view_control_bend_snapshot_take(vec3_normalize(point3D_sub(cam_from, cam_to)), -1)
 	}
 
 	// Shift+X/Y/Z = plane lock (exclude that axis), X/Y/Z = axis lock.
@@ -399,6 +470,9 @@ function view_control_modal_cancel()
 		_kitem[0].value[e_value.SCA_X] = _kitem[7]
 		_kitem[0].value[e_value.SCA_Y] = _kitem[8]
 		_kitem[0].value[e_value.SCA_Z] = _kitem[9]
+		_kitem[0].value[e_value.BEND_ANGLE_X] = _kitem[10] // v22
+		_kitem[0].value[e_value.BEND_ANGLE_Y] = _kitem[11]
+		_kitem[0].value[e_value.BEND_ANGLE_Z] = _kitem[12]
 	}
 	for (var i = 0; i < array_length(view_control_modal_snapshot); i++)
 	{
@@ -414,6 +488,9 @@ function view_control_modal_cancel()
 		_item[0].value[e_value.SCA_X] = _item[7]
 		_item[0].value[e_value.SCA_Y] = _item[8]
 		_item[0].value[e_value.SCA_Z] = _item[9]
+		_item[0].value[e_value.BEND_ANGLE_X] = _item[10] // v22
+		_item[0].value[e_value.BEND_ANGLE_Y] = _item[11]
+		_item[0].value[e_value.BEND_ANGLE_Z] = _item[12]
 		_item[0].update_matrix = true
 	}
 	tl_update_matrix()
@@ -437,6 +514,13 @@ function view_control_modal_reset()
 	view_control_modal_free = false
 	view_control_modal_total = 0
 	view_control_swallow_click = true
+	// v22 item 10: restore now, and keep restoring in the step phase
+	// until the confirm/cancel buttons are released.
+	frame_editor.transform.show = view_control_modal_transform_show
+	view_control_modal_tab_restore = true
+	view_control_bend_snapshot = []
+	view_control_bend_kf_snapshot = []
+	view_control_bend_kf_stale = true
 	view_control_pivot_items = []
 	view_control_modal_rot_snapshot = []
 	view_control_modal_rot_kf_snapshot = []
@@ -472,20 +556,36 @@ function view_control_modal_set_start(script)
 }
 
 /// Modal controls (Blender-style): transform orientation + pivot + box select
-/// Orientation (setting_transform_orientation): 0 Global, 1 Local, 2 Parent, 3 View.
+/// Orientation (setting_transform_orientation): 0 Global, 1 Local, 3 View.
+/// v22: Parent orientation removed (Brooks). The old saved value 2
+/// falls back to Global on load and everywhere it is read; value 3
+/// stays View so existing saved settings keep their meaning. The
+/// parent-space axis path below survives only as the stock gizmo
+/// behaviour when Blender modal controls are OFF.
 /// Pivot (setting_transform_pivot): 0 Individual Origins (Mine-imator default
 /// behaviour), 1 Median Point.
 
 function view_control_orientation_name()
 {
-	// Modal controls (Blender-style)
+	// Modal controls (Blender-style); v22: 2 (old Parent) reads Global
 	if (setting_transform_orientation = 1)
 		return "Local"
-	if (setting_transform_orientation = 2)
-		return "Parent"
 	if (setting_transform_orientation = 3)
 		return "View"
 	return "Global"
+}
+
+/// view_control_orientation_cycle()
+/// @desc v22: Alt+Space / Settings / viewport header cycle:
+/// Global -> Local -> View -> Global. Never lands on Parent (2).
+function view_control_orientation_cycle()
+{
+	if (setting_transform_orientation = 0)
+		setting_transform_orientation = 1
+	else if (setting_transform_orientation = 1)
+		setting_transform_orientation = 3
+	else
+		setting_transform_orientation = 0
 }
 
 function view_control_pivot_name()
@@ -531,8 +631,12 @@ function view_control_orientation_axis_tl(tl, axis)
 
 	// v8: modal controls off = upstream parent-space gizmo, whatever the
 	// orientation setting says (rings already gate on the setting).
+	// v22: with modal controls on, a stale Parent value (2) is Global;
+	// orient 2 here means only "modal controls off, stock gizmo".
 	var orient = (setting_blender_modal_controls ? setting_transform_orientation : 2);
-	if (orient = 2) // Parent: existing gizmo behaviour
+	if (orient = 2 && setting_blender_modal_controls)
+		orient = 0
+	if (orient = 2) // Parent space: stock gizmo behaviour, modal controls off
 		return [unit, vec3_normalize(vec3_mul_matrix(unit, pmat))]
 
 	if (orient = 1) // Local: object's own rotated axes
@@ -850,7 +954,7 @@ function view_control_modal_set_plane(axis)
 	// it in the draw phase (view_control_move/scale) where those
 	// globals describe the modal view. The old edit keeps running
 	// until then, so no frame ever uses a stale plane.
-	if (!view_control_modal || view_control_modal_mode = "rotate" || tl_edit = null) // v10: empty selection guard
+	if (!view_control_modal || view_control_modal_mode = "rotate" || view_control_modal_mode = "bend" || tl_edit = null) // v10 guard; v22 bend has no plane lock
 		return 0
 	if (view_control_modal_mode = "scale" && frame_editor.transform.scale_all)
 		return 0
@@ -1067,7 +1171,8 @@ function view_control_modal_rotate_update(view)
 
 /// view_control_orientation_ring_matrix(axis)
 /// @desc Ring matrix whose local Z is the orientation axis (world), centered
-/// on tl_edit, so rotation gizmo rings follow Global/Local/Parent/View (v6).
+/// on the pivot, so rotation/bend gizmo rings follow Global/Local/View
+/// (v6; Parent removed v22).
 function view_control_orientation_ring_matrix(axis)
 {
 	if (tl_edit = null) // v10: empty selection guard (-4)
@@ -1181,9 +1286,9 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 		if (!_tl.selected || _tl.parent_is_selected)
 			continue
 		var axis_world = view_control_rotate_axis_world;
-		if (orient_axis >= 0 && !has_pivot && (setting_transform_orientation = 1 || setting_transform_orientation = 2 || !setting_blender_modal_controls))
+		if (orient_axis >= 0 && !has_pivot && (setting_transform_orientation = 1 || !setting_blender_modal_controls))
 		{
-			// Individual Origins, Local/Parent: each root around its own axis
+			// Individual Origins, Local (or stock gizmo): each root around its own axis
 			var od = view_control_orientation_axis_tl(_tl, orient_axis);
 			axis_world = od[1]
 		}
@@ -1467,4 +1572,329 @@ function view_control_rotate_apply_total()
 		history_data.par_set_n++
 		history_data.par_set_amount = max(history_data.par_set_amount, history_data.par_set_n)
 	}
+}
+
+/// ------------------------------------------------------------------
+/// v22 modal bend (B key; TOOL_BEND keybind, default B, Shift+B stays
+/// box select) + trackball gizmo setting actions.
+///
+/// Bend is an Euler matrix in part-local space
+/// (model_part_get_bend_matrix: matrix_build(bend) with per-axis
+/// invert signs, disabled axes zeroed, direction-range clamp at
+/// render). Modal bend mirrors modal rotation:
+///   single B   bend around the view axis
+///   X/Y/Z      lock to the Global/Local/View orientation axis
+///   B,B (or R) free/trackball bend
+///   numeric    total degrees (axis/view only), Shift precision,
+///              click/Enter confirm, Esc/right-click exact cancel
+/// Pivot is permanently Individual Origins: every selected bendable
+/// timeline bends around its own part origin; median/active never
+/// orbit anything. The writer is snapshot-based like rotation
+/// (begin bend + intended total/Q, set never add, idempotent), so
+/// repeat calls cannot accumulate. Axis-locked Local writes only the
+/// locked bend component (v12 rule, no Euler leak); Global/View/free
+/// compose rigidly: B_final = B_begin * F * Q * inverse(F), where F
+/// is the timeline's begin world frame (rotation only) and Q is
+/// Rodrigues(axis, -total) in ROT sense (v16). Disabled bend axes
+/// keep their begin stored value; invert signs are applied on the
+/// way into the matrix and removed on the way out, exactly as
+/// model_part_get_bend_matrix does. Direction-range clamping stays
+/// at render, as with the stock bend ring drag.
+/// Item: [tl, begin_bend, frame_mat, bend_axis[3], bend_invert[3]]
+
+function view_control_bend_snapshot_take(world_axis, segment_axis)
+{
+	view_control_bend_snapshot = []
+	view_control_bend_kf_snapshot = []
+	view_control_bend_kf_stale = true
+	view_control_bend_axis_world = vec3_normalize(world_axis)
+	view_control_bend_segment_axis = segment_axis
+	view_control_bend_orient = setting_transform_orientation // frozen per segment
+	view_control_bend_free_q = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+	view_control_bend_free_last_x = -99999
+	view_control_bend_free_last_y = -99999
+	view_control_modal_angle_valid = false // re-baseline bounded total
+	if (tl_edit = null || tl_edit_amount < 1)
+		return 0
+	for (var n = 0; n < ds_list_size(project_timeline_list); n++)
+	{
+		var _tl = project_timeline_list[|n];
+		if (!_tl.selected || !_tl.value_type[e_value_type.TRANSFORM_BEND] || _tl.model_part = null)
+			continue
+		var _frame = array_copy_1d(_tl.matrix);
+		matrix_remove_scale(_frame)
+		_frame[MAT_X] = 0; _frame[MAT_Y] = 0; _frame[MAT_Z] = 0
+		var _part = _tl.model_part;
+		view_control_bend_snapshot[array_length(view_control_bend_snapshot)] = [
+			_tl,
+			point3D(_tl.value[e_value.BEND_ANGLE_X], _tl.value[e_value.BEND_ANGLE_Y], _tl.value[e_value.BEND_ANGLE_Z]),
+			_frame,
+			[_part.bend_axis[X], _part.bend_axis[Y], _part.bend_axis[Z]],
+			[_part.bend_invert[X], _part.bend_invert[Y], _part.bend_invert[Z]]]
+	}
+}
+
+/// view_control_bend_apply_total()
+/// @desc The ONE bend writer. Caller has done
+/// view_control_modal_set_start(action_tl_frame_bend_angle) and calls
+/// tl_value_set_done() after. Live values are set from the segment
+/// snapshot; keyframes get kf_begin + the same per-timeline delta;
+/// history old values are captured on the first write only, mirroring
+/// view_control_rotate_apply_total.
+function view_control_bend_apply_total()
+{
+	if (array_length(view_control_bend_snapshot) = 0)
+		return 0
+
+	if (view_control_bend_kf_stale)
+	{
+		view_control_bend_kf_snapshot = []
+		for (var k = 0; k < history_data.kf_set_amount; k++)
+		{
+			var _kftl = save_id_find(history_data.kf_set_tl_save_id[k]);
+			var kf0 = null;
+			if (_kftl != null && history_data.kf_set_index[k] >= 0 && history_data.kf_set_index[k] < ds_list_size(_kftl.keyframe_list))
+				kf0 = _kftl.keyframe_list[|history_data.kf_set_index[k]]
+			if (kf0 = null)
+				view_control_bend_kf_snapshot[array_length(view_control_bend_kf_snapshot)] = [null, vec3(0)]
+			else
+				view_control_bend_kf_snapshot[array_length(view_control_bend_kf_snapshot)] = [kf0,
+					point3D(kf0.value[e_value.BEND_ANGLE_X], kf0.value[e_value.BEND_ANGLE_Y], kf0.value[e_value.BEND_ANGLE_Z])]
+		}
+		view_control_bend_kf_stale = false
+	}
+
+	var finals = [];
+	for (var r = 0; r < array_length(view_control_bend_snapshot); r++)
+	{
+		var item = view_control_bend_snapshot[r];
+		var begin_bend = item[1];
+		var final_bend;
+		if (view_control_bend_segment_axis >= 0 && view_control_bend_orient = 1 && !view_control_modal_free)
+		{
+			// Local axis lock: only the locked component moves (v12
+			// rule). Sign: rendered bend = value * (invert ? -1 : 1)
+			// and the matrix path below gives rendered += total, so
+			// value += total * (invert ? -1 : 1). A disabled axis
+			// does not bend at all.
+			final_bend = point3D_copy(begin_bend)
+			var ax = view_control_bend_segment_axis;
+			if (item[3][ax])
+				final_bend[ax] = begin_bend[ax] + view_control_modal_total * (item[4][ax] ? -1 : 1)
+		}
+		else
+		{
+			var _q = (view_control_modal_free ? view_control_bend_free_q :
+				view_control_rotate_axis_matrix(view_control_bend_axis_world, -view_control_modal_total));
+			var _rendered_begin = point3D(
+				(item[3][X] ? begin_bend[X] * (item[4][X] ? -1 : 1) : 0),
+				(item[3][Y] ? begin_bend[Y] * (item[4][Y] ? -1 : 1) : 0),
+				(item[3][Z] ? begin_bend[Z] * (item[4][Z] ? -1 : 1) : 0));
+			var _b_begin = matrix_build(0, 0, 0, _rendered_begin[X], _rendered_begin[Y], _rendered_begin[Z], 1, 1, 1);
+			var _b_final = matrix_multiply(matrix_multiply(matrix_multiply(_b_begin, item[2]), _q), matrix_inverse(item[2]));
+			var _euler = view_control_rotate_euler_from_own(_b_final, _rendered_begin);
+			final_bend = point3D_copy(begin_bend) // disabled axes keep begin value
+			for (var i = X; i <= Z; i++)
+				if (item[3][i])
+					final_bend[i] = _euler[i] * (item[4][i] ? -1 : 1)
+		}
+		finals[array_length(finals)] = [item[0], point3D_sub(final_bend, begin_bend)]
+		item[0].value[e_value.BEND_ANGLE_X] = tl_value_clamp(e_value.BEND_ANGLE_X, final_bend[X])
+		item[0].value[e_value.BEND_ANGLE_Y] = tl_value_clamp(e_value.BEND_ANGLE_Y, final_bend[Y])
+		item[0].value[e_value.BEND_ANGLE_Z] = tl_value_clamp(e_value.BEND_ANGLE_Z, final_bend[Z])
+		item[0].update_matrix = true
+	}
+
+	var vids = [e_value.BEND_ANGLE_X, e_value.BEND_ANGLE_Y, e_value.BEND_ANGLE_Z];
+	for (var s = 0; s < array_length(vids); s++)
+	{
+		var vid = vids[s];
+		var capture_old = (history_data.par_set_n = history_data.par_set_amount);
+		for (var k = 0; k < history_data.kf_set_amount; k++)
+		{
+			var _kftl2 = save_id_find(history_data.kf_set_tl_save_id[k]);
+			var kf = null;
+			if (_kftl2 != null && history_data.kf_set_index[k] >= 0 && history_data.kf_set_index[k] < ds_list_size(_kftl2.keyframe_list))
+				kf = _kftl2.keyframe_list[|history_data.kf_set_index[k]]
+			if (kf = null)
+				continue
+			if (capture_old)
+				history_data.kf_set_old_value[k, history_data.par_set_n] = tl_value_get_save_id(vid, kf.value[vid])
+			if (k < array_length(view_control_bend_kf_snapshot) && view_control_bend_kf_snapshot[k][0] = kf)
+			{
+				var d = 0;
+				for (var r2 = 0; r2 < array_length(finals); r2++)
+					if (finals[r2][0] = kf.timeline)
+						d = finals[r2][1][s]
+				kf.value[vid] = tl_value_clamp(vid, view_control_bend_kf_snapshot[k][1][s] + d)
+			}
+			history_data.kf_set_new_value[k, history_data.par_set_n] = tl_value_get_save_id(vid, kf.value[vid])
+		}
+		history_data.value[history_data.par_set_n] = vid
+		history_data.par_set_n++
+		history_data.par_set_amount = max(history_data.par_set_amount, history_data.par_set_n)
+	}
+}
+
+/// view_control_modal_bend_update(view)
+/// @desc Per-frame modal bend, called from view_control_bend (the
+/// bend tool is switched on by the B key, so this runs even with the
+/// bend gizmo hidden or overlays off, like modal rotate). Mouse
+/// angle/total handling mirrors view_control_modal_rotate_update,
+/// centred on tl_edit's own origin (Individual pivot).
+function view_control_modal_bend_update(view)
+{
+	if (!view_control_modal || view_control_modal_mode != "bend" || tl_edit = null)
+		return 0
+	mouse_cursor = cr_handpoint
+	var center = point3D_project(tl_edit.world_pos, view_proj_matrix, content_width, content_height);
+	var axis = view_control_modal_axis;
+	var world_axis;
+	if (axis >= 0)
+	{
+		var od = view_control_orientation_axis(axis);
+		world_axis = od[1]
+	}
+	else
+		world_axis = vec3_normalize(point3D_sub(cam_from, cam_to))
+	var delta = 0;
+
+	if (view_control_modal_free)
+	{
+		var fwd = vec3_normalize(point3D_sub(cam_to, cam_from));
+		var up = vec3_normalize(cam_up);
+		var right = vec3_normalize(vec3_cross(fwd, up));
+		world_axis = vec3_normalize(point3D_add(vec3_mul(up, -mouse_dx), vec3_mul(right, mouse_dy)));
+		delta = point_distance(0, 0, mouse_dx, mouse_dy) * 0.5 * dragger_multiplier * (setting_invert_free_rotation ? -1 : 1)
+		if (mouse_dx = 0 && mouse_dy = 0)
+			delta = 0
+		// Delta consumer: advance once per mouse position (v14 rule)
+		if (mouse_x = view_control_bend_free_last_x && mouse_y = view_control_bend_free_last_y)
+			delta = 0
+		view_control_bend_free_last_x = mouse_x
+		view_control_bend_free_last_y = mouse_y
+	}
+	else if (!point3D_project_error && !mouse_still)
+	{
+		var ang = point_direction(mouse_x - content_x, mouse_y - content_y, center[X], center[Y]);
+		var radius = point_distance(mouse_x - content_x, mouse_y - content_y, center[X], center[Y]);
+		var flip = (vec3_dot(world_axis, vec3_normalize(point3D_sub(cam_from, tl_edit.world_pos))) < 0);
+		if (radius < 24 || !view_control_modal_angle_valid)
+			delta = 0
+		else
+			delta = clamp(angle_difference_fix(ang, view_control_modal_angle_prev), -45, 45) * negate(flip) * dragger_multiplier
+		view_control_modal_angle_prev = ang
+		view_control_modal_angle_valid = true
+	}
+
+	if (mouse_wrap_x != view_control_rotate_wrap_x || mouse_wrap_y != view_control_rotate_wrap_y)
+		delta = 0
+	view_control_rotate_wrap_x = mouse_wrap_x
+	view_control_rotate_wrap_y = mouse_wrap_y
+
+	var num = view_control_modal_numeric_value();
+	if (num != null && !view_control_modal_free)
+	{
+		delta = num - view_control_modal_total
+		view_control_modal_total = num
+	}
+	else
+		view_control_modal_total += delta
+
+	if (delta != 0)
+	{
+		if (view_control_modal_free)
+			view_control_bend_free_q = matrix_multiply(view_control_bend_free_q, view_control_rotate_axis_matrix(world_axis, -delta))
+		axis_edit = Z // constant combine key, one history entry per gesture
+		view_control_modal_set_start(action_tl_frame_bend_angle)
+		view_control_bend_apply_total()
+		tl_value_set_done()
+	}
+
+	if (view_control_modal_release())
+	{
+		if (view_control_modal_cancelled)
+			view_control_modal_cancel() // exact snapshot restore, bend included
+		view_control_modal_reset()
+		app_mouse_clear()
+		view_control_pivot_items = []
+		window_busy = ""
+		view_control_edit = null
+		view_control_matrix = null
+		view_control_length = null
+		view_control_move_distance = 0
+		view_control_value = 0
+	}
+}
+
+/// view_control_bend_guides_draw()
+/// @desc v22: axis guides during modal bend, drawn from
+/// view_control_bend (view_update_surface guides cover G/R/S/GG).
+/// Same screen-space style: orientation axes through the edited
+/// part's own origin (Individual pivot), bend ring colours, locked
+/// axis brighter + thicker, camera-facing axis as a stub + dot.
+/// Respects the master guide toggle, opacity and length settings,
+/// plus its own per-transform toggle (setting_axis_guides_bend).
+function view_control_bend_guides_draw()
+{
+	if (!view_control_modal || view_control_modal_mode != "bend" || tl_edit = null)
+		return 0
+	if (!setting_axis_guides || !setting_axis_guides_bend)
+		return 0
+	var cen = point3D_project(tl_edit.world_pos, view_proj_matrix, content_width, content_height);
+	if (point3D_project_error)
+		return 0
+	var colors = [c_control_cyan,
+		(setting_z_is_up ? c_control_yellow : c_control_magenta),
+		(setting_z_is_up ? c_control_magenta : c_control_yellow)];
+	for (var ax = 0; ax < 3; ax++)
+	{
+		var od = view_control_orientation_axis(ax);
+		var probe = point3D_project(point3D_add(tl_edit.world_pos, od[1]), view_proj_matrix, content_width, content_height);
+		var sdx = 0;
+		var sdy = 0;
+		if (!point3D_project_error)
+		{
+			sdx = probe[X] - cen[X]
+			sdy = probe[Y] - cen[Y]
+		}
+		var slen = sqrt(sdx * sdx + sdy * sdy);
+		var half = setting_axis_guides_length;
+		if (slen < 0.5)
+		{
+			var sang = 45 + ax * 60;
+			sdx = dcos(sang)
+			sdy = -dsin(sang)
+			half = 48
+		}
+		else
+		{
+			sdx /= slen
+			sdy /= slen
+			half = max(48, slen * setting_axis_guides_length)
+		}
+		var locked = (view_control_modal_axis = ax);
+		var alpha = (locked ? min(1, setting_axis_guides_opacity + 0.4) : setting_axis_guides_opacity);
+		var cx = cen[X] + 1;
+		var cy = cen[Y] + 1;
+		draw_line_ext((cx - sdx * half) * view_overlay_scale_x, (cy - sdy * half) * view_overlay_scale_y,
+			(cx + sdx * half) * view_overlay_scale_x, (cy + sdy * half) * view_overlay_scale_y, colors[ax], alpha)
+		if (locked)
+			draw_line_ext((cx - sdx * half) * view_overlay_scale_x, (cy - sdy * half + 1) * view_overlay_scale_y,
+				(cx + sdx * half) * view_overlay_scale_x, (cy + sdy * half + 1) * view_overlay_scale_y, colors[ax], alpha)
+		draw_circle_ext(cx * view_overlay_scale_x, cy * view_overlay_scale_y, 3 * view_overlay_scale_x, false, 32, colors[ax], alpha)
+	}
+}
+
+/// v22 setting actions (defined here so no new script registration
+/// is needed; tab_settings_controls references them like the other
+/// action_setting_* toggles).
+function action_setting_trackball_gizmo(value)
+{
+	setting_trackball_gizmo = value
+}
+
+function action_setting_axis_guides_bend(value)
+{
+	setting_axis_guides_bend = value
 }

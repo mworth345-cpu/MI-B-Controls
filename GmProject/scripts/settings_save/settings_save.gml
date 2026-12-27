@@ -52,9 +52,8 @@ function settings_save()
 	
 	json_save_object_start("program")
 		
-		// v11: always save (old code only saved when true, so Simple
-		// could never persist once advanced became the default)
-		json_save_var_bool("advanced_mode", setting_advanced_mode)
+		// v22: Advanced only; key kept for older versions, always true.
+		json_save_var_bool("advanced_mode", true)
 		
 		json_save_var("fps", room_speed)
 		json_save_var("project_folder", json_string_encode(setting_project_folder))
@@ -94,7 +93,7 @@ function settings_save()
 		json_save_var_bool("timeline_frame_snap", setting_timeline_frame_snap)
 		json_save_var_bool("z_is_up", setting_z_is_up)
 		json_save_var_bool("separate_tool_modes", setting_separate_tool_modes)
-		json_save_var_bool("show_shortcuts_bar", setting_show_shortcuts_bar)
+		json_save_var_bool("show_shortcuts_bar", false) // v22: shortcut bar removed
 		json_save_var_bool("gizmos_face_camera", setting_gizmos_face_camera)
 		json_save_var_bool("fade_gizmos", setting_fade_gizmos)
 		json_save_var_bool("camera_lock_mouse", setting_camera_lock_mouse)
@@ -121,6 +120,8 @@ function settings_save()
 	json_save_var("gizmo_rotate", setting_gizmo_rotate)
 	json_save_var("gizmo_scale", setting_gizmo_scale)
 	json_save_var("gizmo_bend", setting_gizmo_bend)
+	json_save_var_bool("trackball_gizmo", setting_trackball_gizmo) // v22
+	json_save_var_bool("axis_guides_bend", setting_axis_guides_bend) // v22
 		
 		json_save_var("panel_left_bottom_size", panel_map[?"left_secondary"].size)
 		json_save_var("panel_right_bottom_size", panel_map[?"right_secondary"].size)

@@ -47,8 +47,6 @@ function tab_settings_controls()
 		draw_keybind(e_keybind.KEYFRAMES_CUT, dx, dy)
 		draw_keybind(e_keybind.KEYFRAMES_PASTE, dx, dy)
 		draw_keybind(e_keybind.KEYFRAMES_DELETE, dx, dy)
-		draw_keybind(e_keybind.TRANSFORM_COPY, dx, dy)
-		draw_keybind(e_keybind.TRANSFORM_PASTE, dx, dy)
 		dy += 8
 
 		tab_collapse_end()
@@ -179,6 +177,10 @@ function tab_settings_controls()
 	draw_switch("settingschaoticpivotrotation", dx, dy, setting_chaotic_pivot_rotation, action_setting_chaotic_pivot_rotation, "settingschaoticpivotrotationtip")
 	tab_next()
 
+	tab_control_switch()
+	draw_switch("settingstrackballgizmo", dx, dy, setting_trackball_gizmo, action_setting_trackball_gizmo, "settingstrackballgizmotip")
+	tab_next()
+
 	// v11: gizmo appearance (Tool = follow tool mode, Always = even when
 	// the tool/separate mode hides it, Hidden = never; modal keys still
 	// work, viewport overlays toggle still hides everything)
@@ -242,6 +244,10 @@ function tab_settings_controls()
 
 	tab_control_switch()
 	draw_switch("settingsaxisguidesplace", dx, dy, setting_axis_guides_place, action_setting_axis_guides_place)
+	tab_next()
+
+	tab_control_switch()
+	draw_switch("settingsaxisguidesbend", dx, dy, setting_axis_guides_bend, action_setting_axis_guides_bend)
 	tab_next()
 
 	// Restore controls

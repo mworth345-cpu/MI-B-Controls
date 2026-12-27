@@ -149,6 +149,7 @@ function tl_value_default(valueid)
 		case e_value.POS_TARGET:
 		case e_value.ROT_TARGET:
 		case e_value.SCALE_TARGET:
+		case e_value.BEND_TARGET:
 		case e_value.IK_TARGET:
 		case e_value.IK_TARGET_ANGLE:
 		case e_value.ATTRACTOR:
@@ -169,6 +170,10 @@ function tl_value_default(valueid)
 		case e_value.COPY_SCALE_X:
 		case e_value.COPY_SCALE_Y:
 		case e_value.COPY_SCALE_Z:
+		case e_value.COPY_BEND_BLEND:
+		case e_value.COPY_BEND_X:
+		case e_value.COPY_BEND_Y:
+		case e_value.COPY_BEND_Z:
 		case e_value.IK_BLEND:
 		case e_value.SOUND_VOLUME:
 		case e_value.SOUND_PITCH: return 1
@@ -183,6 +188,13 @@ function tl_value_default(valueid)
 		case e_value.EASE_OUT_X: return 0
 		case e_value.EASE_IN_X:
 		case e_value.EASE_OUT_Y: return 1
+		// v22 offsets default 0 (explicit; also the fallthrough)
+		case e_value.COPY_SCALE_OFFSET_X:
+		case e_value.COPY_SCALE_OFFSET_Y:
+		case e_value.COPY_SCALE_OFFSET_Z:
+		case e_value.COPY_BEND_OFFSET_X:
+		case e_value.COPY_BEND_OFFSET_Y:
+		case e_value.COPY_BEND_OFFSET_Z: return 0
 	}
 	
 	return 0

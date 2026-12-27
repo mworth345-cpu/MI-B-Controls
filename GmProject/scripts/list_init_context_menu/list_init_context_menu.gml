@@ -336,9 +336,6 @@ function list_init_context_menu(name)
 				list_item_last.context_menu_name = "toolbarviewtimelineplayback"
 			}
 			
-			list_item_add(text_get("toolbarviewshortcutsbar"), null, "", null, icons.KEYBOARD, null, action_setting_shortcuts_bar, true)
-			list_item_last.toggled = setting_show_shortcuts_bar
-			
 			list_item_add(text_get("toolbarviewhome"), null, "", null, icons.HOME, null, action_setting_home_screen, true)
 			break
 		}

@@ -3,5 +3,5 @@
 
 function action_setting_transform_orientation()
 {
-	setting_transform_orientation = (setting_transform_orientation + 1) mod 4
+	view_control_orientation_cycle() // v22: Global/Local/View only, Parent removed
 }

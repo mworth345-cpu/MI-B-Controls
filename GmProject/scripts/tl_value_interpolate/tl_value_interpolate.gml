@@ -53,6 +53,10 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.POS_TARGET:
 		case e_value.ROT_TARGET:
 		case e_value.SCALE_TARGET:
+		case e_value.BEND_TARGET:
+		case e_value.COPY_BEND_X:
+		case e_value.COPY_BEND_Y:
+		case e_value.COPY_BEND_Z:
 		case e_value.COPY_POS_CHILD:
 		case e_value.COPY_POS_BEND:
 		case e_value.COPY_ROT_BEND:

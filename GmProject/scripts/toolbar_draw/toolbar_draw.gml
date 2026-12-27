@@ -47,19 +47,4 @@ function toolbar_draw()
 	dx += ui_px(8)
 	draw_label(text_get("toolbarbackup"), dx, dy + toolbar_size - ui_px(6), fa_left, fa_bottom, c_text_secondary, a_text_secondary * clamp(backup_text_ani, 0, 1), font_value)
 	
-	// "Simple mode" button label
-	if (!setting_advanced_mode)
-	{
-		if (draw_button_label("toolbarsimplemode", content_x + content_width - 10, dy, null, null, e_button.TOOLBAR, null, fa_right))
-		{
-			if (trial_version)
-			{
-				popup_show(popup_upgrade)
-				popup_upgrade.page = 1
-				popup_upgrade.open_advanced = true
-			}
-			else
-				popup_show(popup_advanced)
-		}
-	}
 }

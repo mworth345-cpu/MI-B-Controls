@@ -3336,6 +3336,13 @@
 		"copyscale": "Copy scale",
 		"copyscale/": {
 			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
+			"blend": "Blend"
+		},
+		"copybend": "Copy bend",
+		"copybend/": {
+			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},
 		"ik": "Inverse kinematics",
@@ -3699,6 +3706,9 @@
 		"axisguidesrotate": "Guides on Rotate (R)",
 		"axisguidesscale": "Guides on Scale (S)",
 		"axisguidesplace": "Guides on Place (GG)",
+		"axisguidesbend": "Guides on Bend (B)",
+		"trackballgizmo": "Trackball rotation gizmo",
+		"trackballgizmotip": "Outer camera-facing ring on the rotation gizmo. Drag it for free/trackball rotation, like pressing R twice.",
 		"gizmomove": "Move gizmo",
 		"gizmorotate": "Rotation gizmo",
 		"gizmoscale": "Scale gizmo",
@@ -3788,5 +3798,13 @@
 		"looksensitivity": "Look sensitivity",
 		"fastmodifier": "Fast modifier",
 		"slowmodifier": "Slow modifier"
+	},
+	"v22/": {
+		"rotationmirror": "Mirror",
+		"rotationmirrortip": "Mirror rotation values across the YZ plane: Y and Z flip sign, X stays. One undo step.",
+		"baketransform": "Bake to keyframes",
+		"bakebutton": "Bake",
+		"bakeremovebutton": "Bake & Remove",
+		"bakehelptip": "Bake writes the Copy Transform constraint result as normal keyframes from Start frame to End frame (End -1 = whole timeline), so the animation works in stock Mine-imator and Vexel. Step is the gap between baked keyframes: Step 1 writes a keyframe on every frame, Step 2 on every second frame, and so on. Bake & Remove Constraint also deletes the constraint after baking."
 	}
 }

@@ -2,6 +2,7 @@
 
 function shortcut_bar_draw()
 {
+	return 0 // v22: shortcut bar removed, never drawn (code below kept)
 	if (!setting_show_shortcuts_bar)
 		return 0
 	

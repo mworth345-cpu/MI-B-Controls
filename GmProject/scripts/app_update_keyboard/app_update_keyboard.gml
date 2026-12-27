@@ -106,13 +106,6 @@ function app_update_keyboard()
 		if (keybinds[e_keybind.KEYFRAMES_PASTE].pressed)
 			action_tl_keyframes_paste(timeline_mouse_pos)
 		
-		// Copy Transform (v17)
-		if (keybinds[e_keybind.TRANSFORM_COPY].pressed)
-			copy_transform_copy()
-		
-		if (keybinds[e_keybind.TRANSFORM_PASTE].pressed)
-			copy_transform_paste()
-		
 		if (keybinds[e_keybind.KEYFRAMES_DELETE].pressed)
 			action_tl_keyframes_remove()
 		
@@ -230,12 +223,22 @@ function app_update_keyboard()
 			view_control_box_select_request()
 		
 		if (keyboard_check(vk_alt) && keyboard_check_pressed(vk_space))
-			setting_transform_orientation = (setting_transform_orientation + 1) mod 4
+			view_control_orientation_cycle() // v22: Global/Local/View only, Parent removed
 		
 		if (keyboard_check(vk_alt) && keyboard_check_pressed(ord(".")))
 			setting_transform_pivot = (setting_transform_pivot + 1) mod 3
 		
-		if (keybinds[e_keybind.TOOL_BEND].pressed && !(setting_blender_modal_controls && keyboard_check(vk_shift) && keyboard_check_pressed(ord("B"))))
+		// v22 modal bend: B (TOOL_BEND keybind) starts a bend gesture
+		// like G/R/S when Blender modal controls are on. Shift+B stays
+		// box select (guard below); B,B during the gesture is free bend.
+		if (keybinds[e_keybind.TOOL_BEND].pressed && setting_blender_modal_controls && tl_edit != null &&
+			!keyboard_check(vk_alt) && !keyboard_check(vk_control) &&
+			!(keyboard_check(vk_shift) && keyboard_check_pressed(ord("B"))))
+		{
+			setting_tool_bend = true
+			view_control_modal_request("bend")
+		}
+		else if (keybinds[e_keybind.TOOL_BEND].pressed && !setting_blender_modal_controls)
 		{
 			if (setting_separate_tool_modes)
 			{

@@ -8,6 +8,16 @@ function tab_frame_editor_rotation()
 	context_menu_group_temp = e_context_group.ROTATION
 	tab_frame_editor_buttons()
 	draw_label(text_get("frameeditorrotation"), dx, dy + 12, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
+	
+	// v22 Mirror-values button, top-right just left of the hover
+	// copy/paste/reset cluster (which occupies the last 80px).
+	draw_set_font(font_label)
+	var mirrorlabel = text_get("v22rotationmirror");
+	var mirrorx = dx + dw - 108;
+	if (mirrorx - 4 - string_width(mirrorlabel) > dx + string_width(text_get("frameeditorrotation")) + 8)
+		draw_label(mirrorlabel, mirrorx - 4, dy + 12, fa_right, fa_middle, c_text_secondary, a_text_secondary, font_label)
+	if (draw_button_icon("frameeditorrotationmirror", mirrorx, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v22rotationmirrortip"))
+		action_tl_frame_rot_mirror()
 	dy += 26
 	
 	var snapval = (dragger_snap ? setting_snap_size_rotation : snap_min);
@@ -48,4 +58,21 @@ function tab_frame_editor_rotation()
 	tab_next()
 	
 	context_menu_group_temp = null
+}
+
+/// action_tl_frame_rot_mirror()
+/// @desc v22: mirror rotation values across the YZ plane (left-right
+/// mirror): ROT_X is kept, ROT_Y and ROT_Z are negated. This is the
+/// same rule the v17 mirror-X paste used for ROT (component i negates
+/// when exactly one of the other two axes is mirrored), applied to the
+/// stored values regardless of the Z-up display swap. Applies to the
+/// selected timelines / selected keyframes exactly like editing the
+/// rotation fields, as ONE undo entry (combine off, own par_script so
+/// a following rotation drag cannot merge into it).
+function action_tl_frame_rot_mirror()
+{
+	tl_value_set_start(action_tl_frame_rot_mirror, false)
+	tl_value_set(e_value.ROT_Y, -1, false, true)
+	tl_value_set(e_value.ROT_Z, -1, false, true)
+	tl_value_set_done()
 }

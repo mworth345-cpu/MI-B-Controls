@@ -59,7 +59,7 @@ function settings_load()
 		var programmap = map[?"program"];
 		if (ds_map_valid(programmap))
 		{
-			setting_advanced_mode = value_get_real(programmap[?"advanced_mode"], setting_advanced_mode)
+			setting_advanced_mode = true // v22: Advanced only, saved Simple upgrades on load
 			
 			// No interface setting, but custom fps can be loaded from file
 			room_speed = value_get_real(programmap[?"fps"], room_speed)
@@ -123,7 +123,7 @@ function settings_load()
 			setting_timeline_hide_ghosts = value_get_real(interfacemap[?"timeline_hide_ghosts"], setting_timeline_hide_ghosts)
 			setting_timeline_frame_snap = value_get_real(interfacemap[?"timeline_frame_snap"], setting_timeline_frame_snap)
 			setting_z_is_up = value_get_real(interfacemap[?"z_is_up"], setting_z_is_up)
-			setting_show_shortcuts_bar = value_get_real(interfacemap[?"show_shortcuts_bar"], setting_show_shortcuts_bar)
+			setting_show_shortcuts_bar = false // v22: shortcut bar removed, saved value ignored
 			setting_gizmos_face_camera = value_get_real(interfacemap[?"gizmos_face_camera"], setting_gizmos_face_camera)
 			setting_fade_gizmos = value_get_real(interfacemap[?"fade_gizmos"], setting_fade_gizmos)
 			setting_camera_lock_mouse = value_get_real(interfacemap[?"camera_lock_mouse"], setting_camera_lock_mouse)
@@ -139,6 +139,7 @@ function settings_load()
 			interface_scale_set(setting_interface_scale)
 			setting_blender_modal_controls = value_get_real(interfacemap[?"blender_modal_controls"], setting_blender_modal_controls)
 			setting_transform_orientation = clamp(value_get_real(interfacemap[?"transform_orientation"], setting_transform_orientation), 0, 3)
+			if (setting_transform_orientation = 2) setting_transform_orientation = 0 // v22: saved Parent falls back to Global
 			setting_transform_pivot = clamp(value_get_real(interfacemap[?"transform_pivot"], setting_transform_pivot), 0, 2)
 			setting_invert_free_rotation = value_get_real(interfacemap[?"invert_free_rotation"], setting_invert_free_rotation)
 			setting_box_select_parent = value_get_real(interfacemap[?"box_select_parent"], setting_box_select_parent)
@@ -158,6 +159,8 @@ function settings_load()
 			setting_gizmo_rotate = clamp(value_get_real(interfacemap[?"gizmo_rotate"], setting_gizmo_rotate), 0, 2)
 			setting_gizmo_scale = clamp(value_get_real(interfacemap[?"gizmo_scale"], setting_gizmo_scale), 0, 2)
 			setting_gizmo_bend = clamp(value_get_real(interfacemap[?"gizmo_bend"], setting_gizmo_bend), 0, 2)
+			setting_trackball_gizmo = value_get_real(interfacemap[?"trackball_gizmo"], setting_trackball_gizmo) // v22
+			setting_axis_guides_bend = value_get_real(interfacemap[?"axis_guides_bend"], setting_axis_guides_bend) // v22
 			
 			setting_separate_tool_modes = value_get_real(interfacemap[?"separate_tool_modes"], setting_separate_tool_modes)
 			if (setting_separate_tool_modes)

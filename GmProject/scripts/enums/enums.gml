@@ -356,6 +356,21 @@ function enums()
 		EASE_IN_Y,
 		EASE_OUT_X,
 		EASE_OUT_Y,
+		// v22 Copy Scale offset + Copy Bend constraint. Appended at
+		// the end so existing value indices do not shift;
+		// app_startup_lists() must append these names in this order
+		// after "EASE_OUT_Y" for save/load (coordinator merge).
+		COPY_SCALE_OFFSET_X,
+		COPY_SCALE_OFFSET_Y,
+		COPY_SCALE_OFFSET_Z,
+		BEND_TARGET,
+		COPY_BEND_BLEND,
+		COPY_BEND_X,
+		COPY_BEND_Y,
+		COPY_BEND_Z,
+		COPY_BEND_OFFSET_X,
+		COPY_BEND_OFFSET_Y,
+		COPY_BEND_OFFSET_Z,
 		amount
 	} // Update app_startup_lists() when adding values
 	
@@ -1067,7 +1082,8 @@ function enums()
 		
 		ROT_ANGLE_XY,
 		ROT_ANGLE_Z,
-		ROT_DISTANCE
+		ROT_DISTANCE,
+		ROT_TRACKBALL // v22: trackball rotation gizmo ring (appended, no renumber)
 	}
 	
 	// Mouse controls

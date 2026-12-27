@@ -118,8 +118,7 @@ function app_startup_interface_popups()
 		custom_rendering = "default"
 	}
 	
-	// "Advanced mode" popup
-	popup_advanced = new_popup("advanced", popup_advanced_draw, 420, null, true)
+	// v22: "Advanced mode" popup removed (Advanced only).
 	
 	// Modelbench ad
 	popup_modelbench = new_popup("modelbench", popup_modelbench_draw, 420, null, true)

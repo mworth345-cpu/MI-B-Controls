@@ -43,6 +43,7 @@ function app_startup_collapse()
 	collapse_register("rotatepoint")
 	collapse_register("ik")
 	collapse_register("copytransformconstraint") // v19
+	collapse_register("baketransform") // v22 bake dropdown
 	collapse_register("path_shape")
 	collapse_register("path_shape_tube")
 	

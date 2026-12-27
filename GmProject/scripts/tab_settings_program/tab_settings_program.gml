@@ -2,14 +2,7 @@
 
 function tab_settings_program()
 {
-	// Program mode
-	tab_control_togglebutton()
-	togglebutton_add("settingsmodesimple", null, false, !setting_advanced_mode, action_setting_program_mode)
-	togglebutton_add("settingsmodeadvanced", null, true, setting_advanced_mode, action_setting_program_mode)
-	draw_togglebutton("settingsmode", dx, dy, true, true)
-	tab_next()
-	
-	draw_tooltip_label(setting_advanced_mode ? "settingsmodeadvancedtip" : "settingsmodesimpletip", icons.INFO, e_toast.INFO)
+	// v22: Simple/Advanced mode toggle removed; Advanced only.
 	
 	// Minecraft assets version
 	tab_control_menu()
@@ -114,13 +107,10 @@ function tab_settings_program()
 	draw_switch("settingsspawncameras", dx, dy, setting_spawn_cameras, action_setting_spawn_cameras)
 	tab_next()
 	
-	// Unlimited values (Advanced mode only)
-	if (setting_advanced_mode)
-	{
-		tab_control_switch()
-		draw_switch("settingsunlimitedvalues", dx, dy, setting_unlimited_values, action_setting_unlimited_values)
-		tab_next()
-	}
+	// Unlimited values
+	tab_control_switch()
+	draw_switch("settingsunlimitedvalues", dx, dy, setting_unlimited_values, action_setting_unlimited_values)
+	tab_next()
 	
 	// Remove edges on large scenery
 	tab_control_switch()

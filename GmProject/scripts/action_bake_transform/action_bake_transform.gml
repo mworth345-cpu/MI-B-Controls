@@ -36,14 +36,14 @@
 /// hold a raw instance id that breaks if the target is deleted).
 function bake_value_store(vid, val)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET)
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET)
 		return save_id_get(val)
 	return tl_value_get_save_id(vid, val)
 }
 
 function bake_value_restore(vid, stored)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET)
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET)
 		return save_id_find(stored)
 	return tl_value_find_save_id(vid, null, stored)
 }
@@ -149,8 +149,13 @@ function bake_transform(remove_constraint)
 		var sca_target = tl.value[e_value.SCALE_TARGET];
 		if (sca_target != null && sca_target != tl && instance_exists(sca_target))
 			for (var a = X; a <= Z; a++)
-				f_sca[a] = lerp(f_sca[a], sca_target.value[e_value.SCA_X + a], clamp(tl.value[e_value.COPY_SCALE_BLEND], 0, 1) * tl.value[e_value.COPY_SCALE_X + a])
+				f_sca[a] = lerp(f_sca[a], sca_target.value[e_value.SCA_X + a] + tl.value[e_value.COPY_SCALE_OFFSET_X + a], clamp(tl.value[e_value.COPY_SCALE_BLEND], 0, 1) * tl.value[e_value.COPY_SCALE_X + a])
 		var f_bend = point3D(tl.value[e_value.BEND_ANGLE_X], tl.value[e_value.BEND_ANGLE_Y], tl.value[e_value.BEND_ANGLE_Z]);
+		var bend_target = tl.value[e_value.BEND_TARGET];
+		if (bend_target != null && bend_target != tl && instance_exists(bend_target) && variable_instance_exists(tl, "bend_pre_copy"))
+			for (var a = X; a <= Z; a++)
+				if (tl.value[e_value.COPY_BEND_X + a])
+					f_bend[a] += angle_difference_fix(tl.value_inherit[e_value.BEND_ANGLE_X + a], tl.bend_pre_copy[a])
 		finals[array_length(finals)] = [f_pos, f_rot, f_sca, f_bend]
 	}
 	// Restore marker and live evaluation
@@ -183,6 +188,8 @@ function bake_transform(remove_constraint)
 		vids[array_length(vids)] = e_value.ROT_TARGET
 		vid_chan[array_length(vid_chan)] = [-1, 0]
 		vids[array_length(vids)] = e_value.SCALE_TARGET
+		vid_chan[array_length(vid_chan)] = [-1, 0]
+		vids[array_length(vids)] = e_value.BEND_TARGET
 		vid_chan[array_length(vid_chan)] = [-1, 0]
 	}
 	history_data.bake_vids = vids
@@ -255,6 +262,7 @@ function bake_transform(remove_constraint)
 		tl.value[e_value.POS_TARGET] = null
 		tl.value[e_value.ROT_TARGET] = null
 		tl.value[e_value.SCALE_TARGET] = null
+		tl.value[e_value.BEND_TARGET] = null
 	}
 	history_data.bake_entries = entries
 	history[0] = history_data

@@ -4,7 +4,7 @@ function settings_startup()
 {
 	trial_startup()
 	
-	setting_advanced_mode = true // v11: advanced mode default ON (saved setting respected on load)
+	setting_advanced_mode = true // v22: Advanced only, Simple mode removed
 	
 	setting_minecraft_assets_version = minecraft_version
 	setting_minecraft_assets_new_version = ""
@@ -49,7 +49,7 @@ function settings_startup()
 	setting_timeline_frame_snap = false
 	setting_z_is_up = true // v11: Z-up default ON (fresh install; saved setting respected)
 	setting_separate_tool_modes = true // v11: separate tool modes default ON (fresh install; saved setting respected)
-	setting_show_shortcuts_bar = true
+	setting_show_shortcuts_bar = false // v22: shortcut bar removed, forced off (code kept)
 	setting_gizmos_face_camera = true
 	setting_fade_gizmos = true
 	setting_camera_lock_mouse = (platform_get() != e_platform.MAC_OS)
@@ -57,7 +57,7 @@ function settings_startup()
 	setting_interface_scale_auto = false // v12: toggle hidden, forced off (code kept)
 	setting_interface_scale = interface_scale_default_get()
 	setting_blender_modal_controls = true // Modal controls (Blender-style)
-	setting_transform_orientation = 0 // 0 Global, 1 Local, 2 Parent, 3 View
+	setting_transform_orientation = 0 // 0 Global, 1 Local, 3 View (v22: Parent removed, saved 2 -> Global)
 	setting_transform_pivot = 0 // 0 Individual Origins, 1 Median Point, 2 Active Element
 	setting_invert_free_rotation = true // v11: invert free rotation default ON (fresh install; saved setting respected)
 	setting_box_select_parent = true // Modal controls (Blender-style) v6
@@ -75,6 +75,22 @@ function settings_startup()
 	setting_gizmo_rotate = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_scale = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_bend = 0 // v14: bend gizmo Tool/Always/Hidden
+	setting_trackball_gizmo = true // v22: outer trackball rotation ring (R,R exists, so on by default)
+	setting_axis_guides_bend = true // v22: axis guides during modal bend (B)
+	// v22 modal bend / item-10 state (initialised here; the modal
+	// begin/update paths own them from the first gesture on)
+	view_control_bend_snapshot = []
+	view_control_bend_kf_snapshot = []
+	view_control_bend_kf_stale = true
+	view_control_bend_axis_world = vec3(0, 0, 1)
+	view_control_bend_segment_axis = -2
+	view_control_bend_orient = 0
+	view_control_bend_free_q = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+	view_control_bend_free_last_x = -99999
+	view_control_bend_free_last_y = -99999
+	view_control_trackball_dragging = false
+	view_control_modal_transform_show = true
+	view_control_modal_tab_restore = false
 	setting_idle_frame_cap = false // v10: OFF default; ON caps redraw to ~10fps after 2s with no activity
 	setting_interface_compact = false
 	

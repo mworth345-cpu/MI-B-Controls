@@ -11,8 +11,7 @@ function panel_area_draw()
 	tab_move_mouseon_panel = null
 	tab_move_mouseon_position = 0
 
-	// Shortcut bar
-	panel_area_height -= (ui_px(28) * setting_show_shortcuts_bar) // v9: scaled shortcut bar
+	// v22: shortcut bar removed; panel area reclaims its 28px row.
 
 	// v8 deterministic layout engine, v9 metrics scaling. ONE physical
 	// coordinate space: window_width/height, mouse and the window
