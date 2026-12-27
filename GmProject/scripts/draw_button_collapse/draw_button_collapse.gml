@@ -35,8 +35,10 @@ function draw_button_collapse(name, open, script, active, caption, tip = "")
 	if (mouseon)
 		mouse_cursor = cr_handpoint
 	
-	dx += 16
-	dw -= 16
+	// v23: scaled indent, must match tab_next undo (raw 16 drifted
+	// +3px per header at 80% UI scale)
+	dx += ui_px(16)
+	dw -= ui_px(16)
 	tab_collapse = true
 	collapse_ani = test_reduced_motion(open, microani_arr[e_microani.ACTIVE])
 	

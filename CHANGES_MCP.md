@@ -954,3 +954,15 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   BEND_IK_OFFSET_* is ours; MICB ignores it (captured-offset
   projects snap in MICB, Bake for exact transfer). Proof:
   tools/bend_ik_sim.py ALL PASS + related sims pass. NOT compiled.
+
+- v23-wip: column dropdowns no longer drift right per header
+  (Brooks screenshot: Copy position/rotation/scale/bend + Bake
+  each shifted right). Root cause: draw_button_collapse indented
+  dx/dw by raw 16 while tab_next (v9 metrics scaling) undid
+  ui_px(16) -- 13 at 80% UI scale, net +3px per header,
+  accumulating down any dropdown column (all 18 collapse users).
+  tab_collapse_start/end also raw 16. Fix: ui_px(16) in all
+  three, matching tab_next. Proof:
+  tools/collapse_dropdown_alignment_sim.py ALL PASS (old drift
+  repro 70-125%, new aligned, nested open dropdowns aligned).
+  NOT compiled.
