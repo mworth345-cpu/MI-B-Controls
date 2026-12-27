@@ -113,5 +113,34 @@ controls = read("GmProject/scripts/tab_settings_controls/tab_settings_controls.g
 check("settings toggle still available",
       "action_setting_trackball_gizmo" in controls)
 
+
+
+# --- v27: orientation/pivot FUNCTION ungated, not just header ---
+# Brooks: modal tools disabled also disabled orientation/pivot and
+# fell back to original Mine-imator behaviour.
+modal = read("GmProject/scripts/view_control_modal/view_control_modal.gml")
+check("v27 axis: no modal-off parent fallback",
+      "setting_blender_modal_controls ? setting_transform_orientation : 2" not in modal
+      and "var orient = setting_transform_orientation;" in modal)
+check("v27 axis: stale Parent reads Global", "if (orient = 2)\n\t\torient = 0" in modal)
+check("v27 rotate snapshot: Local per-object ungated",
+      "!setting_blender_modal_controls" not in modal)
+rot = read("GmProject/scripts/view_control_rotate/view_control_rotate.gml")
+check("v27 rotate rings ungated",
+      "if (setting_blender_modal_controls)" not in rot
+      and rot.count("view_control_orientation_ring_matrix") == 3)
+bend = read("GmProject/scripts/view_control_bend/view_control_bend.gml")
+check("v27 bend rings ungated",
+      "if (setting_blender_modal_controls)" not in bend
+      and "view_control_orientation_ring_matrix(i)" in bend)
+# pivot snapshot callers were already ungated; pin that
+for rel in ("view_control_rotate_axis/view_control_rotate_axis.gml",
+            "view_control_scale_axis/view_control_scale_axis.gml",
+            "view_control_scale_all/view_control_scale_all.gml"):
+    src = read("GmProject/scripts/" + rel)
+    check("v27 pivot snapshot ungated: " + rel.split("/")[0],
+          "view_control_pivot_snapshot_take()" in src
+          and "setting_blender_modal_controls" not in src)
+print("v27 orientation/pivot ungated checks done")
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES: {fails}")
 sys.exit(1 if fails else 0)

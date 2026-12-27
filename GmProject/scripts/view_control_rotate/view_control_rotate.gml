@@ -22,13 +22,11 @@ function view_control_rotate(view)
 	xrot = matrix_multiply(matrix_build(0, 0, 0, 0, -90, tl_edit.value[e_value.ROT_Z], 1, 1, 1), zrot)
 	yrot = matrix_multiply(matrix_build(0, 0, 0, tl_edit.value[e_value.ROT_X] + 90, 0, tl_edit.value[e_value.ROT_Z], 1, 1, 1), zrot)
 	
-	// Modal controls (Blender-style) v6: rings follow orientation space
-	if (setting_blender_modal_controls)
-	{
-		xrot = view_control_orientation_ring_matrix(X)
-		yrot = view_control_orientation_ring_matrix(Y)
-		zrot = view_control_orientation_ring_matrix(Z)
-	}
+	// v27: rings always follow orientation space (Brooks), even
+	// with Blender modal controls disabled.
+	xrot = view_control_orientation_ring_matrix(X)
+	yrot = view_control_orientation_ring_matrix(Y)
+	zrot = view_control_orientation_ring_matrix(Z)
 	
 	// Draw each axis (v11: primitives suppressed when hidden, updates still run)
 	var gizmo_show = view_control_gizmo_draw_begin("rotate");

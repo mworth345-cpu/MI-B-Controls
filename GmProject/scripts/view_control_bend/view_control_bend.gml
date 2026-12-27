@@ -41,14 +41,10 @@ function view_control_bend(view)
 		
 		matrix_remove_scale(mat)
 		mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z] // v15: bend rings at 3D cursor
-		// v22: bend rings follow Global/Local/View orientation like the
-		// rotation rings (v6) when Blender modal controls are on; the
-		// stock part-local rings above remain for modal-controls-off.
-		if (setting_blender_modal_controls)
-		{
-			mat = view_control_orientation_ring_matrix(i)
-			mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z]
-		}
+		// v27: bend rings always follow Global/Local/View orientation
+		// like the rotation rings, modal controls on or off (Brooks).
+		mat = view_control_orientation_ring_matrix(i)
+		mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z]
 		view_control_rotate_axis(view, e_view_control.BEND_X + i, e_value.BEND_ANGLE_X + i, color, mat, len)
 	}
 	

@@ -629,15 +629,13 @@ function view_control_orientation_axis_tl(tl, axis)
 	var pmat = array_copy_1d(tl.matrix_parent);
 	matrix_remove_scale(pmat)
 
-	// v8: modal controls off = upstream parent-space gizmo, whatever the
-	// orientation setting says (rings already gate on the setting).
-	// v22: with modal controls on, a stale Parent value (2) is Global;
-	// orient 2 here means only "modal controls off, stock gizmo".
-	var orient = (setting_blender_modal_controls ? setting_transform_orientation : 2);
-	if (orient = 2 && setting_blender_modal_controls)
+	// v27 (Brooks): orientation always applies, modal controls on or
+	// off -- disabling Blender modal tools must not disable the
+	// Global/Local/View header or fall back to stock parent space.
+	// Stale Parent value (2) reads Global.
+	var orient = setting_transform_orientation;
+	if (orient = 2)
 		orient = 0
-	if (orient = 2) // Parent space: stock gizmo behaviour, modal controls off
-		return [unit, vec3_normalize(vec3_mul_matrix(unit, pmat))]
 
 	if (orient = 1) // Local: object's own rotated axes
 	{
@@ -1290,7 +1288,7 @@ function view_control_rotate_snapshot_take(world_axis, orient_axis, free)
 		if (!_tl.selected || _tl.parent_is_selected)
 			continue
 		var axis_world = view_control_rotate_axis_world;
-		if (orient_axis >= 0 && !has_pivot && (setting_transform_orientation = 1 || !setting_blender_modal_controls))
+		if (orient_axis >= 0 && !has_pivot && setting_transform_orientation = 1) // v27: Local per-object axes regardless of modal toggle
 		{
 			// Individual Origins, Local (or stock gizmo): each root around its own axis
 			var od = view_control_orientation_axis_tl(_tl, orient_axis);
