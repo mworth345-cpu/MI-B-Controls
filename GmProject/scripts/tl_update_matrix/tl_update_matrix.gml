@@ -25,7 +25,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// child propagation below, their children) every update.
 	if (start = 0)
 		with (obj_timeline)
-			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null || value[e_value.DRIVER1_TARGET] != null || value[e_value.DRIVER2_TARGET] != null || value[e_value.DRIVER3_TARGET] != null || value[e_value.DRIVER4_TARGET] != null)
+			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null || value[e_value.DRIVER1_TARGET] != null || value[e_value.DRIVER2_TARGET] != null || value[e_value.DRIVER3_TARGET] != null || value[e_value.DRIVER4_TARGET] != null || tl_limit_any_enabled())
 				update_matrix = true
 	
 	for (var i = start; i < tlamount; i++)
@@ -172,6 +172,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// pos/rot/sca (bend via driver_bend_* below).
 			var _drv = tl_driver_apply(pos, rot, sca);
 			pos = _drv[0]; rot = _drv[1]; sca = _drv[2]
+			// v23 Limit Scale: after Copy Scale + Drivers, before
+			// the matrix / driver_eval_sca_* finals are stored.
+			sca = tl_limit_apply_group(sca, 2)
 			for (var _di = X; _di <= Z; _di++)
 				if (sca[_di] = 0) sca[_di] = 0.0001
 			driver_eval_pos_x = pos[X]; driver_eval_pos_y = pos[Y]; driver_eval_pos_z = pos[Z];
@@ -274,6 +277,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			
 			// v19 Copy Transform constraints (live, per frame)
 			tl_update_copy_constraints()
+			// v23 Limit Position/Rotation: evaluated LAST, after
+			// authored + parent/IK/pose + Drivers + Copy Transform.
+			tl_limit_apply_pos_rot()
 			
 			// Create rotation point
 			if (type = e_tl_type.CAMERA && value[e_value.CAM_ROTATE])
@@ -473,6 +479,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			bend_pre_copy_x = value_inherit[e_value.BEND_ANGLE_X]; bend_pre_copy_y = value_inherit[e_value.BEND_ANGLE_Y]; bend_pre_copy_z = value_inherit[e_value.BEND_ANGLE_Z];
 			tl_update_bend_ik_constraint()
 			tl_update_copy_bend_constraint()
+			// v23 Limit Bend: after driver bend, Bend IK, Copy Bend.
+			tl_limit_apply_bend()
 			
 			if ((value_inherit[e_value.ALPHA] * 1000) != 0)
 			{
@@ -929,4 +937,114 @@ function driver_capture_offset(slot, target, source, dest)
 	if (dest = 10) cur = tl_edit.driver_bend_y
 	if (dest = 11) cur = tl_edit.driver_bend_z
 	return cur - driver_channel_value(target, source, target = tl_edit) * tl_edit.value[base + 3]
+}
+
+/// tl_limit_any_enabled() / tl_limit_group_enabled(group)
+/// @desc v23 Limit constraint (Brooks): per-axis enable/min/max
+/// for Position (group 0), Rotation (1), Scale (2) and Bend (3).
+/// Values are stride-9 groups from LIMIT_POS_ENABLE_X:
+/// ENABLE_X/Y/Z, MIN_X/Y/Z, MAX_X/Y/Z. Keyframable; authored
+/// keyframes are never written. Stock ignores the values (lost
+/// if re-saved there -- Bake first).
+function tl_limit_any_enabled()
+{
+	for (var g = 0; g < 4; g++)
+		if (tl_limit_group_enabled(g))
+			return true
+	return false
+}
+
+function tl_limit_group_enabled(group)
+{
+	var base = e_value.LIMIT_POS_ENABLE_X + group * 9;
+	return (value[base] || value[base + 1] || value[base + 2])
+}
+
+function tl_limit_clamp_value(group, axis, val)
+{
+	var base = e_value.LIMIT_POS_ENABLE_X + group * 9;
+	if (!value[base + axis])
+		return val
+	var lo = min(value[base + 3 + axis], value[base + 6 + axis]);
+	var hi = max(value[base + 3 + axis], value[base + 6 + axis]);
+	return clamp(val, lo, hi)
+}
+
+/// tl_limit_apply_group(vec, group)
+/// @desc Clamp a vec3 channel group (Scale uses this directly).
+function tl_limit_apply_group(vec, group)
+{
+	if (!tl_limit_group_enabled(group))
+		return vec
+	var out = vec3(vec[X], vec[Y], vec[Z]);
+	for (var i = X; i <= Z; i++)
+		out[i] = tl_limit_clamp_value(group, i, out[i])
+	return out
+}
+
+/// tl_limit_apply_pos_rot()
+/// @desc Limit Position/Rotation on the FINAL matrix, after
+/// Copy Transform (which writes world pos/orientation) and
+/// Drivers (local pos/rot). Position is clamped in parent
+/// space (the POS channel space, so a root cube's limit is its
+/// world position and Copy Position cannot exceed it);
+/// Rotation is clamped as own Euler relative to the parent
+/// (the ROT channel space, branch nearest the driven/authored
+/// rotation so 350 degrees reads as -10, not a 180 clamp).
+/// Only a changed rotation rebuilds the basis (same
+/// remove-rotation + multiply as Copy Rotation), so an
+/// in-limit object is bit-identical. driver_eval_pos/rot_*
+/// are updated to the limited finals when a group is enabled,
+/// so chained drivers read the clamped result.
+function tl_limit_apply_pos_rot()
+{
+	if (tl_limit_group_enabled(0))
+	{
+		var worldpos = point3D(matrix[MAT_X], matrix[MAT_Y], matrix[MAT_Z]);
+		var localpos = worldpos;
+		if (inherit_position)
+			localpos = point3D_mul_matrix(worldpos, matrix_inverse(array_copy_1d(matrix_parent)))
+		localpos = tl_limit_apply_group(localpos, 0)
+		var limitedworld = localpos;
+		if (inherit_position)
+			limitedworld = point3D_mul_matrix(localpos, matrix_parent)
+		matrix[MAT_X] = limitedworld[X]
+		matrix[MAT_Y] = limitedworld[Y]
+		matrix[MAT_Z] = limitedworld[Z]
+		driver_eval_pos_x = localpos[X]; driver_eval_pos_y = localpos[Y]; driver_eval_pos_z = localpos[Z];
+	}
+	if (tl_limit_group_enabled(1))
+	{
+		var worldorient = array_copy_1d(matrix);
+		matrix_remove_scale(worldorient)
+		worldorient[MAT_X] = 0; worldorient[MAT_Y] = 0; worldorient[MAT_Z] = 0
+		var parentrot = array_copy_1d(matrix_parent);
+		if (!inherit_rotation)
+			parentrot = MAT_IDENTITY
+		matrix_remove_scale(parentrot)
+		parentrot[MAT_X] = 0; parentrot[MAT_Y] = 0; parentrot[MAT_Z] = 0
+		var ownfinal = matrix_multiply(worldorient, matrix_inverse(parentrot));
+		var euler = view_control_rotate_euler_from_own(ownfinal, vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z));
+		var limited = tl_limit_apply_group(euler, 1);
+		driver_eval_rot_x = limited[X]; driver_eval_rot_y = limited[Y]; driver_eval_rot_z = limited[Z];
+		if (limited[X] != euler[X] || limited[Y] != euler[Y] || limited[Z] != euler[Z])
+		{
+			var desiredworld = matrix_multiply(matrix_create(vec3(0), limited, vec3(1)), parentrot);
+			matrix_remove_rotation(matrix)
+			matrix = matrix_multiply(desiredworld, matrix)
+		}
+	}
+}
+
+/// tl_limit_apply_bend()
+/// @desc Limit Bend on the final inherited bend, after driver
+/// bend, pose/parent/IK inheritance, Bend IK and Copy Bend --
+/// the value rendering and lock_bend children read.
+function tl_limit_apply_bend()
+{
+	if (!tl_limit_group_enabled(3))
+		return 0
+	for (var i = X; i <= Z; i++)
+		value_inherit[e_value.BEND_ANGLE_X + i] = tl_limit_clamp_value(3, i, value_inherit[e_value.BEND_ANGLE_X + i])
+	return 0
 }

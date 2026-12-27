@@ -13,6 +13,9 @@ function tab_frame_editor_constraints()
 	
 	// Drivers (v23, Blender/HCl-style)
 	tab_frame_editor_drivers()
+
+	// Limit constraint (v23, evaluated last)
+	tab_frame_editor_limit()
 	
 	// Inverse kinematics
 	tab_frame_editor_ik()

@@ -1017,3 +1017,22 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   Values DRIVER1..4_TARGET/SOURCE/DEST/RATIO/OFFSET appended;
   stock ignores them (lost if re-saved there -- Bake first).
   Proof: tools/drivers_sim.py ALL PASS. NOT compiled.
+
+- v23-wip: Limit constraint (Brooks): per-axis enable +
+  minimum/maximum for Position, Rotation, Scale and Bend,
+  dropdowns in Constraints, keyframable (enable step,
+  min/max linear, Ctrl+Z/scrub refresh). Evaluated LAST:
+  Scale after Copy Scale + Drivers (before matrix/driver
+  finals), Position/Rotation on the final matrix after Copy
+  Transform (parent-space POS / own-Euler ROT channels, so
+  Copy Position/Rotation and Drivers cannot exceed it;
+  rotation branch nearest driven/authored, in-limit objects
+  untouched), Bend on final inherited bend after driver
+  bend + Bend IK + Copy Bend. Min>max normalised. Bakeable:
+  Bake writes clamped finals (bend via pre-copy delta);
+  Bake & Remove disables every limit axis on all keyframes
+  (min/max kept inert) for stock-compatible export. Values
+  LIMIT_* (36, stride-9 groups) appended; stock ignores them
+  (lost if re-saved there -- Bake first). Proof:
+  tools/limit_constraint_sim.py ALL PASS + drivers/bake/
+  bend-ik/copy sims pass. NOT compiled.

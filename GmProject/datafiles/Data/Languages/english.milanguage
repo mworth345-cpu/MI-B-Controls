@@ -3370,6 +3370,18 @@
 		"driver3/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
 		"driver4": "Driver 4",
 		"driver4/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
+		"limit": "Limit constraint",
+		"limit/": {
+			"tip": "Clamps the final Position, Rotation, Scale and Bend channels between a minimum and maximum. Evaluated last, on top of Copy Transform, Drivers and Bend IK, so those cannot push the object past the limit. Bake to keyframes before exporting to stock builds."
+		},
+		"limitpos": "Limit position",
+		"limitpos/": {"x": "X", "y": "Y", "z": "Z", "minx": "Minimum X", "miny": "Minimum Y", "minz": "Minimum Z", "maxx": "Maximum X", "maxy": "Maximum Y", "maxz": "Maximum Z"},
+		"limitrot": "Limit rotation",
+		"limitrot/": {"x": "X", "y": "Y", "z": "Z", "minx": "Minimum X", "miny": "Minimum Y", "minz": "Minimum Z", "maxx": "Maximum X", "maxy": "Maximum Y", "maxz": "Maximum Z"},
+		"limitscale": "Limit scale",
+		"limitscale/": {"x": "X", "y": "Y", "z": "Z", "minx": "Minimum X", "miny": "Minimum Y", "minz": "Minimum Z", "maxx": "Maximum X", "maxy": "Maximum Y", "maxz": "Maximum Z"},
+		"limitbend": "Limit bend",
+		"limitbend/": {"x": "X", "y": "Y", "z": "Z", "minx": "Minimum X", "miny": "Minimum Y", "minz": "Minimum Z", "maxx": "Maximum X", "maxy": "Maximum Y", "maxz": "Maximum Z"},
 		"ik": "Inverse kinematics",
 		"ik/": {
 			"tip": "Allows the limb to rotate and bend towards another timeline or position.",

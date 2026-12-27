@@ -209,6 +209,30 @@ function tl_value_default(valueid)
 		case e_value.BEND_IK_OFFSET_X:
 		case e_value.BEND_IK_OFFSET_Y:
 		case e_value.BEND_IK_OFFSET_Z: return 0
+		case e_value.LIMIT_POS_MIN_X:
+		case e_value.LIMIT_POS_MIN_Y:
+		case e_value.LIMIT_POS_MIN_Z: return -1000
+		case e_value.LIMIT_POS_MAX_X:
+		case e_value.LIMIT_POS_MAX_Y:
+		case e_value.LIMIT_POS_MAX_Z: return 1000
+		case e_value.LIMIT_ROT_MIN_X:
+		case e_value.LIMIT_ROT_MIN_Y:
+		case e_value.LIMIT_ROT_MIN_Z: return -180
+		case e_value.LIMIT_ROT_MAX_X:
+		case e_value.LIMIT_ROT_MAX_Y:
+		case e_value.LIMIT_ROT_MAX_Z: return 180
+		case e_value.LIMIT_SCALE_MIN_X:
+		case e_value.LIMIT_SCALE_MIN_Y:
+		case e_value.LIMIT_SCALE_MIN_Z: return -1000
+		case e_value.LIMIT_SCALE_MAX_X:
+		case e_value.LIMIT_SCALE_MAX_Y:
+		case e_value.LIMIT_SCALE_MAX_Z: return 1000
+		case e_value.LIMIT_BEND_MIN_X:
+		case e_value.LIMIT_BEND_MIN_Y:
+		case e_value.LIMIT_BEND_MIN_Z: return -180
+		case e_value.LIMIT_BEND_MAX_X:
+		case e_value.LIMIT_BEND_MAX_Y:
+		case e_value.LIMIT_BEND_MAX_Z: return 180
 		case e_value.DRIVER1_SOURCE: return 6
 		case e_value.DRIVER2_SOURCE: return 6
 		case e_value.DRIVER3_SOURCE: return 6

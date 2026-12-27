@@ -66,6 +66,18 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.DRIVER4_TARGET:
 		case e_value.DRIVER4_SOURCE:
 		case e_value.DRIVER4_DEST:
+		case e_value.LIMIT_POS_ENABLE_X:
+		case e_value.LIMIT_POS_ENABLE_Y:
+		case e_value.LIMIT_POS_ENABLE_Z:
+		case e_value.LIMIT_ROT_ENABLE_X:
+		case e_value.LIMIT_ROT_ENABLE_Y:
+		case e_value.LIMIT_ROT_ENABLE_Z:
+		case e_value.LIMIT_SCALE_ENABLE_X:
+		case e_value.LIMIT_SCALE_ENABLE_Y:
+		case e_value.LIMIT_SCALE_ENABLE_Z:
+		case e_value.LIMIT_BEND_ENABLE_X:
+		case e_value.LIMIT_BEND_ENABLE_Y:
+		case e_value.LIMIT_BEND_ENABLE_Z:
 		case e_value.BEND_IK_TARGET:
 		case e_value.COPY_BEND_X:
 		case e_value.COPY_BEND_Y:

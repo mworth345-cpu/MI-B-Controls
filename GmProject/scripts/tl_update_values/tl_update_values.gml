@@ -122,6 +122,10 @@ function tl_update_values()
 		tl_update_values_ease(e_value.DRIVER4_DEST)
 		tl_update_values_ease(e_value.DRIVER4_RATIO)
 		tl_update_values_ease(e_value.DRIVER4_OFFSET)
+		// v23 Limit constraint: enable/min/max refresh for
+		// Ctrl+Z and scrubbing (36 values, stride-9 groups).
+		for (var _lvi = 0; _lvi < 36; _lvi++)
+			tl_update_values_ease(e_value.LIMIT_POS_ENABLE_X + _lvi)
 	}
 	
 	// Rotation

@@ -32,5 +32,9 @@ function tl_value_is_bool(vid)
 			vid = e_value.COPY_POS_CHILD || vid = e_value.COPY_POS_BEND || vid = e_value.COPY_ROT_BEND ||
 			(vid >= e_value.COPY_ROT_X && vid <= e_value.COPY_SCALE_Z) ||
 			(vid >= e_value.COPY_BEND_X && vid <= e_value.COPY_BEND_Z) ||
+		(vid >= e_value.LIMIT_POS_ENABLE_X && vid <= e_value.LIMIT_POS_ENABLE_Z) ||
+		(vid >= e_value.LIMIT_ROT_ENABLE_X && vid <= e_value.LIMIT_ROT_ENABLE_Z) ||
+		(vid >= e_value.LIMIT_SCALE_ENABLE_X && vid <= e_value.LIMIT_SCALE_ENABLE_Z) ||
+		(vid >= e_value.LIMIT_BEND_ENABLE_X && vid <= e_value.LIMIT_BEND_ENABLE_Z) ||
 			vid = e_value.VISIBLE)
 }

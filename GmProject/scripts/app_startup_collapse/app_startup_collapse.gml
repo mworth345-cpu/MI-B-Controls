@@ -49,6 +49,11 @@ function app_startup_collapse()
 	collapse_register("driver2")
 	collapse_register("driver3")
 	collapse_register("driver4")
+	collapse_register("limit") // v23 Limit constraint dropdown
+	collapse_register("limitpos")
+	collapse_register("limitrot")
+	collapse_register("limitscale")
+	collapse_register("limitbend")
 	collapse_register("baketransform") // v22 bake dropdown
 	collapse_register("path_shape")
 	collapse_register("path_shape_tube")

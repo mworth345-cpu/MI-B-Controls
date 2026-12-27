@@ -109,7 +109,7 @@ function bake_transform(remove_constraint)
 		msg += " " + string(existing) + " existing keyframe(s) in range will be overwritten."
 	if (remove_constraint)
 	{
-		msg += " The Copy Transform constraint and Drivers will be removed from ALL keyframes of this timeline."
+		msg += " The Copy Transform constraint, Drivers and Limit constraint will be removed from ALL keyframes of this timeline."
 		if (!support[0] || !support[1] || !support[2] || !support[3])
 			msg += " Unchecked Pos/Rot/Sca/Bend channels will fall back to authored values."
 		if (start_frame > 0 || end_frame < round(timeline_length))
@@ -154,7 +154,9 @@ function bake_transform(remove_constraint)
 		// disabled copy axes / influence 0 contribute 0 delta.
 		var bend_target = tl.value[e_value.BEND_TARGET];
 		var bend_ik_target = tl.value[e_value.BEND_IK_TARGET];
-		if ((bend_target != null && bend_target != tl && instance_exists(bend_target)) || (bend_ik_target != null && bend_ik_target != tl && instance_exists(bend_ik_target)))
+		// v23: Limit Bend also changes final bend (clamped last)
+		var limit_bend = (tl.value[e_value.LIMIT_BEND_ENABLE_X] || tl.value[e_value.LIMIT_BEND_ENABLE_Y] || tl.value[e_value.LIMIT_BEND_ENABLE_Z]);
+		if ((bend_target != null && bend_target != tl && instance_exists(bend_target)) || (bend_ik_target != null && bend_ik_target != tl && instance_exists(bend_ik_target)) || limit_bend)
 			for (var a = X; a <= Z; a++)
 				f_bend[a] += angle_difference_fix(tl.value_inherit[e_value.BEND_ANGLE_X + a], (a = X ? tl.bend_pre_copy_x : (a = Y ? tl.bend_pre_copy_y : tl.bend_pre_copy_z)))
 		finals[array_length(finals)] = [f_pos, f_rot, f_sca, f_bend]
@@ -199,6 +201,13 @@ function bake_transform(remove_constraint)
 			vids[array_length(vids)] = e_value.DRIVER1_TARGET + dslot * 5
 			vid_chan[array_length(vid_chan)] = [-1, 0]
 		}
+		// v23 Limit: disable every axis (min/max kept, inert)
+		for (var lgroup = 0; lgroup < 4; lgroup++)
+			for (var laxis = 0; laxis < 3; laxis++)
+			{
+				vids[array_length(vids)] = e_value.LIMIT_POS_ENABLE_X + lgroup * 9 + laxis
+				vid_chan[array_length(vid_chan)] = [-2, 0]
+			}
 	}
 	history_data.bake_vids = vids
 	// Entries: [position, created, old_values, new_values, full_new]
@@ -231,6 +240,8 @@ function bake_transform(remove_constraint)
 			old_values[slot] = bake_value_store(vid, kf.value[vid])
 			if (vid_chan[slot][0] = -1)
 				kf.value[vid] = null
+			else if (vid_chan[slot][0] = -2)
+				kf.value[vid] = false
 			else
 				kf.value[vid] = tl_value_clamp(vid, finals[i][vid_chan[slot][0]][vid_chan[slot][1]])
 			new_values[slot] = bake_value_store(vid, kf.value[vid])
@@ -263,6 +274,8 @@ function bake_transform(remove_constraint)
 				old2[slot] = bake_value_store(vid2, kf2.value[vid2])
 				if (vid_chan[slot][0] = -1)
 					kf2.value[vid2] = null
+				else if (vid_chan[slot][0] = -2)
+					kf2.value[vid2] = false
 				new2[slot] = bake_value_store(vid2, kf2.value[vid2])
 			}
 			entries[array_length(entries)] = [kf2.position, false, old2, new2, null]
@@ -274,6 +287,9 @@ function bake_transform(remove_constraint)
 		tl.value[e_value.BEND_IK_TARGET] = null
 		for (var dslot2 = 0; dslot2 < 4; dslot2++)
 			tl.value[e_value.DRIVER1_TARGET + dslot2 * 5] = null
+		for (var lgroup2 = 0; lgroup2 < 4; lgroup2++)
+			for (var laxis2 = 0; laxis2 < 3; laxis2++)
+				tl.value[e_value.LIMIT_POS_ENABLE_X + lgroup2 * 9 + laxis2] = false
 	}
 	history_data.bake_entries = entries
 	history[0] = history_data
