@@ -155,7 +155,7 @@ function bake_transform(remove_constraint)
 		if (bend_target != null && bend_target != tl && instance_exists(bend_target))
 			for (var a = X; a <= Z; a++)
 				if (tl.value[e_value.COPY_BEND_X + a])
-					f_bend[a] += angle_difference_fix(tl.value_inherit[e_value.BEND_ANGLE_X + a], tl.bend_pre_copy[a])
+					f_bend[a] += angle_difference_fix(tl.value_inherit[e_value.BEND_ANGLE_X + a], (a = X ? tl.bend_pre_copy_x : (a = Y ? tl.bend_pre_copy_y : tl.bend_pre_copy_z)))
 		finals[array_length(finals)] = [f_pos, f_rot, f_sca, f_bend]
 	}
 	// Restore marker and live evaluation

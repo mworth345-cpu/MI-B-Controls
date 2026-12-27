@@ -454,7 +454,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// v22 Copy Bend constraint: after own/pose/parent/IK
 			// bend inheritance, before the bend shape update below
 			// (and before lock_bend children read value_inherit).
-			bend_pre_copy = [value_inherit[e_value.BEND_ANGLE_X], value_inherit[e_value.BEND_ANGLE_Y], value_inherit[e_value.BEND_ANGLE_Z]];
+			bend_pre_copy_x = value_inherit[e_value.BEND_ANGLE_X]; bend_pre_copy_y = value_inherit[e_value.BEND_ANGLE_Y]; bend_pre_copy_z = value_inherit[e_value.BEND_ANGLE_Z];
 			tl_update_copy_bend_constraint()
 			
 			if ((value_inherit[e_value.ALPHA] * 1000) != 0)
@@ -632,7 +632,7 @@ function tl_update_copy_bend_constraint()
 	var bendtarget = value[e_value.BEND_TARGET];
 	if (bendtarget = null || bendtarget = id || !instance_exists(bendtarget))
 		return 0
-	bend_pre_copy = [value_inherit[e_value.BEND_ANGLE_X], value_inherit[e_value.BEND_ANGLE_Y], value_inherit[e_value.BEND_ANGLE_Z]];
+	bend_pre_copy_x = value_inherit[e_value.BEND_ANGLE_X]; bend_pre_copy_y = value_inherit[e_value.BEND_ANGLE_Y]; bend_pre_copy_z = value_inherit[e_value.BEND_ANGLE_Z];
 	var bendblend = clamp(value[e_value.COPY_BEND_BLEND], 0, 1);
 	if (bendblend = 0)
 		return 0
