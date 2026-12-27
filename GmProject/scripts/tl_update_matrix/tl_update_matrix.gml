@@ -572,9 +572,11 @@ function tl_update_copy_constraints()
 		var blend = clamp(value[e_value.COPY_ROT_BLEND], 0, 1);
 		var finaleuler = vec3(0);
 		for (var i = X; i <= Z; i++)
+		{
 			finaleuler[i] = owneuler[i]
 			if (value[e_value.COPY_ROT_X + i])
 				finaleuler[i] += angle_difference_fix(deseuler[i], owneuler[i]) * blend
+		}
 		matrix_remove_rotation(matrix)
 		matrix = matrix_multiply(matrix_create(vec3(0), finaleuler, vec3(1)), matrix)
 	}
