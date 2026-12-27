@@ -1054,3 +1054,10 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   mapped finals, Bake & Remove clears driver targets (map
   inert) for stock export. Proof: tools/hcl_ui_sim.py +
   drivers/bake/copy-offset sims ALL PASS. NOT compiled.
+
+- v24-wip: Limit UI redesign (Brooks approved preview, code
+  only, NOT compiled): dropdown per transform (Position/
+  Rotation/Scale/Bend) under Limit; inside, one row per axis
+  [checkbox X/Y/Z] [Min] [Max] side by side, Min/Max dimmed
+  and disabled while the axis is unchecked. Values/actions
+  unchanged. Proof: tools/limit_constraint_sim.py ALL PASS.

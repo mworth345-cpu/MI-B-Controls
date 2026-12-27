@@ -54,5 +54,17 @@ yyp=(R/"GmProject/Mine-imator.yyp").read_text()
 check("yyp registered", yyp.count("limit_")>=13 and "tab_frame_editor_limit" in yyp)
 lang=(R/"GmProject/datafiles/Data/Languages/english.milanguage").read_text()
 check("language", '"limit": "Limit constraint"' in lang and '"limitbend"' in lang)
+# v24 UI: dropdown per transform, axis row checkbox+Min+Max, dimmed disabled
+ui=src("tab_frame_editor_limit/tab_frame_editor_limit.gml")
+check("ui dropdown per transform", all(f'tab_frame_editor_limit_group("{n}"' in ui for n in ["limitpos","limitrot","limitscale","limitbend"]))
+check("ui axis row minmax side by side", 'draw_checkbox(label + _suffix, dx, dy, enabled' in ui and 'dx + checkw, dy, fieldw' in ui and 'dx + checkw + halfw, dy, fieldw' in ui)
+check("ui disabled dimmed", ui.count("capw, true, !enabled")==2)
+check("ui unique dragger names", 'label + "min" + _suffix' in ui and 'label + "max" + _suffix' in ui)
+check("ui one row per axis", ui.count("tab_next()")==3)  # limit header, group header, axis row
+check("language transform names", '"limitpos": "Position"' in lang and '"limitbend": "Bend"' in lang and '"minx": "Min"' in lang and '"maxx": "Max"' in lang)
+# layout math at Brooks 80% scale, dw~192: fields positive, row fits dw
+ui_px=lambda v: round(v*0.8)
+dw=192; checkw=ui_px(52); halfw=(dw-checkw-ui_px(8))/2; capw=ui_px(30); fieldw=halfw-capw-ui_px(4)
+check("layout fits", fieldw>30 and checkw+2*halfw<=dw)
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES")
 raise SystemExit(1 if fails else 0)
