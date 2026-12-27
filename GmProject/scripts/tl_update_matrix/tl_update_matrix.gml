@@ -643,6 +643,97 @@ function tl_update_copy_bend_constraint()
 			value_inherit[e_value.BEND_ANGLE_X + i] += angle_difference_fix(bendtarget.value_inherit[e_value.BEND_ANGLE_X + i] + value[e_value.COPY_BEND_OFFSET_X + i], value_inherit[e_value.BEND_ANGLE_X + i]) * bendblend
 }
 
+/// copy_constraint_capture_offset(target_value, target)
+/// @desc v23 (Brooks, MICB behaviour): when a copy-constraint
+/// target is chosen, solve the OFFSET values that make the
+/// constrained result equal the object's CURRENT evaluated
+/// transform, so picking a target never makes the object jump --
+/// it stays in its original position/rotation/scale/bend and
+/// only follows the target's movement from there. The offset
+/// fields then hold that captured difference (editable as
+/// before). Exact at blend 1 / all axes on, and exact for a
+/// fresh constraint at any blend/axes (current == authored, so
+/// desired == authored). Returns a vec3 offset, or null when
+/// target is null (clearing a target leaves offsets untouched).
+/// Runs in app context; reads tl_edit (the edited timeline).
+function copy_constraint_capture_offset(target_value, target)
+{
+	if (target = null || !instance_exists(target))
+		return null
+	// Make sure both matrices / inherited bends are this frame's
+	with (app)
+		tl_update_matrix()
+	var own = tl_edit;
+	if (target_value = e_value.POS_TARGET)
+	{
+		// desired world pos = current world pos (matrix translation)
+		var cur = point3D(own.matrix[MAT_X], own.matrix[MAT_Y], own.matrix[MAT_Z]);
+		if (own.value[e_value.COPY_POS_CHILD])
+		{
+			// Child: desired = (POS + offset) in target space, so
+			// offset = inverse(target matrix) * current - POS.
+			var tmat = array_copy_1d(target.matrix);
+			if (target.type = e_tl_type.BODYPART && own.value[e_value.COPY_POS_BEND] && target.model_part != null && target.model_part.bend_part != null)
+			{
+				var bendangle = vec3(target.value_inherit[e_value.BEND_ANGLE_X], target.value_inherit[e_value.BEND_ANGLE_Y], target.value_inherit[e_value.BEND_ANGLE_Z]);
+				tmat = matrix_multiply(model_part_get_bend_matrix(target.model_part, bendangle, point3D(0, 0, 0)), tmat)
+			}
+			var local = point3D_mul_matrix(cur, matrix_inverse(tmat));
+			return point3D(local[X] - own.value[e_value.POS_X], local[Y] - own.value[e_value.POS_Y], local[Z] - own.value[e_value.POS_Z])
+		}
+		// Non-child: desired = POS + target world + offset
+		return point3D(cur[X] - own.value[e_value.POS_X] - target.matrix[MAT_X],
+			cur[Y] - own.value[e_value.POS_Y] - target.matrix[MAT_Y],
+			cur[Z] - own.value[e_value.POS_Z] - target.matrix[MAT_Z])
+	}
+	if (target_value = e_value.ROT_TARGET)
+	{
+		// desired orientation = current orientation. Evaluation
+		// builds tmat = offset-rotation applied first, then the
+		// target rotation (matrix_multiply(offset, target)), so
+		// offset rotation = inverse(target) o current, written
+		// here in multiply order as multiply(current, inverse).
+		var tmatr = array_copy_1d(target.matrix);
+		matrix_remove_scale(tmatr)
+		if (target.type = e_tl_type.BODYPART && own.value[e_value.COPY_ROT_BEND] && target.model_part != null && target.model_part.bend_part != null)
+		{
+			var bendangler = vec3(target.value_inherit[e_value.BEND_ANGLE_X], target.value_inherit[e_value.BEND_ANGLE_Y], target.value_inherit[e_value.BEND_ANGLE_Z]);
+			tmatr = matrix_multiply(model_part_get_bend_matrix(target.model_part, bendangler, point3D(0, 0, 0)), tmatr)
+		}
+		var ownmat = array_copy_1d(own.matrix);
+		matrix_remove_scale(ownmat)
+		var offmat = matrix_multiply(ownmat, matrix_inverse(tmatr));
+		return view_control_rotate_euler_from_own(offmat, vec3(0))
+	}
+	if (target_value = e_value.SCALE_TARGET)
+	{
+		// desired scale = current evaluated scale: own SCA blended
+		// toward the OLD target + old offset, exactly as
+		// tl_update_matrix computes sca. offset = that - new
+		// target SCA (evaluation: desired = target SCA + offset).
+		var off = vec3(0);
+		var oldtarget = own.value[e_value.SCALE_TARGET];
+		for (var i = X; i <= Z; i++)
+		{
+			var cursca = own.value[e_value.SCA_X + i];
+			if (oldtarget != null && oldtarget != own && instance_exists(oldtarget))
+				cursca = lerp(cursca, oldtarget.value[e_value.SCA_X + i] + own.value[e_value.COPY_SCALE_OFFSET_X + i], clamp(own.value[e_value.COPY_SCALE_BLEND], 0, 1) * own.value[e_value.COPY_SCALE_X + i])
+			off[i] = cursca - target.value[e_value.SCA_X + i]
+		}
+		return off
+	}
+	if (target_value = e_value.BEND_TARGET)
+	{
+		// desired bend = current final bend (value_inherit, after
+		// any old copy bend). offset = wrap(current - target).
+		var offb = vec3(0);
+		for (var j = X; j <= Z; j++)
+			offb[j] = angle_difference_fix(own.value_inherit[e_value.BEND_ANGLE_X + j], target.value_inherit[e_value.BEND_ANGLE_X + j])
+		return offb
+	}
+	return null
+}
+
 function copy_constraint_evaluating_pop()
 {
 	var out = [];

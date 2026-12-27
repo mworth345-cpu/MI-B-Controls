@@ -887,3 +887,22 @@ removed, Advanced only (saved Simple upgrades).
 Proof: bend_modal_sim, v22_copy_bend_scale_sim, v22_ui_sim + all
 existing sims ALL PASS. Not GUI-verified; Brooks's editor check is
 finish line. v16 remains fallback.
+
+## v23-wip offset auto-capture (2026-12-27, uncompiled)
+Brooks/MICB behaviour: choosing a copy-constraint target solves the
+OFFSET values so the object stays in its current transform and only
+follows the target's movement from there (previously offsets stayed
+0 and the object jumped onto the target). copy_constraint_capture_offset
+in tl_update_matrix.gml; all four target actions (pos/rot/scale/bend)
+capture before tl_value_set_start and write target + offsets as one
+undo entry. Pos non-child: offset = current world - POS - target
+world; child: inverse(target matrix) * current - POS (bend-half
+matrix honoured like evaluation). Rot: offset rotation =
+current o inverse(target) (bend honoured), decomposed with the v16
+euler helper. Scale: current evaluated scale (incl. old target) -
+new target SCA. Bend: wrap-aware current inherit - target inherit.
+Exact at blend 1/all axes and for fresh constraints at any
+blend/axes; clearing a target leaves offsets untouched. Proof:
+tools/copy_offset_capture_sim.py ALL PASS + copy-rotation, picker,
+v22 bend/scale, bake sims pass. Not GUI-verified, NOT compiled --
+held locally with the other v23-wip fixes until Brooks says compile.
