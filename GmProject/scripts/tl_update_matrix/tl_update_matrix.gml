@@ -454,6 +454,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// v22 Copy Bend constraint: after own/pose/parent/IK
 			// bend inheritance, before the bend shape update below
 			// (and before lock_bend children read value_inherit).
+			bend_pre_copy = [value_inherit[e_value.BEND_ANGLE_X], value_inherit[e_value.BEND_ANGLE_Y], value_inherit[e_value.BEND_ANGLE_Z]];
 			tl_update_copy_bend_constraint()
 			
 			if ((value_inherit[e_value.ALPHA] * 1000) != 0)

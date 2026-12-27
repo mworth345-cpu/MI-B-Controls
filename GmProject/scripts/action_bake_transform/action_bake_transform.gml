@@ -152,7 +152,7 @@ function bake_transform(remove_constraint)
 				f_sca[a] = lerp(f_sca[a], sca_target.value[e_value.SCA_X + a] + tl.value[e_value.COPY_SCALE_OFFSET_X + a], clamp(tl.value[e_value.COPY_SCALE_BLEND], 0, 1) * tl.value[e_value.COPY_SCALE_X + a])
 		var f_bend = point3D(tl.value[e_value.BEND_ANGLE_X], tl.value[e_value.BEND_ANGLE_Y], tl.value[e_value.BEND_ANGLE_Z]);
 		var bend_target = tl.value[e_value.BEND_TARGET];
-		if (bend_target != null && bend_target != tl && instance_exists(bend_target) && variable_instance_exists(tl, "bend_pre_copy"))
+		if (bend_target != null && bend_target != tl && instance_exists(bend_target))
 			for (var a = X; a <= Z; a++)
 				if (tl.value[e_value.COPY_BEND_X + a])
 					f_bend[a] += angle_difference_fix(tl.value_inherit[e_value.BEND_ANGLE_X + a], tl.bend_pre_copy[a])
