@@ -84,8 +84,11 @@ function view_control_scale(view)
 			else
 				move = vec3_mul_matrix(move, matrix_inverse(mat))
 			
-			for (var i = 0; i <= Z; i++)
-				move[i] *= (!view_control_move_flip_axis[i] ? 1 : -1)
+			// v21: modal plane delta is a true world/orientation delta;
+			// flip negation inverted it when gizmo faced camera.
+			if (!view_control_modal)
+				for (var i = 0; i <= Z; i++)
+					move[i] *= (!view_control_move_flip_axis[i] ? 1 : -1)
 			
 			scale = point3D(0, 0, 0)
 			snapval = (dragger_snap ? setting_snap_size_scale : snap_min)
@@ -152,6 +155,17 @@ function view_control_scale(view)
 			var vecmouse, vecdot, move, snapval, newval;
 			axis_edit = view_control_edit - e_view_control.SCA_X
 			
+			// v21: modal scale vec along true +axis (was stale flipped
+			// gizmo-arrow vec, inverting scale when camera behind)
+			if (view_control_modal)
+			{
+				var _sod2 = view_control_orientation_axis(axis_edit);
+				var _c2d = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
+				var _e2d = point3D_project(point3D_add(pivotpos, vec3_mul(_sod2[1], len)), view_proj_matrix, content_width, content_height);
+				if (!point3D_project_error)
+					view_control_vec = point2D_sub(_e2d, _c2d)
+				veclen = vec2_length(view_control_vec)
+			}
 			// Find move factor
 			vecmouse = vec2(mouse_dx, mouse_dy)
 			vecdot = vec2_dot(vec2_normalize(view_control_vec), vec2_normalize(vecmouse))

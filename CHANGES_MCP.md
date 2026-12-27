@@ -845,3 +845,23 @@ settings not added to MCP preferences); project format unchanged.
   remove, undo restores authored+constraint, redo re-applies);
   existing sims pass. Not GUI-verified; Brooks's editor check is
   the finish line. v16 remains fallback.
+
+## v21 modal direction fix (2026-12-27)
+- Brooks: modal transform sometimes inverted (mouse left moves
+  object right). Root cause: stock gizmo arrows flip to face the
+  camera (view_control_move_flip_axis) and stock drag code negates
+  by that flip, because its screen vec points along the drawn
+  (flipped) arrow. Modal axis move recomputed the vec along the
+  true +axis but kept negate(flip), inverting movement exactly
+  when the gizmo was flipped (camera behind the axis). Modal axis
+  scale never recomputed the vec (stale flipped-arrow vec) and
+  modal plane scale applied flip negation to a true world delta.
+- Fix: modal move/scale axis vec recomputed along true orientation
+  axis in ALL orientations (incl Parent), modal paths apply no
+  flip negation; stock gizmo drag unchanged. Free G / GG plane
+  intersect and uniform S already follow the mouse exactly;
+  rotate flip handling verified correct for both axis facings.
+- Proof: tools/modal_direction_sim.py ALL PASS (old inverted iff
+  flip across azimuths, new follows mouse; rotate both facings);
+  existing sims pass. Not GUI-verified; Brooks's editor check is
+  the finish line. v16 remains fallback.

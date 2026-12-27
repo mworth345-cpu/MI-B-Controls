@@ -132,7 +132,7 @@ function view_control_move(view)
 			
 			// Modal controls (Blender-style): orientation axis (screen vec + parent-space dir)
 			var orient_dir = null;
-			if (view_control_modal && setting_transform_orientation != 2)
+			if (view_control_modal) // v21: all orientations incl Parent, vec along true +axis
 			{
 				var od = view_control_orientation_axis(axis_edit);
 				orient_dir = od[0]
@@ -146,7 +146,7 @@ function view_control_move(view)
 			// Find move factor
 			vecmouse = vec2(mouse_dx, mouse_dy)
 			vecdot = vec2_dot(vec2_normalize(view_control_vec), vec2_normalize(vecmouse))
-			view_control_move_distance += (vec2_length(vecmouse) / veclen) * len * vecdot * dragger_multiplier * negate(view_control_flip)
+			view_control_move_distance += (vec2_length(vecmouse) / veclen) * len * vecdot * dragger_multiplier * (view_control_modal ? 1 : negate(view_control_flip)) // v21: modal vec is true +axis, flip negation inverted it when gizmo flipped to face camera (mouse left moved object right); stock drag vec is the flipped arrow, keep negation there
 			if (view_control_modal && view_control_modal_numeric_value() != null)
 				view_control_move_distance = view_control_modal_numeric_value()
 			
