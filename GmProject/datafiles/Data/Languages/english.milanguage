@@ -3322,14 +3322,14 @@
 		"copypos": "Copy position",
 		"copypos/": {
 			"target": "Target", "x": "X", "y": "Y", "z": "Z",
-			"child": "Child", "bend": "Bend",
+			"child": "Child", "bend": "Bent half",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},
 		"copyrot": "Copy rotation",
 		"copyrot/": {
 			"target": "Target", "x": "X", "y": "Y", "z": "Z",
-			"bend": "Bend",
+			"bend": "Bent half",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},

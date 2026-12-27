@@ -921,3 +921,5 @@ was never explicitly set now read ON. Proof:
 tools/copy_offset_capture_sim.py ALL PASS (incl. toggle both
 ways, default, non-child kept) + related sims pass. NOT compiled
 -- held locally with other v23-wip fixes until Brooks says compile.
+
+- v23-wip: Copy Position/Rotation "Bend" checkbox renamed "Bent half" (label only).
