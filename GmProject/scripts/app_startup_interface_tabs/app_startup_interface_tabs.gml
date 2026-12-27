@@ -516,6 +516,10 @@ function app_startup_interface_tabs()
 			tbx_copy_rot_offset[0].suffix = "°"
 			tbx_copy_rot_offset[1].suffix = "°"
 			tbx_copy_rot_offset[2].suffix = "°"
+			// v20 Bake range
+			tbx_bake_range[0] = new_textbox_integer()
+			tbx_bake_range[1] = new_textbox_integer()
+			tbx_bake_range[2] = new_textbox_integer()
 		}
 		
 		// Material

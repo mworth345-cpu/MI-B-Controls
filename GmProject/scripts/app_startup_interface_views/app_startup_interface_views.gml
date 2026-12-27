@@ -136,4 +136,9 @@ copy_constraint_evaluating = [] // v19
 	copy_transform_use = [true, true, true, true]
 	copy_transform_world = false
 	copy_transform_mirror = [false, false, false]
+	// v20 Bake Transform state (see action_bake_transform)
+	bake_use = [true, true, true, true]
+	bake_start = 0
+	bake_end = -1
+	bake_step = 1
 }

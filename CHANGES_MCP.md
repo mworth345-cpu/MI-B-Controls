@@ -810,3 +810,38 @@ settings not added to MCP preferences); project format unchanged.
   constraint blend/axis/wrap/scale); existing sims pass. Not
   GUI-verified; Brooks's editor check is the finish line. v16
   remains fallback.
+
+## v20 Bake Transform to Keyframes (2026-12-27)
+- Brooks design: bake the Copy Transform constraint result into
+  normal keyframes for stock/Vexel/HCl compatibility. Constraint
+  panel gains Bake section: Pos/Rot/Sca/Bend checkboxes, Start/End/
+  Step draggers (End -1 = whole timeline, step 1 default), Bake and
+  Bake & Remove Constraint buttons. Confirm dialog warns about
+  overwriting existing keyframes in range; Bake & Remove also warns
+  unchecked channels fall back to authored values and frames outside
+  the range lose the constraint effect.
+- Two-phase: evaluate every frame first (marker scrubbed, values +
+  matrices refreshed, finals stored), then create/write keyframes,
+  so created keyframes cannot change later-frame interpolation.
+  Conversion mirrors constraint semantics: POS constrained world
+  position through inverse(matrix_parent); ROT constrained world
+  orientation through inverse(parent rotation), Euler via v16
+  decomposition with previous baked frame as reference; SCA local
+  scale after Copy Scale adjustment; BEND evaluated own values.
+  Range capped at 5000 frames.
+- Bake & Remove clears POS_TARGET/ROT_TARGET/SCALE_TARGET on EVERY
+  keyframe of the timeline (not just the range) plus live values:
+  after it, the project is stock-compatible (no constraint values
+  left for MICB/stock to misread). Plain Bake leaves constraint live.
+- One undo entry for the whole bake via custom history
+  (bake_transform_history) keyed by keyframe position: stock
+  tl_value_set history records list indices, which shift when many
+  keyframes are created in one action and would restore into the
+  wrong keyframes. Created keyframes store their full value set for
+  redo; constraint targets stored as save_ids (stock helpers do not
+  convert them).
+- Proof: tools/bake_transform_sim.py ALL PASS (animated constraint
+  bake recompose exact, scale lerp, targets null everywhere after
+  remove, undo restores authored+constraint, redo re-applies);
+  existing sims pass. Not GUI-verified; Brooks's editor check is
+  the finish line. v16 remains fallback.

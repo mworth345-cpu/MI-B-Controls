@@ -3308,6 +3308,13 @@
 		"path/": {
 			"offset": "Offset"
 		},
+		"baketransform": "Bake transform to keyframes",
+		"baketransform/": {
+			"tip": "Write the constrained result as normal keyframes over a frame range, so the animation works in stock Mine-imator. End -1 means whole timeline.",
+			"pos": "Pos", "rot": "Rot", "sca": "Sca", "bend": "Bend",
+			"start": "Start frame", "end": "End frame (-1 = all)", "step": "Step",
+			"bake": "Bake", "bakeremove": "Bake & Remove Constraint"
+		},
 		"copytransformconstraint": "Copy Transform constraint",
 		"copytransformconstraint/": {
 			"tip": "Live constraint: this timeline copies position, rotation and/or scale from a target timeline every frame."

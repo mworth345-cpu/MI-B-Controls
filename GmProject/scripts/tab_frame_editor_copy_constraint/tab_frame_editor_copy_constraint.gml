@@ -44,6 +44,36 @@ function tab_frame_editor_copy_constraint()
 	draw_meter("frameeditorcopyscaleblend", dx, dy, dw, round(tl_edit.value[e_value.COPY_SCALE_BLEND] * 100), 0, 100, 100, 1, tab.constraints.tbx_copy_blend[2], action_tl_frame_copy_scale_blend)
 	tab_next()
 
+
+	// --- Bake transform to keyframes (v20) ---
+	draw_label(text_get("frameeditorbaketransform"), dx, dy + 12, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
+	dy += 26
+	tab_control_switch()
+	if (draw_checkbox("frameeditorbaketransformpos", dx, dy, bake_use[0], null))
+		bake_use[0] = !bake_use[0]
+	if (draw_checkbox("frameeditorbaketransformrot", dx + (dw / 4), dy, bake_use[1], null))
+		bake_use[1] = !bake_use[1]
+	if (draw_checkbox("frameeditorbaketransformsca", dx + (dw / 2), dy, bake_use[2], null))
+		bake_use[2] = !bake_use[2]
+	if (draw_checkbox("frameeditorbaketransformbend", dx + (dw * 3 / 4), dy, bake_use[3], null))
+		bake_use[3] = !bake_use[3]
+	tab_next()
+	var bake_labels = ["frameeditorbaketransformstart", "frameeditorbaketransformend", "frameeditorbaketransformstep"];
+	var bake_values = [bake_start, bake_end, bake_step];
+	for (var bi = 0; bi < 3; bi++)
+	{
+		axis_edit = bi
+		tab_control_dragger()
+		draw_dragger(bake_labels[bi], dx, dy, dragger_width, bake_values[bi], 1, -1, no_limit, 0, 1, tab.constraints.tbx_bake_range[bi], action_bake_range)
+		tab_next()
+	}
+	tab_control(ui_px(32))
+	if (draw_button_label("frameeditorbaketransformbake", dx, dy, (dw / 2) - 4, null, e_button.SECONDARY))
+		bake_transform(false)
+	if (draw_button_label("frameeditorbaketransformbakeremove", dx + (dw / 2) + 4, dy, (dw / 2) - 4, null, e_button.PRIMARY))
+		bake_transform(true)
+	tab_next()
+
 	tab_collapse_end()
 }
 
