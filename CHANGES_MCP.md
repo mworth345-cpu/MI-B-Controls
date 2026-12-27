@@ -1114,3 +1114,4 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   (bake<kind> collapse keys registered), hidden while the
   constraint is inactive. Proof:
   tools/v25_bake_dropdown_sim.py ALL PASS.
+- MICB/Vexel/HCl import: copy+Bend IK names/defaults audited vs MICB source; Bent half defaults true like MICB.
