@@ -94,6 +94,14 @@ function tl_remove_clean()
 				value[e_value.BEND_TARGET] = null
 			if (value[e_value.BEND_IK_TARGET] = other.id)
 				value[e_value.BEND_IK_TARGET] = null
+			if (value[e_value.DRIVER1_TARGET] = other.id)
+				value[e_value.DRIVER1_TARGET] = null
+			if (value[e_value.DRIVER2_TARGET] = other.id)
+				value[e_value.DRIVER2_TARGET] = null
+			if (value[e_value.DRIVER3_TARGET] = other.id)
+				value[e_value.DRIVER3_TARGET] = null
+			if (value[e_value.DRIVER4_TARGET] = other.id)
+				value[e_value.DRIVER4_TARGET] = null
 			
 			if (value[e_value.ATTRACTOR] = other.id)
 				value[e_value.ATTRACTOR] = null
@@ -141,6 +149,14 @@ function tl_remove_clean()
 				value[e_value.BEND_TARGET] = null
 			if (value[e_value.BEND_IK_TARGET] = other.id)
 				value[e_value.BEND_IK_TARGET] = null
+			if (value[e_value.DRIVER1_TARGET] = other.id)
+				value[e_value.DRIVER1_TARGET] = null
+			if (value[e_value.DRIVER2_TARGET] = other.id)
+				value[e_value.DRIVER2_TARGET] = null
+			if (value[e_value.DRIVER3_TARGET] = other.id)
+				value[e_value.DRIVER3_TARGET] = null
+			if (value[e_value.DRIVER4_TARGET] = other.id)
+				value[e_value.DRIVER4_TARGET] = null
 			
 			if (value[e_value.ATTRACTOR] = other.id)
 				value[e_value.ATTRACTOR] = null

@@ -378,6 +378,29 @@ function enums()
 		BEND_IK_OFFSET_X,
 		BEND_IK_OFFSET_Y,
 		BEND_IK_OFFSET_Z,
+		// v23 Drivers (Brooks, Blender/HCl-style): 4 slots,
+		// driven = source channel * ratio + offset. Channels
+		// 0-11 = Pos/Rot/Scale/Bend XYZ. Appended at end.
+		DRIVER1_TARGET,
+		DRIVER1_SOURCE,
+		DRIVER1_DEST,
+		DRIVER1_RATIO,
+		DRIVER1_OFFSET,
+		DRIVER2_TARGET,
+		DRIVER2_SOURCE,
+		DRIVER2_DEST,
+		DRIVER2_RATIO,
+		DRIVER2_OFFSET,
+		DRIVER3_TARGET,
+		DRIVER3_SOURCE,
+		DRIVER3_DEST,
+		DRIVER3_RATIO,
+		DRIVER3_OFFSET,
+		DRIVER4_TARGET,
+		DRIVER4_SOURCE,
+		DRIVER4_DEST,
+		DRIVER4_RATIO,
+		DRIVER4_OFFSET,
 		amount
 	} // Update app_startup_lists() when adding values
 	

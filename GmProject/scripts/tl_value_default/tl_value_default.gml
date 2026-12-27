@@ -150,6 +150,10 @@ function tl_value_default(valueid)
 		case e_value.ROT_TARGET:
 		case e_value.SCALE_TARGET:
 		case e_value.BEND_TARGET:
+		case e_value.DRIVER1_TARGET:
+		case e_value.DRIVER2_TARGET:
+		case e_value.DRIVER3_TARGET:
+		case e_value.DRIVER4_TARGET:
 		case e_value.BEND_IK_TARGET:
 		case e_value.IK_TARGET:
 		case e_value.IK_TARGET_ANGLE:
@@ -159,6 +163,10 @@ function tl_value_default(valueid)
 		case e_value.TEXTURE_NORMAL_OBJ:
 		case e_value.SOUND_OBJ:
 		case e_value.TEXT_FONT: return null
+		case e_value.DRIVER1_RATIO:
+		case e_value.DRIVER2_RATIO:
+		case e_value.DRIVER3_RATIO:
+		case e_value.DRIVER4_RATIO:
 		case e_value.COPY_POS_BLEND:
 		case e_value.COPY_ROT_BLEND:
 		case e_value.COPY_SCALE_BLEND:
@@ -201,6 +209,10 @@ function tl_value_default(valueid)
 		case e_value.BEND_IK_OFFSET_X:
 		case e_value.BEND_IK_OFFSET_Y:
 		case e_value.BEND_IK_OFFSET_Z: return 0
+		case e_value.DRIVER1_SOURCE: return 6
+		case e_value.DRIVER2_SOURCE: return 6
+		case e_value.DRIVER3_SOURCE: return 6
+		case e_value.DRIVER4_SOURCE: return 6
 	}
 	
 	return 0

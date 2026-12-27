@@ -25,6 +25,16 @@ function list_init(name)
 	
 	switch (name)
 	{
+		// v23 Driver source/dest channels 0-11
+		case "frameeditordriver1source": case "frameeditordriver1dest":
+		case "frameeditordriver2source": case "frameeditordriver2dest":
+		case "frameeditordriver3source": case "frameeditordriver3dest":
+		case "frameeditordriver4source": case "frameeditordriver4dest":
+		{
+			for (var dci = 0; dci < 12; dci++)
+				menu_add_item(dci, text_get("frameeditordriverschannel" + string(dci)))
+			break
+		}
 		// Skin
 		case "benchskin":
 		case "benchskinmaterial":

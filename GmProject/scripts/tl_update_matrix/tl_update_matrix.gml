@@ -25,7 +25,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// child propagation below, their children) every update.
 	if (start = 0)
 		with (obj_timeline)
-			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null)
+			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null || value[e_value.DRIVER1_TARGET] != null || value[e_value.DRIVER2_TARGET] != null || value[e_value.DRIVER3_TARGET] != null || value[e_value.DRIVER4_TARGET] != null)
 				update_matrix = true
 	
 	for (var i = start; i < tlamount; i++)
@@ -53,7 +53,11 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[2] = curtl.value[e_value.SCALE_TARGET]
 			_targets[3] = curtl.value[e_value.BEND_TARGET]
 			_targets[4] = curtl.value[e_value.BEND_IK_TARGET]
-			for (var _ti = 0; _ti < 5; _ti++)
+			_targets[5] = curtl.value[e_value.DRIVER1_TARGET]
+			_targets[6] = curtl.value[e_value.DRIVER2_TARGET]
+			_targets[7] = curtl.value[e_value.DRIVER3_TARGET]
+			_targets[8] = curtl.value[e_value.DRIVER4_TARGET]
+			for (var _ti = 0; _ti < 9; _ti++)
 			{
 				var _tgt = _targets[_ti];
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(copy_constraint_evaluating, _tgt))
@@ -164,6 +168,15 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 						sca[_sci] = 0.0001 // never a singular matrix
 				}
 			
+			// v23 Drivers: driven local channels replace authored
+			// pos/rot/sca (bend via driver_bend_* below).
+			var _drv = tl_driver_apply(pos, rot, sca);
+			pos = _drv[0]; rot = _drv[1]; sca = _drv[2]
+			for (var _di = X; _di <= Z; _di++)
+				if (sca[_di] = 0) sca[_di] = 0.0001
+			driver_eval_pos_x = pos[X]; driver_eval_pos_y = pos[Y]; driver_eval_pos_z = pos[Z];
+			driver_eval_rot_x = rot[X]; driver_eval_rot_y = rot[Y]; driver_eval_rot_z = rot[Z];
+			driver_eval_sca_x = sca[X]; driver_eval_sca_y = sca[Y]; driver_eval_sca_z = sca[Z];
 			matrix_local = matrix_create(pos, rot, sca)
 			matrix = matrix_multiply(matrix_local, matrix_parent)
 			
@@ -254,9 +267,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			if (!inherit_position)
 			{
 				matrix_remove_rotation(matrix_parent)
-				matrix[MAT_X] = value[e_value.POS_X]
-				matrix[MAT_Y] = value[e_value.POS_Y]
-				matrix[MAT_Z] = value[e_value.POS_Z]
+				matrix[MAT_X] = pos[X]
+				matrix[MAT_Y] = pos[Y]
+				matrix[MAT_Z] = pos[Z]
 			}
 			
 			// v19 Copy Transform constraints (live, per frame)
@@ -321,9 +334,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			value_inherit[e_value.SUBSURFACE_COLOR] = value[e_value.SUBSURFACE_COLOR] // Multiplied
 			value_inherit[e_value.WIND_INFLUENCE] = value[e_value.WIND_INFLUENCE] // Multiplied
 			value_inherit[e_value.VISIBLE] = value[e_value.VISIBLE]
-			value_inherit[e_value.BEND_ANGLE_X] = value[e_value.BEND_ANGLE_X] * (1 - ikblend)// Added
-			value_inherit[e_value.BEND_ANGLE_Y] = value[e_value.BEND_ANGLE_Y] * (1 - ikblend) // Added
-			value_inherit[e_value.BEND_ANGLE_Z] = value[e_value.BEND_ANGLE_Z] * (1 - ikblend) // Added
+			value_inherit[e_value.BEND_ANGLE_X] = driver_bend_x * (1 - ikblend) // v23 driver bend
+			value_inherit[e_value.BEND_ANGLE_Y] = driver_bend_y * (1 - ikblend)
+			value_inherit[e_value.BEND_ANGLE_Z] = driver_bend_z * (1 - ikblend)
 			value_inherit[e_value.TEXTURE_OBJ] = value[e_value.TEXTURE_OBJ] // Overwritten
 			value_inherit[e_value.TEXTURE_MATERIAL_OBJ] = value[e_value.TEXTURE_MATERIAL_OBJ] // Overwritten
 			value_inherit[e_value.TEXTURE_NORMAL_OBJ] = value[e_value.TEXTURE_NORMAL_OBJ] // Overwritten
@@ -824,4 +837,96 @@ function copy_constraint_evaluating_pop()
 	for (var i = 0; i < array_length(copy_constraint_evaluating) - 1; i++)
 		out[array_length(out)] = copy_constraint_evaluating[i]
 	copy_constraint_evaluating = out
+}
+
+/// driver_value_is_target(vid)
+/// @desc v23: DRIVER1..4_TARGET are object values (save_ids).
+function driver_value_is_target(vid)
+{
+	return (vid = e_value.DRIVER1_TARGET || vid = e_value.DRIVER2_TARGET || vid = e_value.DRIVER3_TARGET || vid = e_value.DRIVER4_TARGET)
+}
+
+/// driver_channel_value(tl, channel, authored)
+/// @desc v23: evaluated channel 0-11 (Pos/Rot/Scale/Bend XYZ) of
+/// a timeline. authored=true reads keyframe values (self-source,
+/// avoids feedback); otherwise the driver_eval_*/value_inherit
+/// finals from its last update, so drivers chain. Unset instance
+/// vars read 0 in this GML; a never-updated source is updated
+/// first by the targets-first pass in tl_update_matrix.
+function driver_channel_value(tl, channel, authored)
+{
+	channel = clamp(round(channel), 0, 11)
+	if (authored || tl = id)
+	{
+		if (channel < 3) return tl.value[e_value.POS_X + channel]
+		if (channel < 6) return tl.value[e_value.ROT_X + channel - 3]
+		if (channel < 9) return tl.value[e_value.SCA_X + channel - 6]
+		return tl.value[e_value.BEND_ANGLE_X + channel - 9]
+	}
+	if (channel = 0) return tl.driver_eval_pos_x
+	if (channel = 1) return tl.driver_eval_pos_y
+	if (channel = 2) return tl.driver_eval_pos_z
+	if (channel = 3) return tl.driver_eval_rot_x
+	if (channel = 4) return tl.driver_eval_rot_y
+	if (channel = 5) return tl.driver_eval_rot_z
+	if (channel = 6) return tl.driver_eval_sca_x
+	if (channel = 7) return tl.driver_eval_sca_y
+	if (channel = 8) return tl.driver_eval_sca_z
+	return tl.value_inherit[e_value.BEND_ANGLE_X + channel - 9]
+}
+
+/// tl_driver_apply(pos, rot, sca)
+/// @desc v23 Drivers (Brooks, Blender/HCl-style, clean): four
+/// slots, driven channel = source channel * ratio + offset
+/// (e.g. source Scale X -> driven Position Y). Runs inside
+/// with(curtl) before the local matrix is built, after Copy
+/// Scale, so pos/rot/sca drivers are exact local values and
+/// Bake reads them from the matrix / driver_eval_sca_*. Bend
+/// dest writes driver_bend_* (authored bend when undriven),
+/// consumed by bend inheritance. Later slots override earlier
+/// ones on the same dest. Self-source reads authored values
+/// (own Scale -> own Position, no feedback loop); other sources
+/// read evaluated finals (chaining). Targets updated first /
+/// re-marked every update / cycle stack as copy constraints;
+/// deleted targets ignored; keyframes never written.
+function tl_driver_apply(pos, rot, sca)
+{
+	driver_bend_x = value[e_value.BEND_ANGLE_X]
+	driver_bend_y = value[e_value.BEND_ANGLE_Y]
+	driver_bend_z = value[e_value.BEND_ANGLE_Z]
+	for (var slot = 0; slot < 4; slot++)
+	{
+		var base = e_value.DRIVER1_TARGET + slot * 5;
+		var target = value[base];
+		if (target = null || !instance_exists(target))
+			continue
+		var dest = clamp(round(value[base + 2]), 0, 11);
+		var driven = driver_channel_value(target, value[base + 1], false) * value[base + 3] + value[base + 4];
+		if (dest < 3) pos[dest] = driven
+		else if (dest < 6) rot[dest - 3] = driven
+		else if (dest < 9) sca[dest - 6] = driven
+		else if (dest = 9) driver_bend_x = driven
+		else if (dest = 10) driver_bend_y = driven
+		else driver_bend_z = driven
+	}
+	return [pos, rot, sca]
+}
+
+/// driver_capture_offset(slot, target, source, dest)
+/// @desc v23: offset that keeps the driven channel at its
+/// current evaluated value when a target/source/dest is picked
+/// (no jump, like copy constraints). Null when clearing.
+function driver_capture_offset(slot, target, source, dest)
+{
+	if (target = null || !instance_exists(target))
+		return null
+	with (app)
+		tl_update_matrix()
+	var base = e_value.DRIVER1_TARGET + slot * 5;
+	var cur = driver_channel_value(tl_edit, dest, false);
+	// Bend dest current = driver_bend_* (pre copy-bend/IK finals)
+	if (dest = 9) cur = tl_edit.driver_bend_x
+	if (dest = 10) cur = tl_edit.driver_bend_y
+	if (dest = 11) cur = tl_edit.driver_bend_z
+	return cur - driver_channel_value(target, source, target = tl_edit) * tl_edit.value[base + 3]
 }

@@ -36,14 +36,14 @@
 /// hold a raw instance id that breaks if the target is deleted).
 function bake_value_store(vid, val)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET)
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || driver_value_is_target(vid))
 		return save_id_get(val)
 	return tl_value_get_save_id(vid, val)
 }
 
 function bake_value_restore(vid, stored)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET)
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || driver_value_is_target(vid))
 		return save_id_find(stored)
 	return tl_value_find_save_id(vid, null, stored)
 }
@@ -109,7 +109,7 @@ function bake_transform(remove_constraint)
 		msg += " " + string(existing) + " existing keyframe(s) in range will be overwritten."
 	if (remove_constraint)
 	{
-		msg += " The Copy Transform constraint will be removed from ALL keyframes of this timeline."
+		msg += " The Copy Transform constraint and Drivers will be removed from ALL keyframes of this timeline."
 		if (!support[0] || !support[1] || !support[2] || !support[3])
 			msg += " Unchecked Pos/Rot/Sca/Bend channels will fall back to authored values."
 		if (start_frame > 0 || end_frame < round(timeline_length))
@@ -145,12 +145,10 @@ function bake_transform(remove_constraint)
 		prev_rot = f_rot
 		// SCA: local scale after Copy Scale adjustment (as in
 		// tl_update_matrix, before the matrix is built)
-		var f_sca = point3D(tl.value[e_value.SCA_X], tl.value[e_value.SCA_Y], tl.value[e_value.SCA_Z]);
-		var sca_target = tl.value[e_value.SCALE_TARGET];
-		if (sca_target != null && sca_target != tl && instance_exists(sca_target))
-			for (var a = X; a <= Z; a++)
-				f_sca[a] = lerp(f_sca[a], sca_target.value[e_value.SCA_X + a] + tl.value[e_value.COPY_SCALE_OFFSET_X + a], clamp(tl.value[e_value.COPY_SCALE_BLEND], 0, 1) * tl.value[e_value.COPY_SCALE_X + a])
-		var f_bend = point3D(tl.value[e_value.BEND_ANGLE_X], tl.value[e_value.BEND_ANGLE_Y], tl.value[e_value.BEND_ANGLE_Z]);
+		// v23: evaluated local scale (Copy Scale + Drivers)
+		var f_sca = point3D(tl.driver_eval_sca_x, tl.driver_eval_sca_y, tl.driver_eval_sca_z);
+		// v23: driver bend is the base; copy-bend/Bend-IK delta on top
+		var f_bend = point3D(tl.driver_bend_x, tl.driver_bend_y, tl.driver_bend_z);
 		// v23: delta from bend before BOTH Copy Bend and Bend IK
 		// (bend_pre_copy_*) so either constraint bakes exactly;
 		// disabled copy axes / influence 0 contribute 0 delta.
@@ -196,6 +194,11 @@ function bake_transform(remove_constraint)
 		vid_chan[array_length(vid_chan)] = [-1, 0]
 		vids[array_length(vids)] = e_value.BEND_IK_TARGET
 		vid_chan[array_length(vid_chan)] = [-1, 0]
+		for (var dslot = 0; dslot < 4; dslot++)
+		{
+			vids[array_length(vids)] = e_value.DRIVER1_TARGET + dslot * 5
+			vid_chan[array_length(vid_chan)] = [-1, 0]
+		}
 	}
 	history_data.bake_vids = vids
 	// Entries: [position, created, old_values, new_values, full_new]
@@ -269,6 +272,8 @@ function bake_transform(remove_constraint)
 		tl.value[e_value.SCALE_TARGET] = null
 		tl.value[e_value.BEND_TARGET] = null
 		tl.value[e_value.BEND_IK_TARGET] = null
+		for (var dslot2 = 0; dslot2 < 4; dslot2++)
+			tl.value[e_value.DRIVER1_TARGET + dslot2 * 5] = null
 	}
 	history_data.bake_entries = entries
 	history[0] = history_data

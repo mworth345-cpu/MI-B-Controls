@@ -997,3 +997,23 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   begin/update/confirm/cancel, GG placing and box-select logic
   unchanged. Proof: tools/overlay_hidden_modal_sim.py ALL PASS.
   NOT compiled.
+
+- v23-wip: Drivers (Brooks, Blender/HCl-style; HCl is closed
+  with no public driver spec, so clean design): Drivers
+  dropdown in Constraints with 4 slots, each Source object +
+  Source channel + Driven channel (Pos/Rot/Scale/Bend XYZ,
+  e.g. Scale X -> Position Y) + Ratio + Offset; driven =
+  source * ratio + offset, keyframable, Ctrl+Z/scrub refresh.
+  Offset auto-captured on target/source/dest pick (no jump,
+  one undo). Self/children allowed as source (own Scale ->
+  own Position reads authored values, no feedback); true
+  dependency cycles pruned in picker + guarded in evaluation;
+  other sources read evaluated finals so drivers chain;
+  targets updated first / re-marked every update. Applied to
+  local pos/rot/sca before the matrix (after Copy Scale) and
+  bend via driver_bend_* in bend inheritance. Bakeable: Bake
+  reads matrix pos/rot, driver_eval_sca_* and driver_bend_*;
+  Bake & Remove clears all 4 driver targets (stock-compatible).
+  Values DRIVER1..4_TARGET/SOURCE/DEST/RATIO/OFFSET appended;
+  stock ignores them (lost if re-saved there -- Bake first).
+  Proof: tools/drivers_sim.py ALL PASS. NOT compiled.

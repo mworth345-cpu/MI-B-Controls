@@ -25,6 +25,7 @@ function menu_event_create()
 	menu_item_h = 0
 	menu_include_tl_edit = true
 	menu_copy_constraint = false
+	menu_driver = false
 	menu_count = 0
 	menu_item_extend = null
 	menu_scroll_vertical = new_obj(obj_scrollbar)

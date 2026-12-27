@@ -19,6 +19,10 @@ function menu_add_timeline(tl, root, level, menu)
 	// still guards self/deleted/cycle targets from old projects.)
 	if (tl != null && menu.menu_copy_constraint && copy_constraint_target_creates_cycle(tl_edit, tl))
 		return 0
+	// v23 Drivers: self/children are legit sources (own Scale ->
+	// own Position); only true dependency cycles are pruned.
+	if (tl != null && menu.menu_driver && tl != tl_edit && copy_constraint_target_creates_cycle(tl_edit, tl))
+		return 0
 	
 	if (tl = null)
 		list_item_add(text_get("timelinenone"), tl)
@@ -108,7 +112,11 @@ function copy_constraint_target_creates_cycle(owner, candidate)
 		deps[5] = node.value[e_value.IK_TARGET_ANGLE]
 		deps[6] = node.value[e_value.ATTRACTOR]
 		deps[7] = node.value[e_value.BEND_IK_TARGET]
-		for (var d = 0; d < 8; d++)
+		deps[8] = node.value[e_value.DRIVER1_TARGET]
+		deps[9] = node.value[e_value.DRIVER2_TARGET]
+		deps[10] = node.value[e_value.DRIVER3_TARGET]
+		deps[11] = node.value[e_value.DRIVER4_TARGET]
+		for (var d = 0; d < 12; d++)
 			if (deps[d] != null && deps[d] != node)
 				array_add(queue, deps[d])
 	}

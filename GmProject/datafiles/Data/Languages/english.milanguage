@@ -3351,6 +3351,25 @@
 			"target": "Target", "influence": "Influence",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z"
 		},
+		"drivers": "Drivers",
+		"drivers/": {
+			"tip": "Driven channel = source channel x ratio + offset, like Blender/HCl drivers. Example: source Scale X drives Position Y. Picking a target captures the offset so nothing jumps. Bake to keyframes before exporting to stock builds.",
+			"target": "Source object", "source": "Source channel", "dest": "Driven channel",
+			"ratio": "Ratio", "offset": "Offset",
+			"slot1": "Driver 1", "slot2": "Driver 2", "slot3": "Driver 3", "slot4": "Driver 4",
+			"channel0": "Position X", "channel1": "Position Y", "channel2": "Position Z",
+			"channel3": "Rotation X", "channel4": "Rotation Y", "channel5": "Rotation Z",
+			"channel6": "Scale X", "channel7": "Scale Y", "channel8": "Scale Z",
+			"channel9": "Bend X", "channel10": "Bend Y", "channel11": "Bend Z"
+		},
+		"driver1": "Driver 1",
+		"driver1/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
+		"driver2": "Driver 2",
+		"driver2/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
+		"driver3": "Driver 3",
+		"driver3/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
+		"driver4": "Driver 4",
+		"driver4/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
 		"ik": "Inverse kinematics",
 		"ik/": {
 			"tip": "Allows the limb to rotate and bend towards another timeline or position.",

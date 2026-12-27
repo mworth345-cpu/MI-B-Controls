@@ -11,6 +11,9 @@ function tab_frame_editor_constraints()
 	// Bend inverse kinematics (v23, MICB-style)
 	tab_frame_editor_bend_ik()
 	
+	// Drivers (v23, Blender/HCl-style)
+	tab_frame_editor_drivers()
+	
 	// Inverse kinematics
 	tab_frame_editor_ik()
 }
