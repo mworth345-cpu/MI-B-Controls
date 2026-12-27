@@ -476,6 +476,12 @@ function enums()
 		DRIVER5_MAP_OUT_MIN,
 		DRIVER5_MAP_OUT_MAX,
 		DRIVER_MASK,
+		// v24 Look-at constraint (Brooks): rotate to face target.
+		LOOK_AT_TARGET,
+		LOOK_AT_BLEND,
+		LOOK_AT_OFFSET_X,
+		LOOK_AT_OFFSET_Y,
+		LOOK_AT_OFFSET_Z,
 		amount
 	} // Update app_startup_lists() when adding values
 	

@@ -117,7 +117,8 @@ function copy_constraint_target_creates_cycle(owner, candidate)
 		deps[10] = node.value[e_value.DRIVER3_TARGET]
 		deps[11] = node.value[e_value.DRIVER4_TARGET]
 		deps[12] = node.value[e_value.DRIVER5_TARGET]
-		for (var d = 0; d < 12; d++)
+		deps[13] = node.value[e_value.LOOK_AT_TARGET]
+		for (var d = 0; d < 14; d++)
 			if (deps[d] != null && deps[d] != node)
 				array_add(queue, deps[d])
 	}

@@ -293,7 +293,7 @@ function draw_button_menu()
 		m.menu_name = nameid
 		m.menu_include_tl_edit = (m.menu_name != "timelineeditorparent")
 		// v23: copy-constraint target pickers exclude self/descendants/cycles
-		m.menu_copy_constraint = (name = "frameeditorcopypostarget" || name = "frameeditorcopyrottarget" || name = "frameeditorcopyscaletarget" || name = "frameeditorcopybendtarget" || name = "frameeditorbendiktarget")
+		m.menu_copy_constraint = (name = "frameeditorcopypostarget" || name = "frameeditorcopyrottarget" || name = "frameeditorcopyscaletarget" || name = "frameeditorcopybendtarget" || name = "frameeditorbendiktarget" || name = "frameeditorlookattarget")
 		m.menu_driver = string_contains(name, "frameeditordriver") && string_contains(name, "target")
 		menu_current = m
 		menu_expose = true
@@ -406,7 +406,7 @@ function draw_button_menu()
 		m.menu_item_h = m.menu_button_h
 		m.menu_include_tl_edit = (m.menu_name != "timelineeditorparent")
 		// v23: copy-constraint target pickers exclude self/descendants/cycles
-		m.menu_copy_constraint = (name = "frameeditorcopypostarget" || name = "frameeditorcopyrottarget" || name = "frameeditorcopyscaletarget" || name = "frameeditorcopybendtarget" || name = "frameeditorbendiktarget")
+		m.menu_copy_constraint = (name = "frameeditorcopypostarget" || name = "frameeditorcopyrottarget" || name = "frameeditorcopyscaletarget" || name = "frameeditorcopybendtarget" || name = "frameeditorbendiktarget" || name = "frameeditorlookattarget")
 		m.menu_driver = string_contains(name, "frameeditordriver") && string_contains(name, "target")
 		m.menu_margin = 0//8
 		m.menu_transition = null

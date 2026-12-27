@@ -351,7 +351,12 @@ function app_startup_lists()
 		"DRIVER5_MAP_IN_MAX",
 		"DRIVER5_MAP_OUT_MIN",
 		"DRIVER5_MAP_OUT_MAX",
-		"DRIVER_MASK"
+		"DRIVER_MASK",
+		"LOOK_AT_TARGET",
+		"LOOK_AT_BLEND",
+		"LOOK_AT_OFFSET_X",
+		"LOOK_AT_OFFSET_Y",
+		"LOOK_AT_OFFSET_Z"
 	)
 	
 	// Camera values

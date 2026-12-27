@@ -102,7 +102,7 @@ check("picker cycle flag both paths",
       read("GmProject/scripts/draw_button_menu/draw_button_menu.gml").count("frameeditorbendiktarget")>=2)
 bake_src=read("GmProject/scripts/action_bake_transform/action_bake_transform.gml")
 check("bake: delta either constraint + remove clears BEND_IK_TARGET",
-      "bend_ik_target" in bake_src and "tl.value[e_value.BEND_IK_TARGET] = null" in bake_src and
+      "bend_ik_target" in bake_src and "kind = \"bendik\"" in bake_src and
       bake_src.count("e_value.BEND_IK_TARGET")>=4)
 for name in ["action_tl_frame_bend_ik_target","action_tl_frame_bend_ik_influence","action_tl_frame_bend_ik_offset","tab_frame_editor_bend_ik"]:
     check(f"script {name} exists+registered",

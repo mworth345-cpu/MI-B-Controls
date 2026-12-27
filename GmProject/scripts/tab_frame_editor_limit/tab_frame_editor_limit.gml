@@ -42,6 +42,7 @@ function tab_frame_editor_limit()
 	tab_frame_editor_limit_group("limitrot", "frameeditorlimitrot", 1, action_tl_frame_limit_rot_enable, action_tl_frame_limit_rot_min, action_tl_frame_limit_rot_max, -180, 180)
 	tab_frame_editor_limit_group("limitscale", "frameeditorlimitscale", 2, action_tl_frame_limit_scale_enable, action_tl_frame_limit_scale_min, action_tl_frame_limit_scale_max, -1000, 1000)
 	tab_frame_editor_limit_group("limitbend", "frameeditorlimitbend", 3, action_tl_frame_limit_bend_enable, action_tl_frame_limit_bend_min, action_tl_frame_limit_bend_max, -180, 180)
+	bake_constraint_button("limit")
 	tab_collapse_end()
 }
 

@@ -59,5 +59,6 @@ function tab_frame_editor_bend_ik()
 		tab_next()
 	}
 	
+	bake_constraint_button("bendik")
 	tab_collapse_end()
 }

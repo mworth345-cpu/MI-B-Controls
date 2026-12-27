@@ -3345,6 +3345,12 @@
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},
+		"lookat": "Look-at constraint",
+		"lookat/": {
+			"tip": "Rotates this object to face a target timeline. Picking a target captures the offset so nothing snaps. Bake & Remove writes the facing as normal rotation keyframes for stock builds.",
+			"target": "Target", "blend": "Blend",
+			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z"
+		},
 		"bendik": "Bend inverse kinematics",
 		"bendik/": {
 			"tip": "Bends this part parallel to the rotation of a target timeline: the target rotation is converted into bend. Useful for hand and foot IK in custom models.",

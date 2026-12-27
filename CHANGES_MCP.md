@@ -1072,3 +1072,20 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   stable, driver_base/driver_map_base map slot 5). Bake &
   Remove clears all 5 targets + mask. Proof:
   tools/drivers_add_sim.py + drivers/hcl-ui sims ALL PASS.
+
+## v24-wip per-constraint Bake + Look-at (2026-12-27, Brooks, code only)
+- Every constraint panel gets a Bake & Remove button: Copy
+  position/rotation/scale/bend, Bend IK, Drivers, Limit, Look-at,
+  stock IK, Follow path. Each bakes only its channels (range/step
+  from the Bake section), removes only that constraint from all
+  keyframes, one undo entry, overwrite + other-constraints-reapply
+  warnings. Bake-all now also removes IK/PATH/LOOK_AT.
+- Follow path bake evaluates a second path pass and converts
+  Pos/Rot through the no-path parent, so removal reproduces the
+  world result. Stock IK bake composes authored-equivalent bend
+  (driver bend x (1-blend) + IK joint bend x blend on X).
+- New Look-at constraint (none existed): LOOK_AT_TARGET/BLEND/
+  OFFSET_X/Y/Z appended, target+blend+offset dropdown, faces +Y
+  toward target Z-up, wrap-aware blend, offset auto-captured on
+  pick, cycle picker, save/load/delete/undo wiring. Stock ignores
+  LOOK_AT_* -- Bake & Remove for stock export.

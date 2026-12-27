@@ -17,6 +17,9 @@ function tab_frame_editor_constraints()
 	// Limit constraint (v23, evaluated last)
 	tab_frame_editor_limit()
 	
+	// Look-at constraint (v24)
+	tab_frame_editor_look_at()
+	
 	// Inverse kinematics
 	tab_frame_editor_ik()
 }

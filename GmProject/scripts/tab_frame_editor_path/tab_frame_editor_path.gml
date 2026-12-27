@@ -37,6 +37,7 @@ function tab_frame_editor_path()
 			context_menu_value_name = ""
 		}
 		
+		bake_constraint_button("path")
 		tab_collapse_end()
 	}
 }

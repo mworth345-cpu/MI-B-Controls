@@ -44,6 +44,7 @@ function app_startup_collapse()
 	collapse_register("ik")
 	collapse_register("copytransformconstraint") // v19
 	collapse_register("bendik") // v23 Bend IK dropdown
+	collapse_register("lookat") // v24 Look-at dropdown
 	collapse_register("drivers") // v23 Drivers dropdown
 	collapse_register("driver1")
 	collapse_register("driver2")

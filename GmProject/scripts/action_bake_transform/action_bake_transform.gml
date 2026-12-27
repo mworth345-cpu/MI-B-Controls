@@ -36,19 +36,19 @@
 /// hold a raw instance id that breaks if the target is deleted).
 function bake_value_store(vid, val)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || driver_value_is_target(vid))
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET || driver_value_is_target(vid))
 		return save_id_get(val)
 	return tl_value_get_save_id(vid, val)
 }
 
 function bake_value_restore(vid, stored)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || driver_value_is_target(vid))
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET || driver_value_is_target(vid))
 		return save_id_find(stored)
 	return tl_value_find_save_id(vid, null, stored)
 }
 
-function bake_transform_evaluate(frame)
+function bake_transform_evaluate(frame, with_paths = false)
 {
 	timeline_marker = frame
 	with (obj_timeline)
@@ -57,10 +57,47 @@ function bake_transform_evaluate(frame)
 		update_matrix = true
 	with (app)
 		tl_update_matrix()
+	// v24: second pass with Follow path applied (stock animate
+	// does the same); IK joints from pass 1 feed pass 2.
+	if (with_paths)
+	{
+		with (obj_timeline)
+			update_matrix = true
+		with (app)
+			tl_update_matrix(true)
+	}
 }
 
-function bake_transform(remove_constraint)
+/// bake_constraint_button(kind)
+/// @desc v24 per-constraint Bake button (Brooks): bakes ONLY
+/// that constraint's result to keyframes and removes it, using
+/// the Bake section's Start/End/Step. Other constraints stay
+/// live (the confirm dialog warns they re-apply on top).
+function bake_constraint_button(kind)
 {
+	tab_control(ui_px(32))
+	if (draw_button_label("v22bakeremovebutton", dx, dy, dw, null, e_button.PRIMARY))
+		bake_transform(true, kind)
+	tab_next()
+}
+
+function bake_transform(remove_constraint, kind = "all")
+{
+	// v24 per-constraint kinds: fixed channels per kind (Bake
+	// section checkboxes only apply to kind "all").
+	var kind_chan = [true, true, true, true];
+	var kind_name = "all constraints (Copy Transform, Drivers, Limit, Bend IK, Look-at, IK, Follow path)";
+	if (kind = "copypos") { kind_chan = [true, false, false, false]; kind_name = "Copy position" }
+	else if (kind = "copyrot") { kind_chan = [false, true, false, false]; kind_name = "Copy rotation" }
+	else if (kind = "copyscale") { kind_chan = [false, false, true, false]; kind_name = "Copy scale" }
+	else if (kind = "copybend") { kind_chan = [false, false, false, true]; kind_name = "Copy bend" }
+	else if (kind = "bendik") { kind_chan = [false, false, false, true]; kind_name = "Bend inverse kinematics" }
+	else if (kind = "drivers") { kind_name = "Drivers" }
+	else if (kind = "limit") { kind_name = "Limit constraint" }
+	else if (kind = "ik") { kind_chan = [true, true, false, true]; kind_name = "Inverse kinematics" }
+	else if (kind = "path") { kind_chan = [true, true, false, false]; kind_name = "Follow path" }
+	else if (kind = "lookat") { kind_chan = [false, true, false, false]; kind_name = "Look-at constraint" }
+	var use_paths = (kind = "path" || kind = "all");
 	if (tl_edit = null)
 	{
 		toast_new(e_toast.WARNING, "Bake: no timeline selected")
@@ -71,10 +108,10 @@ function bake_transform(remove_constraint)
 		toast_new(e_toast.WARNING, "Bake: finish the modal transform first")
 		return 0
 	}
-	var support = [bake_use[0] && tl_edit.value_type[e_value_type.TRANSFORM_POS],
-		bake_use[1] && tl_edit.value_type[e_value_type.TRANSFORM_ROT],
-		bake_use[2] && tl_edit.value_type[e_value_type.TRANSFORM_SCA],
-		bake_use[3] && tl_edit.value_type[e_value_type.TRANSFORM_BEND] && tl_edit.model_part != null && tl_edit.model_part.bend_part != null];
+	var support = [(kind != "all" || bake_use[0]) && kind_chan[0] && tl_edit.value_type[e_value_type.TRANSFORM_POS],
+		(kind != "all" || bake_use[1]) && kind_chan[1] && tl_edit.value_type[e_value_type.TRANSFORM_ROT],
+		(kind != "all" || bake_use[2]) && kind_chan[2] && tl_edit.value_type[e_value_type.TRANSFORM_SCA],
+		(kind != "all" || bake_use[3]) && kind_chan[3] && tl_edit.value_type[e_value_type.TRANSFORM_BEND] && tl_edit.model_part != null && tl_edit.model_part.bend_part != null];
 	if (!support[0] && !support[1] && !support[2] && !support[3])
 	{
 		toast_new(e_toast.WARNING, "Bake: all channels are unchecked or unsupported")
@@ -109,9 +146,11 @@ function bake_transform(remove_constraint)
 		msg += " " + string(existing) + " existing keyframe(s) in range will be overwritten."
 	if (remove_constraint)
 	{
-		msg += " The Copy Transform constraint, Drivers and Limit constraint will be removed from ALL keyframes of this timeline."
-		if (!support[0] || !support[1] || !support[2] || !support[3])
+		msg += " " + kind_name + " will be removed from ALL keyframes of this timeline."
+		if (kind = "all" && (!support[0] || !support[1] || !support[2] || !support[3]))
 			msg += " Unchecked Pos/Rot/Sca/Bend channels will fall back to authored values."
+		if (kind != "all")
+			msg += " Other constraints stay live and will re-apply on top of the baked keyframes."
 		if (start_frame > 0 || end_frame < round(timeline_length))
 			msg += " Frames outside the bake range will lose the constraint effect."
 	}
@@ -126,16 +165,21 @@ function bake_transform(remove_constraint)
 	for (var i = 0; i < array_length(frames); i++)
 	{
 		bake_transform_evaluate(frames[i])
+		// Parent WITHOUT Follow path: after PATH_OBJ removal the
+		// baked Pos/Rot must be relative to this parent.
+		var parent_nopath = array_copy_1d(tl.matrix_parent);
+		if (use_paths)
+			bake_transform_evaluate(frames[i], true)
 		// POS: constrained world position into parent space
 		var world_pos = point3D(tl.matrix[12], tl.matrix[13], tl.matrix[14]);
-		var f_pos = point3D_mul_matrix(world_pos, matrix_inverse(array_copy_1d(tl.matrix_parent)));
+		var f_pos = point3D_mul_matrix(world_pos, matrix_inverse(array_copy_1d(use_paths ? parent_nopath : tl.matrix_parent)));
 		// ROT: constrained world orientation into own rotation
 		var world_orient = array_copy_1d(tl.matrix);
 		matrix_remove_scale(world_orient)
 		world_orient[12] = 0
 		world_orient[13] = 0
 		world_orient[14] = 0
-		var parent_rot = array_copy_1d(tl.matrix_parent);
+		var parent_rot = array_copy_1d(use_paths ? parent_nopath : tl.matrix_parent);
 		matrix_remove_scale(parent_rot)
 		parent_rot[12] = 0
 		parent_rot[13] = 0
@@ -149,6 +193,14 @@ function bake_transform(remove_constraint)
 		var f_sca = point3D(tl.driver_eval_sca_x, tl.driver_eval_sca_y, tl.driver_eval_sca_z);
 		// v23: driver bend is the base; copy-bend/Bend-IK delta on top
 		var f_bend = point3D(tl.driver_bend_x, tl.driver_bend_y, tl.driver_bend_z);
+		// v24 stock IK: authored-equivalent bend is driver bend
+		// scaled by (1 - IK blend) plus the IK joint bend on X,
+		// exactly as value_inherit is composed in tl_update_matrix.
+		if (tl.value[e_value.IK_TARGET] != null && array_length(tl.part_joints_matrix) > 0)
+		{
+			var ikblend = clamp(tl.value[e_value.IK_BLEND], 0, 1);
+			f_bend = point3D(f_bend[X] * (1 - ikblend) + tl.part_joint_bend_angle * ikblend, f_bend[Y] * (1 - ikblend), f_bend[Z] * (1 - ikblend))
+		}
 		// v23: delta from bend before BOTH Copy Bend and Bend IK
 		// (bend_pre_copy_*) so either constraint bakes exactly;
 		// disabled copy axes / influence 0 contribute 0 delta.
@@ -162,7 +214,7 @@ function bake_transform(remove_constraint)
 		finals[array_length(finals)] = [f_pos, f_rot, f_sca, f_bend]
 	}
 	// Restore marker and live evaluation
-	bake_transform_evaluate(marker_save)
+	bake_transform_evaluate(marker_save, use_paths)
 	timeline_marker_previous = marker_save
 
 	// Phase 2: history + writes, one entry.
@@ -186,30 +238,37 @@ function bake_transform(remove_constraint)
 	}
 	if (remove_constraint)
 	{
-		vids[array_length(vids)] = e_value.POS_TARGET
-		vid_chan[array_length(vid_chan)] = [-1, 0]
-		vids[array_length(vids)] = e_value.ROT_TARGET
-		vid_chan[array_length(vid_chan)] = [-1, 0]
-		vids[array_length(vids)] = e_value.SCALE_TARGET
-		vid_chan[array_length(vid_chan)] = [-1, 0]
-		vids[array_length(vids)] = e_value.BEND_TARGET
-		vid_chan[array_length(vid_chan)] = [-1, 0]
-		vids[array_length(vids)] = e_value.BEND_IK_TARGET
-		vid_chan[array_length(vid_chan)] = [-1, 0]
-		for (var dslot = 0; dslot < 5; dslot++)
+		// v24: removal set per kind. -1 = clear to null (target),
+		// -2 = clear to false/0 (limit enables, driver mask).
+		var remove_null = [];
+		if (kind = "all" || kind = "copypos") remove_null[array_length(remove_null)] = e_value.POS_TARGET
+		if (kind = "all" || kind = "copyrot") remove_null[array_length(remove_null)] = e_value.ROT_TARGET
+		if (kind = "all" || kind = "copyscale") remove_null[array_length(remove_null)] = e_value.SCALE_TARGET
+		if (kind = "all" || kind = "copybend") remove_null[array_length(remove_null)] = e_value.BEND_TARGET
+		if (kind = "all" || kind = "bendik") remove_null[array_length(remove_null)] = e_value.BEND_IK_TARGET
+		if (kind = "all" || kind = "lookat") remove_null[array_length(remove_null)] = e_value.LOOK_AT_TARGET
+		if (kind = "all" || kind = "ik") { remove_null[array_length(remove_null)] = e_value.IK_TARGET; remove_null[array_length(remove_null)] = e_value.IK_TARGET_ANGLE }
+		if (kind = "all" || kind = "path") remove_null[array_length(remove_null)] = e_value.PATH_OBJ
+		if (kind = "all" || kind = "drivers")
+			for (var dslot = 0; dslot < 5; dslot++)
+				remove_null[array_length(remove_null)] = driver_base(dslot)
+		for (var rni = 0; rni < array_length(remove_null); rni++)
 		{
-			vids[array_length(vids)] = driver_base(dslot)
+			vids[array_length(vids)] = remove_null[rni]
 			vid_chan[array_length(vid_chan)] = [-1, 0]
 		}
-		vids[array_length(vids)] = e_value.DRIVER_MASK
-		vid_chan[array_length(vid_chan)] = [-2, 0]
-		// v23 Limit: disable every axis (min/max kept, inert)
-		for (var lgroup = 0; lgroup < 4; lgroup++)
-			for (var laxis = 0; laxis < 3; laxis++)
-			{
-				vids[array_length(vids)] = e_value.LIMIT_POS_ENABLE_X + lgroup * 9 + laxis
-				vid_chan[array_length(vid_chan)] = [-2, 0]
-			}
+		if (kind = "all" || kind = "drivers")
+		{
+			vids[array_length(vids)] = e_value.DRIVER_MASK
+			vid_chan[array_length(vid_chan)] = [-2, 0]
+		}
+		if (kind = "all" || kind = "limit")
+			for (var lgroup = 0; lgroup < 4; lgroup++)
+				for (var laxis = 0; laxis < 3; laxis++)
+				{
+					vids[array_length(vids)] = e_value.LIMIT_POS_ENABLE_X + lgroup * 9 + laxis
+					vid_chan[array_length(vid_chan)] = [-2, 0]
+				}
 	}
 	history_data.bake_vids = vids
 	// Entries: [position, created, old_values, new_values, full_new]
@@ -282,17 +341,13 @@ function bake_transform(remove_constraint)
 			}
 			entries[array_length(entries)] = [kf2.position, false, old2, new2, null]
 		}
-		tl.value[e_value.POS_TARGET] = null
-		tl.value[e_value.ROT_TARGET] = null
-		tl.value[e_value.SCALE_TARGET] = null
-		tl.value[e_value.BEND_TARGET] = null
-		tl.value[e_value.BEND_IK_TARGET] = null
-		for (var dslot2 = 0; dslot2 < 5; dslot2++)
-			tl.value[driver_base(dslot2)] = null
-		tl.value[e_value.DRIVER_MASK] = 0
-		for (var lgroup2 = 0; lgroup2 < 4; lgroup2++)
-			for (var laxis2 = 0; laxis2 < 3; laxis2++)
-				tl.value[e_value.LIMIT_POS_ENABLE_X + lgroup2 * 9 + laxis2] = false
+		for (var slot3 = 0; slot3 < array_length(vids); slot3++)
+		{
+			if (vid_chan[slot3][0] = -1)
+				tl.value[vids[slot3]] = null
+			else if (vid_chan[slot3][0] = -2)
+				tl.value[vids[slot3]] = false
+		}
 	}
 	history_data.bake_entries = entries
 	history[0] = history_data
@@ -301,11 +356,11 @@ function bake_transform(remove_constraint)
 	log("Action", "bake_transform")
 	tl.update_matrix = true
 	tl_update_length()
-	bake_transform_evaluate(marker_save)
+	bake_transform_evaluate(marker_save, use_paths)
 	timeline_marker_previous = marker_save
 	var done_msg = "Baked " + string(array_length(frames)) + " frame(s), created " + string(created) + " keyframe(s)";
 	if (remove_constraint)
-		done_msg += ", constraint removed - stock compatible"
+		done_msg += ", " + kind_name + " removed" + (kind = "all" ? " - stock compatible" : "")
 	toast_new(e_toast.POSITIVE, done_msg)
 	return 1
 }

@@ -25,7 +25,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// child propagation below, their children) every update.
 	if (start = 0)
 		with (obj_timeline)
-			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null || value[e_value.DRIVER1_TARGET] != null || value[e_value.DRIVER2_TARGET] != null || value[e_value.DRIVER3_TARGET] != null || value[e_value.DRIVER4_TARGET] != null || value[e_value.DRIVER5_TARGET] != null || tl_limit_any_enabled())
+			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null || value[e_value.LOOK_AT_TARGET] != null || value[e_value.DRIVER1_TARGET] != null || value[e_value.DRIVER2_TARGET] != null || value[e_value.DRIVER3_TARGET] != null || value[e_value.DRIVER4_TARGET] != null || value[e_value.DRIVER5_TARGET] != null || tl_limit_any_enabled())
 				update_matrix = true
 	
 	for (var i = start; i < tlamount; i++)
@@ -58,7 +58,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[7] = curtl.value[e_value.DRIVER3_TARGET]
 			_targets[8] = curtl.value[e_value.DRIVER4_TARGET]
 			_targets[9] = curtl.value[e_value.DRIVER5_TARGET]
-			for (var _ti = 0; _ti < 10; _ti++)
+			_targets[10] = curtl.value[e_value.LOOK_AT_TARGET]
+			for (var _ti = 0; _ti < 11; _ti++)
 			{
 				var _tgt = _targets[_ti];
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(copy_constraint_evaluating, _tgt))
@@ -278,6 +279,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			
 			// v19 Copy Transform constraints (live, per frame)
 			tl_update_copy_constraints()
+			// v24 Look-at constraint: after Copy, before Limit.
+			tl_update_look_at_constraint()
 			// v23 Limit Position/Rotation: evaluated LAST, after
 			// authored + parent/IK/pose + Drivers + Copy Transform.
 			tl_limit_apply_pos_rot()
@@ -722,6 +725,62 @@ function tl_update_bend_ik_constraint()
 	}
 }
 
+
+/// look_at_desired_euler(own, target, ref)
+/// @desc v24: world Euler that faces own's +Y (Mine-imator
+/// forward, same axis Follow path orients along its tangent)
+/// toward target's world position, Z-up. Null when coincident.
+function look_at_desired_euler(own, target, ref)
+{
+	var dir = point3D(target.matrix[MAT_X] - own.matrix[MAT_X], target.matrix[MAT_Y] - own.matrix[MAT_Y], target.matrix[MAT_Z] - own.matrix[MAT_Z]);
+	var len = sqrt(dir[X] * dir[X] + dir[Y] * dir[Y] + dir[Z] * dir[Z]);
+	if (len < 0.0001)
+		return null
+	dir = point3D(dir[X] / len, dir[Y] / len, dir[Z] / len)
+	// Orthonormal basis: binormal = dir x world-up (fallback Y
+	// when facing straight up/down), normal = binormal x dir.
+	var up = point3D(0, 0, 1);
+	if (abs(dir[Z]) > 0.999)
+		up = point3D(0, 1, 0)
+	var binormal = vec3_normalize(vec3_cross(dir, up));
+	var normal = vec3_normalize(vec3_cross(binormal, dir));
+	var mat = matrix_create_rotate_to(dir, normal);
+	return view_control_rotate_euler_from_own(mat, ref)
+}
+
+/// tl_update_look_at_constraint()
+/// @desc v24 Look-at constraint (Brooks): rotate the final
+/// matrix to face LOOK_AT_TARGET, blended by LOOK_AT_BLEND,
+/// plus LOOK_AT_OFFSET_X/Y/Z (auto-captured on target pick so
+/// nothing snaps). Runs after Copy Transform, before Limit
+/// (Limit still evaluated last and can block it). Authored
+/// keyframes never written; stock ignores LOOK_AT_* values --
+/// Bake the Look-at constraint before exporting. Blend is
+/// wrap-aware Euler interpolation toward the desired facing.
+function tl_update_look_at_constraint()
+{
+	var looktarget = value[e_value.LOOK_AT_TARGET];
+	if (looktarget = null || looktarget = id || !instance_exists(looktarget))
+		return 0
+	var blend = clamp(value[e_value.LOOK_AT_BLEND], 0, 1);
+	if (blend = 0)
+		return 0
+	var ownmat = array_copy_1d(matrix);
+	matrix_remove_scale(ownmat)
+	var cur = view_control_rotate_euler_from_own(ownmat, vec3(value[e_value.ROT_X], value[e_value.ROT_Y], value[e_value.ROT_Z]));
+	var desired = look_at_desired_euler(id, looktarget, cur);
+	if (desired = null)
+		return 0
+	var finalrot = vec3(0);
+	for (var i = X; i <= Z; i++)
+		finalrot[i] = cur[i] + angle_difference_fix(desired[i] + value[e_value.LOOK_AT_OFFSET_X + i], cur[i]) * blend
+	// Preserve world position and column scale lengths.
+	var sca = vec3(0);
+	for (var c = 0; c < 3; c++)
+		sca[c] = sqrt(matrix[c * 4] * matrix[c * 4] + matrix[c * 4 + 1] * matrix[c * 4 + 1] + matrix[c * 4 + 2] * matrix[c * 4 + 2])
+	matrix = matrix_create(point3D(matrix[MAT_X], matrix[MAT_Y], matrix[MAT_Z]), finalrot, sca)
+}
+
 /// copy_constraint_capture_offset(target_value, target, [child_override])
 /// @desc v23 (Brooks, MICB behaviour): when a copy-constraint
 /// target is chosen, solve the OFFSET values that make the
@@ -827,6 +886,21 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 		for (var j = X; j <= Z; j++)
 			offik[j] = angle_difference_fix(cur[j], relb[j] * (own.model_part.bend_invert[j] ? -1 : 1))
 		return offik
+	}
+	if (target_value = e_value.LOOK_AT_TARGET)
+	{
+		// offset = wrap(current world Euler - desired facing) so
+		// picking the target does not snap the rotation.
+		var ownmatl = array_copy_1d(own.matrix);
+		matrix_remove_scale(ownmatl)
+		var curl = view_control_rotate_euler_from_own(ownmatl, vec3(own.value[e_value.ROT_X], own.value[e_value.ROT_Y], own.value[e_value.ROT_Z]));
+		var desiredl = look_at_desired_euler(own, target, curl);
+		if (desiredl = null)
+			return vec3(0)
+		var offl = vec3(0);
+		for (var j = X; j <= Z; j++)
+			offl[j] = angle_difference_fix(curl[j], desiredl[j])
+		return offl
 	}
 	if (target_value = e_value.BEND_TARGET)
 	{
