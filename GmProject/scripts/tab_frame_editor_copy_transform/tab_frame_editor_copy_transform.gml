@@ -63,7 +63,10 @@ function tab_frame_editor_copy_channel(label, targetvid, axisbase, targetscript,
 	for (var i = X; i <= Z; i++)
 	{
 		axis_edit = i
-		draw_checkbox(label + (i = X ? "x" : (i = Y ? "y" : "z")), dx + i * dw/3, dy, tl_edit.value[axisbase + i], axisscript)
+		var _suffix = "x"
+		if (i = Y) _suffix = "y"
+		if (i = Z) _suffix = "z"
+		draw_checkbox(label + _suffix, dx + i * dw/3, dy, tl_edit.value[axisbase + i], axisscript)
 	}
 	tab_next()
 }
@@ -74,7 +77,10 @@ function tab_frame_editor_copy_offsets(label, basevid, script, tbxarr, degrees)
 	{
 		axis_edit = i
 		tab_control_dragger()
-		draw_dragger(label + (i = X ? "x" : (i = Y ? "y" : "z")), dx, dy, dragger_width, tl_edit.value[basevid + i], 0.1, -no_limit, no_limit, 0, snap_min, tbxarr[i], script)
+		var _suffix2 = "x"
+		if (i = Y) _suffix2 = "y"
+		if (i = Z) _suffix2 = "z"
+		draw_dragger(label + _suffix2, dx, dy, dragger_width, tl_edit.value[basevid + i], 0.1, -no_limit, no_limit, 0, snap_min, tbxarr[i], script)
 		tab_next()
 	}
 }

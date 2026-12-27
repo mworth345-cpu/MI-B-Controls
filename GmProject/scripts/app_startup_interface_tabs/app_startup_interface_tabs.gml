@@ -501,12 +501,18 @@ function app_startup_interface_tabs()
 			tbx_ik_angle_offset = new_textbox_ndecimals()
 			tbx_ik_angle_offset.suffix = "°"
 			// v19 Copy Transform constraints
-			tbx_copy_blend = [new_textbox_integer(), new_textbox_integer(), new_textbox_integer()]
+			tbx_copy_blend[0] = new_textbox_integer()
+			tbx_copy_blend[1] = new_textbox_integer()
+			tbx_copy_blend[2] = new_textbox_integer()
 			tbx_copy_blend[0].suffix = "%"
 			tbx_copy_blend[1].suffix = "%"
 			tbx_copy_blend[2].suffix = "%"
-			tbx_copy_pos_offset = [new_textbox_ndecimals(), new_textbox_ndecimals(), new_textbox_ndecimals()]
-			tbx_copy_rot_offset = [new_textbox_ndecimals(), new_textbox_ndecimals(), new_textbox_ndecimals()]
+			tbx_copy_pos_offset[0] = new_textbox_ndecimals()
+			tbx_copy_pos_offset[1] = new_textbox_ndecimals()
+			tbx_copy_pos_offset[2] = new_textbox_ndecimals()
+			tbx_copy_rot_offset[0] = new_textbox_ndecimals()
+			tbx_copy_rot_offset[1] = new_textbox_ndecimals()
+			tbx_copy_rot_offset[2] = new_textbox_ndecimals()
 			tbx_copy_rot_offset[0].suffix = "°"
 			tbx_copy_rot_offset[1].suffix = "°"
 			tbx_copy_rot_offset[2].suffix = "°"
