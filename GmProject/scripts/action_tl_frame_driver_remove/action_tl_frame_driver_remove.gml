@@ -15,6 +15,6 @@ function action_tl_frame_driver_remove(slot)
 	tl_value_set(mbase + 2, 1, false)
 	tl_value_set(mbase + 3, 0, false)
 	tl_value_set(mbase + 4, 1, false)
-	tl_value_set(e_value.DRIVER_MASK, driver_shown_mask(tl_edit) & ~(1 << slot), false)
+	tl_value_set(e_value.DRIVER_MASK, driver_shown_mask(tl_edit) - (1 << slot), false)
 	tl_value_set_done()
 }
