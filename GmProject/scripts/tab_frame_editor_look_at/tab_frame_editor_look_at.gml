@@ -52,6 +52,6 @@ function tab_frame_editor_look_at()
 		tab_next()
 	}
 	
-	bake_constraint_button("lookat", tl_edit.value[e_value.LOOK_AT_TARGET] != null)
+	bake_constraint_dropdown("lookat", tl_edit.value[e_value.LOOK_AT_TARGET] != null)
 	tab_collapse_end()
 }

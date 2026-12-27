@@ -1105,3 +1105,12 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Bake buttons removed from Copy position/rotation/scale/bend
   panels (general Bake covers them); Step slider remains there
   when a target is set.
+- Bake is a dropdown inside each constraint panel (Brooks
+  2026-12-27), like the Copy Transform dropdowns: collapsible
+  "Bake to keyframes" header + ? help, shared Start/End/Step
+  draggers inside, Bake & Remove button inside (Copy
+  position/rotation/scale/bend: range only, general Bake covers
+  them). Folded by default, per-constraint open state
+  (bake<kind> collapse keys registered), hidden while the
+  constraint is inactive. Proof:
+  tools/v25_bake_dropdown_sim.py ALL PASS.

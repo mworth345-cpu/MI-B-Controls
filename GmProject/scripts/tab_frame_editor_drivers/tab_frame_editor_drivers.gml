@@ -173,7 +173,7 @@ function tab_frame_editor_drivers()
 	for (var di = 0; di < 5; di++)
 		if (tl_edit.value[driver_base(di)] != null)
 			_drv_active = true
-	bake_constraint_button("drivers", _drv_active)
+	bake_constraint_dropdown("drivers", _drv_active)
 	tab_control(ui_px(32))
 	if (draw_button_label("frameeditordriversremove", dx, dy, dw, icons.DELETE, e_button.SECONDARY, null, e_anchor.LEFT, false))
 		action_tl_frame_driver_remove(slot)

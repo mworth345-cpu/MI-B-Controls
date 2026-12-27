@@ -56,6 +56,16 @@ function app_startup_collapse()
 	collapse_register("limitscale")
 	collapse_register("limitbend")
 	collapse_register("baketransform") // v22 bake dropdown
+	collapse_register("bakecopypos") // v25 bake dropdown per constraint
+	collapse_register("bakecopyrot")
+	collapse_register("bakecopyscale")
+	collapse_register("bakecopybend")
+	collapse_register("bakebendik")
+	collapse_register("bakedrivers")
+	collapse_register("bakelimit")
+	collapse_register("bakelookat")
+	collapse_register("bakeik")
+	collapse_register("bakepath")
 	collapse_register("path_shape")
 	collapse_register("path_shape_tube")
 	

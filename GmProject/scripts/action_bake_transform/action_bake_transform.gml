@@ -68,35 +68,51 @@ function bake_transform_evaluate(frame, with_paths = false)
 	}
 }
 
-/// bake_constraint_button(kind)
-/// @desc v24 per-constraint Bake button (Brooks): bakes ONLY
-/// that constraint's result to keyframes and removes it, using
-/// the Bake section's Start/End/Step. Other constraints stay
-/// live (the confirm dialog warns they re-apply on top).
-function bake_step_slider(active)
+/// bake_constraint_dropdown(kind, active, show_button)
+/// @desc v24 per-constraint Bake (Brooks): bakes ONLY that
+/// constraint's result to keyframes and removes it. Other
+/// constraints stay live (the confirm dialog warns they
+/// re-apply on top). v25: presented as a dropdown in each
+/// constraint panel, like the Copy Transform dropdowns.
+function bake_constraint_dropdown(kind, active = true, show_button = true)
 {
-	// v25 (Brooks): Step slider in each constraint panel. It
-	// edits the shared bake_step, so every panel and the
-	// general Bake section stay in sync. Hidden while the
-	// constraint is inactive (no target / nothing enabled).
+	// v25 (Brooks): the Bake feature is a dropdown inside each
+	// constraint panel, same structure as the Copy Transform
+	// dropdowns: a collapsible "Bake to keyframes" header with
+	// the ? help, and inside it the shared Start/End/Step
+	// draggers plus (except Copy channels, which the general
+	// Bake section covers) the Bake & Remove button. Folded by
+	// default; each constraint remembers its own open state
+	// (collapse keys registered in app_startup_collapse).
+	// Hidden entirely while the constraint is inactive.
 	if (!active)
 		return 0
-	axis_edit = 2
-	tab_control_dragger()
-	draw_dragger("frameeditorbaketransformstep", dx, dy, dragger_width, bake_step, 1, 1, no_limit, 0, 1, tab.constraints.tbx_bake_range[2], action_bake_range)
+	var key = "bake" + kind;
+	if (!ds_map_exists(collapse_map, key))
+		collapse_map[?key] = false
+	tab_control_switch()
+	draw_button_collapse(key, collapse_map[?key], null, true, "v22baketransform", "v22bakehelptip")
 	tab_next()
-}
-
-function bake_constraint_button(kind, active = true)
-{
-	// v25: no Bake button (or Step) for an inactive constraint.
-	if (!active)
+	if (!collapse_map[?key])
 		return 0
-	bake_step_slider(true)
-	tab_control(ui_px(32))
-	if (draw_button_label("v22bakeremovebutton", dx, dy, dw, null, e_button.PRIMARY))
-		bake_transform(true, kind)
-	tab_next()
+	tab_collapse_start()
+	var bake_labels = ["frameeditorbaketransformstart", "frameeditorbaketransformend", "frameeditorbaketransformstep"];
+	var bake_values = [bake_start, bake_end, bake_step];
+	for (var bi = 0; bi < 3; bi++)
+	{
+		axis_edit = bi
+		tab_control_dragger()
+		draw_dragger(bake_labels[bi], dx, dy, dragger_width, bake_values[bi], 1, -1, no_limit, 0, 1, tab.constraints.tbx_bake_range[bi], action_bake_range)
+		tab_next()
+	}
+	if (show_button)
+	{
+		tab_control(ui_px(32))
+		if (draw_button_label("v22bakeremovebutton", dx, dy, dw, null, e_button.PRIMARY))
+			bake_transform(true, kind)
+		tab_next()
+	}
+	tab_collapse_end()
 }
 
 function bake_transform(remove_constraint, kind = "all")

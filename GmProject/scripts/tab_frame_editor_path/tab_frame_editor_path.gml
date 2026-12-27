@@ -37,7 +37,7 @@ function tab_frame_editor_path()
 			context_menu_value_name = ""
 		}
 		
-		bake_constraint_button("path", tl_edit.value[e_value.PATH_OBJ] != null)
+		bake_constraint_dropdown("path", tl_edit.value[e_value.PATH_OBJ] != null)
 		tab_collapse_end()
 	}
 }

@@ -49,7 +49,7 @@ function tab_frame_editor_limit()
 		if (tl_edit.value[_lbase] || tl_edit.value[_lbase + 1] || tl_edit.value[_lbase + 2])
 			_lim_active = true
 	}
-	bake_constraint_button("limit", _lim_active)
+	bake_constraint_dropdown("limit", _lim_active)
 	tab_collapse_end()
 }
 

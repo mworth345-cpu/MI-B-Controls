@@ -19,9 +19,9 @@ for k,(chan,rem) in KINDS.items():
     chk(f"kind {k} in bake", f'kind = "{k}"' in bake)
     panels="".join(src(str(p.relative_to(R))) for p in (R/"GmProject/scripts").glob("tab_frame_editor_*/*.gml"))
     if k.startswith("copy"):
-        chk(f"no button {k} (v25 general Bake covers)", f'bake_constraint_button("{k}"' not in panels)
+        chk(f"dropdown no button {k} (v25 general Bake covers)", f'bake_constraint_dropdown("{k}",' in panels and f'bake_constraint_dropdown("{k}", tl_edit' in panels)
     else:
-        chk(f"button {k}", f'bake_constraint_button("{k}",' in panels)
+        chk(f"dropdown {k}", f'bake_constraint_dropdown("{k}",' in panels)
 chk("range/step from Bake section", "bake_start" in bake and "bake_step" in bake)
 chk("warn overwrite", "will be overwritten" in bake)
 chk("warn other constraints re-apply", "re-apply on top" in bake)
