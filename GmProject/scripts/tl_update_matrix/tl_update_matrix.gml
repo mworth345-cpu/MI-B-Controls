@@ -643,7 +643,7 @@ function tl_update_copy_bend_constraint()
 			value_inherit[e_value.BEND_ANGLE_X + i] += angle_difference_fix(bendtarget.value_inherit[e_value.BEND_ANGLE_X + i] + value[e_value.COPY_BEND_OFFSET_X + i], value_inherit[e_value.BEND_ANGLE_X + i]) * bendblend
 }
 
-/// copy_constraint_capture_offset(target_value, target)
+/// copy_constraint_capture_offset(target_value, target, [child_override])
 /// @desc v23 (Brooks, MICB behaviour): when a copy-constraint
 /// target is chosen, solve the OFFSET values that make the
 /// constrained result equal the object's CURRENT evaluated
@@ -656,7 +656,7 @@ function tl_update_copy_bend_constraint()
 /// desired == authored). Returns a vec3 offset, or null when
 /// target is null (clearing a target leaves offsets untouched).
 /// Runs in app context; reads tl_edit (the edited timeline).
-function copy_constraint_capture_offset(target_value, target)
+function copy_constraint_capture_offset(target_value, target, child_override = null)
 {
 	if (target = null || !instance_exists(target))
 		return null
@@ -668,7 +668,10 @@ function copy_constraint_capture_offset(target_value, target)
 	{
 		// desired world pos = current world pos (matrix translation)
 		var cur = point3D(own.matrix[MAT_X], own.matrix[MAT_Y], own.matrix[MAT_Z]);
-		if (own.value[e_value.COPY_POS_CHILD])
+		var child = own.value[e_value.COPY_POS_CHILD];
+		if (child_override != null)
+			child = child_override
+		if (child)
 		{
 			// Child: desired = (POS + offset) in target space, so
 			// offset = inverse(target matrix) * current - POS.

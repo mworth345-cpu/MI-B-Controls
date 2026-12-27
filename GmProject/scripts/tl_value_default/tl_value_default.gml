@@ -174,6 +174,7 @@ function tl_value_default(valueid)
 		case e_value.COPY_BEND_X:
 		case e_value.COPY_BEND_Y:
 		case e_value.COPY_BEND_Z:
+		case e_value.COPY_POS_CHILD:
 		case e_value.IK_BLEND:
 		case e_value.SOUND_VOLUME:
 		case e_value.SOUND_PITCH: return 1

@@ -906,3 +906,18 @@ blend/axes; clearing a target leaves offsets untouched. Proof:
 tools/copy_offset_capture_sim.py ALL PASS + copy-rotation, picker,
 v22 bend/scale, bake sims pass. Not GUI-verified, NOT compiled --
 held locally with the other v23-wip fixes until Brooks says compile.
+
+## v23-wip Child default ON (2026-12-27, uncompiled)
+Brooks: Copy Position Child ON by default, non-child kept for
+delta-copy tricks, offset auto-capture in both modes (yes --
+capture already solved both formulas; picking a target in either
+mode keeps the object in place). COPY_POS_CHILD added to the
+return-1 group in tl_value_default (was fallthrough 0). Toggling
+Child with a target set now recaptures the offset for the new
+mode (copy_constraint_capture_offset child_override) before
+history start, so switching modes does not jump; Child + offsets
+one undo entry. Note: timelines/keyframes where COPY_POS_CHILD
+was never explicitly set now read ON. Proof:
+tools/copy_offset_capture_sim.py ALL PASS (incl. toggle both
+ways, default, non-child kept) + related sims pass. NOT compiled
+-- held locally with other v23-wip fixes until Brooks says compile.

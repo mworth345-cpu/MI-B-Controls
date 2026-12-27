@@ -139,7 +139,7 @@ def read(p):
         return f.read()
 upd = read("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
 check("helper exists in tl_update_matrix",
-      "function copy_constraint_capture_offset(target_value, target)" in upd)
+      "function copy_constraint_capture_offset(target_value, target, child_override = null)" in upd)
 for name, tv, offv in [("pos", "POS_TARGET", "COPY_POS_OFFSET_X"),
                        ("rot", "ROT_TARGET", "COPY_ROT_OFFSET_X"),
                        ("scale", "SCALE_TARGET", "COPY_SCALE_OFFSET_X"),
@@ -156,6 +156,42 @@ for name, tv, offv in [("pos", "POS_TARGET", "COPY_POS_OFFSET_X"),
           "copy_constraint_target_creates_cycle" in src)
 check("null target leaves offsets untouched (helper returns null)",
       "if (target = null || !instance_exists(target))\n\t\treturn null" in upd)
+
+# --- Child default ON + toggle recapture (v23, Brooks) ---
+# Object currently child-mode at cur (captured off_c above); toggling
+# to non-child recaptures offset for non-child formula -> no jump,
+# then follows target translation delta only.
+off_nc = [cur[i] - own_pos[i] - translation(tmat)[i] for i in range(3)]
+desired_nc = [own_pos[i] + translation(tmat)[i] + off_nc[i] for i in range(3)]
+check("toggle child->non-child: recapture, no jump", approx(desired_nc, cur, 1e-9))
+check("toggle child->non-child: delta follow only",
+      approx([own_pos[i] + translation(tmat)[i] + delta[i] + off_nc[i]
+              for i in range(3)],
+             [cur[i] + delta[i] for i in range(3)], 1e-9))
+# And back: non-child at desired_nc, recapture child offset -> no jump
+local2 = xform(desired_nc, mat_inv(tmat))
+off_c2 = [local2[i] - own_pos[i] for i in range(3)]
+check("toggle non-child->child: recapture, no jump",
+      approx(xform([own_pos[i] + off_c2[i] for i in range(3)], tmat),
+             desired_nc, 1e-9))
+
+deflt = read("GmProject/scripts/tl_value_default/tl_value_default.gml")
+seg = deflt[deflt.find("case e_value.COPY_POS_BLEND:"):]
+check("COPY_POS_CHILD defaults ON (return 1 group)",
+      "case e_value.COPY_POS_CHILD:" in seg[:seg.find("return 1")])
+check("non-child mode kept in evaluation (delta formula)",
+      "value[e_value.POS_X] + postarget.matrix[MAT_X]" in upd)
+tog = read("GmProject/scripts/action_tl_frame_copy_pos_child/"
+           "action_tl_frame_copy_pos_child.gml")
+cap = tog.find("copy_constraint_capture_offset(e_value.POS_TARGET, "
+               "tl_edit.value[e_value.POS_TARGET], _child)")
+check("child toggle recaptures before history start (one undo)",
+      0 <= cap < tog.find("tl_value_set_start"))
+check("child toggle writes child + offsets in same action",
+      "tl_value_set(e_value.COPY_POS_CHILD, _child, false)" in tog and
+      "tl_value_set(e_value.COPY_POS_OFFSET_X + i, _off[i], false)" in tog)
+check("capture honours child_override",
+      "if (child_override != null)" in upd and "child = child_override" in upd)
 
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES")
 sys.exit(1 if fails else 0)
