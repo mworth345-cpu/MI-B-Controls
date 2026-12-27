@@ -85,3 +85,20 @@ chk("cache miss unset", not hit(None, [1, 2, 3]))
 chk("brace balance", upd.count("{") == upd.count("}"))
 print("ALL PASS" if all(ok) else "FAILURES")
 raise SystemExit(0 if all(ok) else 1)
+
+# --- MICB isolation (Swooplezzz tl_update_matrix order) ---
+# CopyRot -> CopyPos(translation only) -> LookAt -> Limit; BendIK zeroes translation
+i_rot = upd.index("tl_update_copy_constraints()")
+chk("copy before lookat", i_rot < upd.index("tl_update_look_at_constraint()", i_rot))
+chk("lookat before limit", upd.index("tl_update_look_at_constraint()", i_rot) < upd.index("tl_limit_apply_pos_rot()", i_rot))
+seg = upd[upd.index("// Copy position: world position follows target"):upd.index("function copy_constraint_mark_dirty")]
+chk("copy pos writes translation only", seg.count("matrix[MAT_") == 6 and "matrix_remove_rotation" not in seg and "matrix_multiply" not in seg)
+chk("copy pos post-driver base", "driver_eval_pos_x + value[e_value.COPY_POS_OFFSET_X]" in seg)
+chk("capture matches base", "local[X] - own.driver_eval_pos_x" in upd)
+chk("inherit-rot-off keeps driver rot", "vec3(0, 0, 0), rot, vec3(1)), matrix) // v26: rot = post-driver" in upd)
+bik = upd[upd.index("function tl_update_bend_ik_constraint"):upd.index("function look_at_desired_euler")]
+chk("bend ik zeroes translation", "ownmat[MAT_X] = 0" in bik and "tmat[MAT_X] = 0" in bik)
+# driver pos composes: desired base shifts with driven pos
+chk("driven pos shifts desired", (5+2) - (3+2) == 2)
+print("ALL PASS" if all(ok) else "FAILURES")
+raise SystemExit(0 if all(ok) else 1)

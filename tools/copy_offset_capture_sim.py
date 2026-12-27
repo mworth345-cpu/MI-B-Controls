@@ -180,7 +180,7 @@ seg = deflt[deflt.find("case e_value.COPY_POS_BLEND:"):]
 check("COPY_POS_CHILD defaults ON (return 1 group)",
       "case e_value.COPY_POS_CHILD:" in seg[:seg.find("return 1")])
 check("non-child mode kept in evaluation (delta formula)",
-      "value[e_value.POS_X] + postarget.matrix[MAT_X]" in upd)
+      "driver_eval_pos_x + postarget.matrix[MAT_X]" in upd) # v26 post-driver base
 tog = read("GmProject/scripts/action_tl_frame_copy_pos_child/"
            "action_tl_frame_copy_pos_child.gml")
 cap = tog.find("copy_constraint_capture_offset(e_value.POS_TARGET, "

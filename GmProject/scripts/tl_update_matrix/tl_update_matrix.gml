@@ -199,7 +199,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			if (!inherit_rotation)
 			{
 				matrix_remove_rotation(matrix)
-				matrix = matrix_multiply(matrix_create(point3D(0, 0, 0), vec3(value[e_value.ROT_X], value[e_value.ROT_Y], value[e_value.ROT_Z]), vec3(1)), matrix)
+				matrix = matrix_multiply(matrix_create(point3D(0, 0, 0), rot, vec3(1)), matrix) // v26: rot = post-driver, authored ROT would discard Drivers
 			}
 			
 			// Get current matrix for IK
@@ -632,18 +632,23 @@ function tl_update_copy_constraints()
 				var bendangle2 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
 				tmat2 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle2), tmat2)
 			}
-			desired = point3D_mul_matrix(point3D(value[e_value.POS_X] + value[e_value.COPY_POS_OFFSET_X], value[e_value.POS_Y] + value[e_value.COPY_POS_OFFSET_Y], value[e_value.POS_Z] + value[e_value.COPY_POS_OFFSET_Z]), tmat2)
+			desired = point3D_mul_matrix(point3D(driver_eval_pos_x + value[e_value.COPY_POS_OFFSET_X], driver_eval_pos_y + value[e_value.COPY_POS_OFFSET_Y], driver_eval_pos_z + value[e_value.COPY_POS_OFFSET_Z]), tmat2) // v26: post-driver base (MICB authored POS; Drivers compose, not overwritten)
 		}
 		else
-			desired = point3D(value[e_value.POS_X] + postarget.matrix[MAT_X] + value[e_value.COPY_POS_OFFSET_X],
-				value[e_value.POS_Y] + postarget.matrix[MAT_Y] + value[e_value.COPY_POS_OFFSET_Y],
-				value[e_value.POS_Z] + postarget.matrix[MAT_Z] + value[e_value.COPY_POS_OFFSET_Z])
+			desired = point3D(driver_eval_pos_x + postarget.matrix[MAT_X] + value[e_value.COPY_POS_OFFSET_X],
+				driver_eval_pos_y + postarget.matrix[MAT_Y] + value[e_value.COPY_POS_OFFSET_Y],
+				driver_eval_pos_z + postarget.matrix[MAT_Z] + value[e_value.COPY_POS_OFFSET_Z])
 		if (value[e_value.COPY_POS_X])
 			matrix[MAT_X] = lerp(matrix[MAT_X], desired[X], pblend)
 		if (value[e_value.COPY_POS_Y])
 			matrix[MAT_Y] = lerp(matrix[MAT_Y], desired[Y], pblend)
 		if (value[e_value.COPY_POS_Z])
 			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
+		// MICB isolation (checked vs Swooplezzz source): Copy
+		// Rotation first, then Copy Position writes ONLY
+		// matrix[MAT_X/Y/Z] translation -- rotation basis,
+		// Drivers (pre-matrix), Bend IK (translation zeroed)
+		// untouched. Look-at/Limit after by design.
 		// v26 (Brooks): Rotate/Child is MICB orbit-only again --
 		// position orbits in target space, own rotation keys
 		// stay fully in charge (v25 orientation-follow broke
@@ -921,12 +926,12 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 				tmat = matrix_multiply(model_part_get_bend_matrix(target.model_part, bendangle, point3D(0, 0, 0)), tmat)
 			}
 			var local = point3D_mul_matrix(cur, matrix_inverse(tmat));
-			return point3D(local[X] - own.value[e_value.POS_X], local[Y] - own.value[e_value.POS_Y], local[Z] - own.value[e_value.POS_Z])
+			return point3D(local[X] - own.driver_eval_pos_x, local[Y] - own.driver_eval_pos_y, local[Z] - own.driver_eval_pos_z) // v26: matches post-driver base
 		}
 		// Non-child: desired = POS + target world + offset
-		return point3D(cur[X] - own.value[e_value.POS_X] - target.matrix[MAT_X],
-			cur[Y] - own.value[e_value.POS_Y] - target.matrix[MAT_Y],
-			cur[Z] - own.value[e_value.POS_Z] - target.matrix[MAT_Z])
+		return point3D(cur[X] - own.driver_eval_pos_x - target.matrix[MAT_X],
+			cur[Y] - own.driver_eval_pos_y - target.matrix[MAT_Y],
+			cur[Z] - own.driver_eval_pos_z - target.matrix[MAT_Z])
 	}
 	if (target_value = e_value.ROT_TARGET)
 	{
