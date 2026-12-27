@@ -966,3 +966,20 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   tools/collapse_dropdown_alignment_sim.py ALL PASS (old drift
   repro 70-125%, new aligned, nested open dropdowns aligned).
   NOT compiled.
+
+- v23-wip: viewport header orientation (Global/Local/View) +
+  pivot (Individual/Median/Active) always shown, even with
+  Blender modal controls disabled (Brooks; was gated on
+  setting_blender_modal_controls in view_draw). Pivot already
+  drives gizmo rotate/scale/place regardless; orientation stays
+  settable/persisted. Duplicate Transform orientation + Pivot
+  buttons removed from Settings -> Controls and Alt+Space /
+  Alt+. cycles removed (accidental mixes) -- header is the only
+  place; tooltip updated. Trackball gizmo OFF by default
+  (Brooks): startup default false plus one-time migration
+  marker (trackball_gizmo_default_off) because v22 saved
+  trackball_gizmo=true for everyone -- first load without the
+  marker forces it off once, afterwards the Settings toggle is
+  respected/persisted as before. Proof:
+  tools/header_orientation_pivot_sim.py ALL PASS, bend_modal_sim
+  updated (trackball default off) ALL PASS. NOT compiled.

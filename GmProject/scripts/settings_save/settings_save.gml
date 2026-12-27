@@ -120,7 +120,8 @@ function settings_save()
 	json_save_var("gizmo_rotate", setting_gizmo_rotate)
 	json_save_var("gizmo_scale", setting_gizmo_scale)
 	json_save_var("gizmo_bend", setting_gizmo_bend)
-	json_save_var_bool("trackball_gizmo", setting_trackball_gizmo) // v22
+	json_save_var_bool("trackball_gizmo", setting_trackball_gizmo) // v22, default off v23
+	json_save_var_bool("trackball_gizmo_default_off", setting_trackball_gizmo_default_off) // v23 migration marker
 	json_save_var_bool("axis_guides_bend", setting_axis_guides_bend) // v22
 		
 		json_save_var("panel_left_bottom_size", panel_map[?"left_secondary"].size)

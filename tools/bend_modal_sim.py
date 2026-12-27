@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Numeric proof for v22 items 6, 7, 9, 10 (modal bend, orientation
-cycle without Parent, trackball gizmo default, Transform tab restore).
+cycle without Parent, trackball gizmo default off, Transform tab restore).
 
 Mirrors view_control_bend_snapshot_take / view_control_bend_apply_total
 (view_control_modal.gml) with the same matrix semantics as
@@ -214,11 +214,22 @@ check("Modal confirm/cancel does not open Transform tab", show is False and not 
 show = True             # deliberate later selection opens it as stock
 check("Later deliberate selection still opens Transform", show is True)
 
-# --- item 9: trackball gizmo default on (RR exists), persisted key round-trip
-settings = {}
-trackball = settings.get("trackball_gizmo", True)
-settings["trackball_gizmo"] = trackball
-check("Trackball gizmo default on + persisted", settings["trackball_gizmo"] is True)
+# --- item 9: trackball gizmo default OFF (v23, Brooks), persisted
+# v22 saved true for everyone, so first load without the marker
+# forces off once; afterwards the saved toggle is respected.
+def load_trackball(settings):
+    if settings.get("trackball_gizmo_default_off", False):
+        return settings.get("trackball_gizmo", False), True
+    return False, True
+check("Trackball fresh install off", load_trackball({}) == (False, True))
+check("Trackball v22 saved-on migrated off once",
+      load_trackball({"trackball_gizmo": True}) == (False, True))
+check("Trackball later user-on respected",
+      load_trackball({"trackball_gizmo": True,
+                      "trackball_gizmo_default_off": True}) == (True, True))
+check("Trackball later user-off respected",
+      load_trackball({"trackball_gizmo": False,
+                      "trackball_gizmo_default_off": True}) == (False, True))
 
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES: {fails}")
 raise SystemExit(1 if fails else 0)

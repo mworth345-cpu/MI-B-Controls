@@ -576,7 +576,7 @@ function view_control_orientation_name()
 }
 
 /// view_control_orientation_cycle()
-/// @desc v22: Alt+Space / Settings / viewport header cycle:
+/// @desc v23: viewport header only (Alt+Space + Settings removed):
 /// Global -> Local -> View -> Global. Never lands on Parent (2).
 function view_control_orientation_cycle()
 {

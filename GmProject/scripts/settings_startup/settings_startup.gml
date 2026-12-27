@@ -75,7 +75,8 @@ function settings_startup()
 	setting_gizmo_rotate = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_scale = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_bend = 0 // v14: bend gizmo Tool/Always/Hidden
-	setting_trackball_gizmo = true // v22: outer trackball rotation ring (R,R exists, so on by default)
+	setting_trackball_gizmo = false // v23: outer trackball rotation ring OFF by default (Brooks; toggle in Settings -> Controls)
+	setting_trackball_gizmo_default_off = true // v23: one-time migration marker (fresh install already off; see settings_load)
 	setting_axis_guides_bend = true // v22: axis guides during modal bend (B)
 	// v22 modal bend / item-10 state (initialised here; the modal
 	// begin/update paths own them from the first gesture on)

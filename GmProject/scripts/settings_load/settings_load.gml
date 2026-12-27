@@ -159,7 +159,19 @@ function settings_load()
 			setting_gizmo_rotate = clamp(value_get_real(interfacemap[?"gizmo_rotate"], setting_gizmo_rotate), 0, 2)
 			setting_gizmo_scale = clamp(value_get_real(interfacemap[?"gizmo_scale"], setting_gizmo_scale), 0, 2)
 			setting_gizmo_bend = clamp(value_get_real(interfacemap[?"gizmo_bend"], setting_gizmo_bend), 0, 2)
-			setting_trackball_gizmo = value_get_real(interfacemap[?"trackball_gizmo"], setting_trackball_gizmo) // v22
+			// v23: trackball OFF by default (Brooks). v22 saved
+			// trackball_gizmo=true for everyone, so a plain default
+			// change would never reach existing installs: first load
+			// without the marker forces it off once, after that the
+			// saved toggle is respected like any other setting.
+			setting_trackball_gizmo_default_off = value_get_real(interfacemap[?"trackball_gizmo_default_off"], false)
+			if (setting_trackball_gizmo_default_off)
+				setting_trackball_gizmo = value_get_real(interfacemap[?"trackball_gizmo"], setting_trackball_gizmo)
+			else
+			{
+				setting_trackball_gizmo = false
+				setting_trackball_gizmo_default_off = true
+			}
 			setting_axis_guides_bend = value_get_real(interfacemap[?"axis_guides_bend"], setting_axis_guides_bend) // v22
 			
 			setting_separate_tool_modes = value_get_real(interfacemap[?"separate_tool_modes"], setting_separate_tool_modes)

@@ -218,15 +218,11 @@ function app_update_keyboard()
 			view_control_modal_request("scale")
 		}
 		
-		// Modal controls (Blender-style): box select + orientation/pivot cycles
+		// Modal controls (Blender-style): box select
+		// v23: Alt+Space / Alt+. orientation/pivot cycles removed
+		// (Brooks: accidental mixes) -- header buttons only.
 		if (setting_blender_modal_controls && keyboard_check(vk_shift) && keyboard_check_pressed(ord("B")) && !keyboard_check(vk_control) && !keyboard_check(vk_alt))
 			view_control_box_select_request()
-		
-		if (keyboard_check(vk_alt) && keyboard_check_pressed(vk_space))
-			view_control_orientation_cycle() // v22: Global/Local/View only, Parent removed
-		
-		if (keyboard_check(vk_alt) && keyboard_check_pressed(ord(".")))
-			setting_transform_pivot = (setting_transform_pivot + 1) mod 3
 		
 		// v22 modal bend: B (TOOL_BEND keybind) starts a bend gesture
 		// like G/R/S when Blender modal controls are on. Shift+B stays

@@ -332,8 +332,10 @@ function view_draw(view)
 			setting_snap = !setting_snap
 	}
 	
-	// Modal controls (Blender-style): orientation + pivot in viewport header
-	if (setting_blender_modal_controls)
+	// Orientation + pivot in viewport header. v23: always shown
+	// (Brooks), even with Blender modal controls disabled -- pivot
+	// already drives gizmo rotate/scale/place, and orientation
+	// stays settable/persisted for when modal controls return.
 	{
 		dx -= (padding + 1)
 		draw_divide_vertical(dx, dy, dh)
