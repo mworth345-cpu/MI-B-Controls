@@ -1,7 +1,7 @@
 {
   "resourceType": "GMScript",
   "resourceVersion": "1.0",
-  "name": "tab_frame_editor_copy_transform",
+  "name": "tab_frame_editor_copy_constraint",
   "isDnD": false,
   "isCompatibility": false,
   "parent": {

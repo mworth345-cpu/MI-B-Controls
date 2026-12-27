@@ -1249,7 +1249,7 @@
     {"id":{"name":"action_tl_frame_copy_scale","path":"scripts/action_tl_frame_copy_scale/action_tl_frame_copy_scale.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_copy_rot","path":"scripts/action_tl_frame_copy_rot/action_tl_frame_copy_rot.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_copy_pos","path":"scripts/action_tl_frame_copy_pos/action_tl_frame_copy_pos.yy",},"order":0,},
-    {"id":{"name":"tab_frame_editor_copy_transform","path":"scripts/tab_frame_editor_copy_transform/tab_frame_editor_copy_transform.yy",},"order":0,},
+    {"id":{"name":"tab_frame_editor_copy_constraint","path":"scripts/tab_frame_editor_copy_constraint/tab_frame_editor_copy_constraint.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_copy_rot_bend","path":"scripts/action_tl_frame_copy_rot_bend/action_tl_frame_copy_rot_bend.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_copy_pos_bend","path":"scripts/action_tl_frame_copy_pos_bend/action_tl_frame_copy_pos_bend.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_copy_pos_child","path":"scripts/action_tl_frame_copy_pos_child/action_tl_frame_copy_pos_child.yy",},"order":0,},

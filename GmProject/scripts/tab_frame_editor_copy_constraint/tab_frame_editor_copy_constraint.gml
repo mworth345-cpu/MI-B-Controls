@@ -1,10 +1,10 @@
-/// tab_frame_editor_copy_transform()
+/// tab_frame_editor_copy_constraint()
 /// @desc v19: live Copy Position/Rotation/Scale constraints (MICB-style).
 /// Each channel: target timeline, X/Y/Z toggles, offset (pos/rot),
 /// blend %. Values are keyframable, so target/axes/blend can switch
 /// mid-animation. Evaluation: tl_update_copy_constraints().
 
-function tab_frame_editor_copy_transform()
+function tab_frame_editor_copy_constraint()
 {
 	if (!tl_edit.value_type[e_value_type.TRANSFORM_POS] || tl_edit.type = e_tl_type.PATH_POINT)
 		return 0

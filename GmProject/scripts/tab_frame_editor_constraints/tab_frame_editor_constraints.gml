@@ -6,7 +6,7 @@ function tab_frame_editor_constraints()
 	tab_frame_editor_path()
 	
 	// Copy Transform constraints (v19)
-	tab_frame_editor_copy_transform()
+	tab_frame_editor_copy_constraint()
 	
 	// Inverse kinematics
 	tab_frame_editor_ik()
