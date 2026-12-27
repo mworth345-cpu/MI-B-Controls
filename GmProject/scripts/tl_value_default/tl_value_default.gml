@@ -146,6 +146,9 @@ function tl_value_default(valueid)
 		case e_value.BG_WIND_DIRECTIONAL_STRENGTH: return app.background_wind_directional_strength
 		case e_value.BG_TEXTURE_ANI_SPEED: return app.background_texture_animation_speed
 		case e_value.PATH_OBJ:
+		case e_value.POS_TARGET:
+		case e_value.ROT_TARGET:
+		case e_value.SCALE_TARGET:
 		case e_value.IK_TARGET:
 		case e_value.IK_TARGET_ANGLE:
 		case e_value.ATTRACTOR:
@@ -154,6 +157,18 @@ function tl_value_default(valueid)
 		case e_value.TEXTURE_NORMAL_OBJ:
 		case e_value.SOUND_OBJ:
 		case e_value.TEXT_FONT: return null
+		case e_value.COPY_POS_BLEND:
+		case e_value.COPY_ROT_BLEND:
+		case e_value.COPY_SCALE_BLEND:
+		case e_value.COPY_POS_X:
+		case e_value.COPY_POS_Y:
+		case e_value.COPY_POS_Z:
+		case e_value.COPY_ROT_X:
+		case e_value.COPY_ROT_Y:
+		case e_value.COPY_ROT_Z:
+		case e_value.COPY_SCALE_X:
+		case e_value.COPY_SCALE_Y:
+		case e_value.COPY_SCALE_Z:
 		case e_value.IK_BLEND:
 		case e_value.SOUND_VOLUME:
 		case e_value.SOUND_PITCH: return 1

@@ -3308,6 +3308,29 @@
 		"path/": {
 			"offset": "Offset"
 		},
+		"copytransformconstraint": "Copy Transform constraint",
+		"copytransformconstraint/": {
+			"tip": "Live constraint: this timeline copies position, rotation and/or scale from a target timeline every frame."
+		},
+		"copypos": "Copy position",
+		"copypos/": {
+			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"child": "Child", "bend": "Bend",
+			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
+			"blend": "Blend"
+		},
+		"copyrot": "Copy rotation",
+		"copyrot/": {
+			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"bend": "Bend",
+			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
+			"blend": "Blend"
+		},
+		"copyscale": "Copy scale",
+		"copyscale/": {
+			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"blend": "Blend"
+		},
 		"ik": "Inverse kinematics",
 		"ik/": {
 			"tip": "Allows the limb to rotate and bend towards another timeline or position.",

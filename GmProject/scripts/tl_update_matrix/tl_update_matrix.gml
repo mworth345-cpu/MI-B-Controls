@@ -18,6 +18,15 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	
 	if (start = -1)
 		return 0
+
+	// v19 Copy Transform constraints: a constrained timeline must
+	// re-evaluate when only its TARGET moved (MICB left it stale
+	// until something else dirtied it). Mark them (and, via the
+	// child propagation below, their children) every update.
+	if (start = 0)
+		with (obj_timeline)
+			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null)
+				update_matrix = true
 	
 	for (var i = start; i < tlamount; i++)
 	{
@@ -31,6 +40,26 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		
 		if (!curtl.update_matrix)
 			continue
+
+		// v19: update constraint targets first if they sit later in
+		// the list (MICB read last frame's matrix = one-frame lag /
+		// random-looking results). Cycle guard: a target already
+		// being evaluated up-stack is left as-is, never recursed.
+		if (!array_contains(copy_constraint_evaluating, curtl))
+		{
+			var _targets = [curtl.value[e_value.POS_TARGET], curtl.value[e_value.ROT_TARGET], curtl.value[e_value.SCALE_TARGET]];
+			for (var _ti = 0; _ti < 3; _ti++)
+			{
+				var _tgt = _targets[_ti];
+				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(copy_constraint_evaluating, _tgt))
+				{
+					array_add(copy_constraint_evaluating, curtl)
+					with (_tgt)
+						tl_update_matrix(false, false, false)
+					copy_constraint_evaluating_pop()
+				}
+			}
+		}
 		
 		// Delay timeline update if we inherit pose
 		if (updateik && !updatepose && (array_length(app.project_inherit_pose_array) > 0) && array_contains(app.project_inherit_pose_array, curtl))
@@ -116,6 +145,13 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			pos = point3D(value[e_value.POS_X], value[e_value.POS_Y], value[e_value.POS_Z])
 			rot = vec3(value[e_value.ROT_X], value[e_value.ROT_Y], value[e_value.ROT_Z])
 			sca = vec3(value[e_value.SCA_X], value[e_value.SCA_Y], value[e_value.SCA_Z])
+			// v19 Copy Scale constraint: adjust local sca before the
+			// matrix is built (MICB multiplied scale onto the finished
+			// matrix, double-applying own scale and scaling in world
+			// axes under rotation).
+			if (value[e_value.SCALE_TARGET] != null && value[e_value.SCALE_TARGET] != id && instance_exists(value[e_value.SCALE_TARGET]))
+				for (var _sci = X; _sci <= Z; _sci++)
+					sca[_sci] = lerp(sca[_sci], value[e_value.SCALE_TARGET].value[e_value.SCA_X + _sci], clamp(value[e_value.COPY_SCALE_BLEND], 0, 1) * value[e_value.COPY_SCALE_X + _sci])
 			
 			matrix_local = matrix_create(pos, rot, sca)
 			matrix = matrix_multiply(matrix_local, matrix_parent)
@@ -208,6 +244,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 				matrix[MAT_Y] = value[e_value.POS_Y]
 				matrix[MAT_Z] = value[e_value.POS_Z]
 			}
+			
+			// v19 Copy Transform constraints (live, per frame)
+			tl_update_copy_constraints()
 			
 			// Create rotation point
 			if (type = e_tl_type.CAMERA && value[e_value.CAM_ROTATE])
@@ -464,4 +503,95 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		
 		app.project_inherit_pose_array = []
 	}
+}
+
+/// tl_update_copy_constraints()
+/// @desc v19: live Copy Position/Rotation/Scale constraints (MICB
+/// semantics, non-buggy evaluation). Runs inside with(curtl) in
+/// tl_update_matrix, after the normal matrix is built; adjusts the
+/// final matrix only, never keyframe values, so scrubbing/rendering
+/// evaluate the same way and removing the target restores the
+/// authored transform exactly. Fixes vs MICB: targets updated first
+/// (no one-frame lag), constrained timelines re-marked every update
+/// (no stale result when only the target moves), deleted/self/cycle
+/// targets guarded, disabled rotation axis keeps own rotation
+/// (MICB zeroed it), scale replaces own scale (MICB multiplied it
+/// again on top of the matrix scale), blend is wrap-aware for
+/// rotation. Stored as keyframe values with MICB names
+/// (POS_TARGET etc.): stock Mine-imator ignores unknown values on
+/// load (constraint lost if re-saved there, project still opens);
+/// MICB/Simply Upscaled read the same names.
+function tl_update_copy_constraints()
+{
+	var postarget = value[e_value.POS_TARGET];
+	var rottarget = value[e_value.ROT_TARGET];
+	var scataraget = value[e_value.SCALE_TARGET];
+	if (postarget = null && rottarget = null && scataraget = null)
+		return 0
+	if (postarget = id || !instance_exists(postarget))
+		postarget = null
+	if (rottarget = id || !instance_exists(rottarget))
+		rottarget = null
+	if (scataraget = id || !instance_exists(scataraget))
+		scataraget = null
+
+	// Copy rotation: world orientation follows target (+offset)
+	if (rottarget != null)
+	{
+		var tmat = array_copy_1d(rottarget.matrix);
+		matrix_remove_scale(tmat)
+		if (rottarget.type = e_tl_type.BODYPART && value[e_value.COPY_ROT_BEND] && rottarget.model_part != null && rottarget.model_part.bend_part != null)
+		{
+			var bendangle = vec3(rottarget.value_inherit[e_value.BEND_ANGLE_X], rottarget.value_inherit[e_value.BEND_ANGLE_Y], rottarget.value_inherit[e_value.BEND_ANGLE_Z]);
+			tmat = matrix_multiply(model_part_get_bend_matrix(rottarget.model_part, bendangle, point3D(0, 0, 0)), tmat)
+		}
+		tmat = matrix_multiply(matrix_create(vec3(0), vec3(value[e_value.COPY_ROT_OFFSET_X], value[e_value.COPY_ROT_OFFSET_Y], value[e_value.COPY_ROT_OFFSET_Z]), vec3(1)), tmat)
+		var ownmat = array_copy_1d(matrix);
+		matrix_remove_scale(ownmat)
+		var owneuler = view_control_rotate_euler_from_own(ownmat, vec3(value[e_value.ROT_X], value[e_value.ROT_Y], value[e_value.ROT_Z]));
+		var deseuler = view_control_rotate_euler_from_own(tmat, owneuler);
+		var blend = clamp(value[e_value.COPY_ROT_BLEND], 0, 1);
+		var finaleuler = vec3(0);
+		for (var i = X; i <= Z; i++)
+			finaleuler[i] = owneuler[i] + (value[e_value.COPY_ROT_X + i] ? angle_difference_fix(deseuler[i], owneuler[i]) * blend : 0)
+		matrix_remove_rotation(matrix)
+		matrix = matrix_multiply(matrix_create(vec3(0), finaleuler, vec3(1)), matrix)
+	}
+
+	// Copy position: world position follows target
+	if (postarget != null)
+	{
+		var desired;
+		if (value[e_value.COPY_POS_CHILD])
+		{
+			// Child: own POS + offset expressed in target space
+			var tmat2 = array_copy_1d(postarget.matrix);
+			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
+			{
+				var bendangle2 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
+				tmat2 = matrix_multiply(model_part_get_bend_matrix(postarget.model_part, bendangle2, point3D(0, 0, 0)), tmat2)
+			}
+			desired = point3D_mul_matrix(point3D(value[e_value.POS_X] + value[e_value.COPY_POS_OFFSET_X], value[e_value.POS_Y] + value[e_value.COPY_POS_OFFSET_Y], value[e_value.POS_Z] + value[e_value.COPY_POS_OFFSET_Z]), tmat2)
+		}
+		else
+			desired = point3D(value[e_value.POS_X] + postarget.matrix[MAT_X] + value[e_value.COPY_POS_OFFSET_X],
+				value[e_value.POS_Y] + postarget.matrix[MAT_Y] + value[e_value.COPY_POS_OFFSET_Y],
+				value[e_value.POS_Z] + postarget.matrix[MAT_Z] + value[e_value.COPY_POS_OFFSET_Z])
+		var pblend = clamp(value[e_value.COPY_POS_BLEND], 0, 1);
+		if (value[e_value.COPY_POS_X])
+			matrix[MAT_X] = lerp(matrix[MAT_X], desired[X], pblend)
+		if (value[e_value.COPY_POS_Y])
+			matrix[MAT_Y] = lerp(matrix[MAT_Y], desired[Y], pblend)
+		if (value[e_value.COPY_POS_Z])
+			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
+	}
+
+}
+
+function copy_constraint_evaluating_pop()
+{
+	var out = [];
+	for (var i = 0; i < array_length(copy_constraint_evaluating) - 1; i++)
+		out[array_length(out)] = copy_constraint_evaluating[i]
+	copy_constraint_evaluating = out
 }

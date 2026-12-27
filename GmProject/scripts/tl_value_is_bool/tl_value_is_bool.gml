@@ -29,5 +29,7 @@ function tl_value_is_bool(vid)
 			vid = e_value.CAM_SIZE_KEEP_ASPECT_RATIO ||
 			vid = e_value.TEXT_AA ||
 			vid = e_value.TEXT_OUTLINE ||
+			vid = e_value.COPY_POS_CHILD || vid = e_value.COPY_POS_BEND || vid = e_value.COPY_ROT_BEND ||
+			(vid >= e_value.COPY_ROT_X && vid <= e_value.COPY_SCALE_Z) ||
 			vid = e_value.VISIBLE)
 }

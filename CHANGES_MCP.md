@@ -766,3 +766,47 @@ settings not added to MCP preferences); project format unchanged.
   all modes, entry counting redo cases, exact restore, confirm
   isolation, overlay gate); existing sims pass. Not GUI-verified;
   Brooks's editor check is the finish line. v16 remains fallback.
+
+## v19 plane lock fix + Copy Transform constraint (2026-12-27)
+- Shift+X/Y/Z plane lock flung objects to random locations (Brooks).
+  Two root causes: (1) point3D_plane_intersect divided by
+  max(dot(normal,ray),0.0001), so whenever the camera was on the
+  normal side (dot negative) the divisor collapsed to ~0 and the
+  hit point went to a huge random location; denominator is now
+  signed, near-parallel rays return the plane origin (no move).
+  (2) view_control_modal_set_plane ran in the keyboard step phase
+  but view_control_plane_start reads draw-phase globals
+  (content_x/y/size, proj/view matrices) holding whatever panel was
+  drawn last. Plane lock now records a pending request and applies
+  it in the draw phase (view_control_move/scale); the old edit runs
+  until then. Modal plane move converts the world delta to parent
+  space whole (stock internal-axis mask leaked/dropped motion under
+  Global/Local/View); modal plane scale uses amounts along the
+  included orientation axes. All planes/pivots/orientations simmed.
+- Copy Transform CONSTRAINT (Brooks: live constraint like MICB, not
+  the v17 one-time copy, which stays). Researched MICB source
+  (Swooplezzz/Mine-Imator-Community-Build, public): separate Copy
+  Position/Rotation/Scale constraints, each with target timeline,
+  X/Y/Z toggles, offset (pos/rot), blend %, pos Child+Bend, rot
+  Bend; keyframable, evaluated in tl_update_matrix. Implemented
+  with MICB value names (POS_TARGET/ROT_TARGET/SCALE_TARGET,
+  COPY_*_BLEND, COPY_*_X/Y/Z, COPY_*_OFFSET_*, COPY_POS_CHILD/
+  BEND, COPY_ROT_BEND) in Constraints panel, evaluated per frame
+  on the final matrix only (authored keyframes untouched; removing
+  target restores exact authored transform).
+  Non-buggy vs MICB: targets updated first (no one-frame lag when
+  target is later in the list), constrained timelines re-marked
+  every update (no stale result when only target moves),
+  deleted/self/cycle targets guarded, disabled rotation axis keeps
+  own rotation (MICB zeroed it), scale replaces own sca before
+  matrix build (MICB multiplied again on finished matrix),
+  rotation blend wrap-aware.
+  Compatibility: stock Mine-imator ignores unknown keyframe values
+  on load, so projects open there but the constraint is lost if
+  re-saved in stock; MICB/Simply Upscaled read the same value
+  names. Bridge/format otherwise unchanged.
+- Proof: tools/plane_constraint_sim.py ALL PASS (old fling repro,
+  all planes both camera sides, parallel ray, rigid pivot deltas,
+  constraint blend/axis/wrap/scale); existing sims pass. Not
+  GUI-verified; Brooks's editor check is the finish line. v16
+  remains fallback.

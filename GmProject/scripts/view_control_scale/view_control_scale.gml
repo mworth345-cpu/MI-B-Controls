@@ -3,6 +3,7 @@
 
 function view_control_scale(view)
 {
+	view_control_modal_plane_apply(view) // v19: draw-phase plane lock
 	var len, arrowstart, arrowend, mat;
 	
 	// Arrow length
@@ -67,7 +68,21 @@ function view_control_scale(view)
 			var move, scale, snapval;
 			move = point3D_plane_intersect(view_control_plane_origin, view_control_plane_normal, cam_from, view_control_ray_dir)
 			move = point3D_mul(point3D_sub(move, view_control_plane_origin), .125)
-			move = vec3_mul_matrix(move, matrix_inverse(mat))
+			if (view_control_modal && view_control_modal_plane_axis >= 0)
+			{
+				// v19: scale amount per included orientation axis
+				var _smove = vec3(0);
+				for (var _si = X; _si <= Z; _si++)
+				{
+					if (_si = view_control_modal_plane_axis)
+						continue
+					var _sod = view_control_orientation_axis(_si);
+					_smove[_si] = vec3_dot(move, _sod[1])
+				}
+				move = _smove
+			}
+			else
+				move = vec3_mul_matrix(move, matrix_inverse(mat))
 			
 			for (var i = 0; i <= Z; i++)
 				move[i] *= (!view_control_move_flip_axis[i] ? 1 : -1)

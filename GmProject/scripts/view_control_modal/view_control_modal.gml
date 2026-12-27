@@ -62,6 +62,7 @@ function view_control_modal_begin(mode, view)
 	view_control_modal_mode = mode
 	view_control_modal_axis = -1
 	view_control_modal_plane_axis = -1
+	view_control_modal_plane_pending = -1 // v19
 	view_control_modal_numeric = ""
 	view_control_modal_free = false
 	view_control_modal_total = 0
@@ -226,6 +227,7 @@ function view_control_modal_set_axis(axis)
 
 	view_control_modal_axis = axis
 	view_control_modal_plane_axis = -1
+	view_control_modal_plane_pending = -1 // v19
 	view_control_modal_free = false
 	view_control_modal_total = 0
 	view_control_pivot_snapshot_take() // Modal controls (Blender-style): re-snapshot, totals restart
@@ -430,6 +432,7 @@ function view_control_modal_reset()
 	view_control_modal_committed = false
 	view_control_modal_cancelled = false
 	view_control_modal_plane_axis = -1
+	view_control_modal_plane_pending = -1 // v19
 	view_control_modal_numeric = ""
 	view_control_modal_free = false
 	view_control_modal_total = 0
@@ -838,26 +841,48 @@ function view_control_box_select_update(view)
 function view_control_modal_set_plane(axis)
 {
 	// Modal controls (Blender-style)
+	// v19 ROOT CAUSE (Brooks: Shift+X/Y/Z flings object to a random
+	// location): this runs in the keyboard STEP phase, but
+	// view_control_plane_start reads content_x/y/width/height and the
+	// proj/view matrices, which are draw-phase globals holding whatever
+	// panel/view was drawn last. The plane offset/ray were garbage.
+	// Record the request only; view_control_modal_plane_apply() runs
+	// it in the draw phase (view_control_move/scale) where those
+	// globals describe the modal view. The old edit keeps running
+	// until then, so no frame ever uses a stale plane.
 	if (!view_control_modal || view_control_modal_mode = "rotate" || tl_edit = null) // v10: empty selection guard
 		return 0
+	if (view_control_modal_mode = "scale" && frame_editor.transform.scale_all)
+		return 0
+	view_control_modal_plane_pending = axis
+}
+
+/// view_control_modal_plane_apply(view)
+/// @desc v19: draw-phase half of Shift+axis plane lock (see above).
+function view_control_modal_plane_apply(view)
+{
+	if (!view_control_modal || view_control_modal_plane_pending < 0 || view_control_edit_view != view || tl_edit = null)
+		return 0
+	var axis = view_control_modal_plane_pending;
+	view_control_modal_plane_pending = -1
 	if (view_control_modal_mode = "move")
 	{
 		view_control_value = point3D(tl_edit.value[e_value.POS_X], tl_edit.value[e_value.POS_Y], tl_edit.value[e_value.POS_Z])
 		view_control_move_distance = 0
 		var od = view_control_orientation_axis(axis);
-		view_control_plane_start(view_control_pivot_point(), od[1]) // v14
+		view_control_plane_start(view_control_pivot_point(), od[1])
 		view_control_edit = (axis = X ? e_view_control.POS_YZ : (axis = Y ? e_view_control.POS_XZ : e_view_control.POS_XY))
 	}
 	else if (view_control_modal_mode = "scale")
 	{
-		if (frame_editor.transform.scale_all)
-			return 0
 		view_control_value = point3D(tl_edit.value[e_value.SCA_X], tl_edit.value[e_value.SCA_Y], tl_edit.value[e_value.SCA_Z])
 		view_control_move_distance = 0
 		var od2 = view_control_orientation_axis(axis);
-		view_control_plane_start(view_control_pivot_point(), od2[1]) // v14
+		view_control_plane_start(view_control_pivot_point(), od2[1])
 		view_control_edit = (axis = X ? e_view_control.SCA_YZ : (axis = Y ? e_view_control.SCA_XZ : e_view_control.SCA_XY))
 	}
+	else
+		return 0
 	view_control_modal_axis = -1
 	view_control_modal_plane_axis = axis
 	view_control_modal_free = false

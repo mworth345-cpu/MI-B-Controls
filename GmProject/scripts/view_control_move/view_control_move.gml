@@ -3,6 +3,7 @@
 
 function view_control_move(view)
 {
+	view_control_modal_plane_apply(view) // v19: draw-phase plane lock
 	var len, arrowstart, arrowend, mat;
 	
 	// Arrow length
@@ -52,17 +53,23 @@ function view_control_move(view)
 			var move, pos, snapval;
 			move = point3D_plane_intersect(view_control_plane_origin, view_control_plane_normal, cam_from, view_control_ray_dir)
 			move = point3D_sub(move, view_control_plane_origin)
+			// v19: modal plane lock converts the world delta into parent
+			// space as a whole; the stock internal-axis mask below would
+			// leak the excluded axis / drop included motion under
+			// Global/Local/View orientation. Parent orientation: the
+			// excluded component is already ~0, identical result.
+			var modal_plane = (view_control_modal && view_control_modal_plane_axis >= 0);
 			move = vec3_mul_matrix(move, matrix_inverse(mat))
 			pos = point3D(0, 0, 0)
 			snapval = (dragger_snap ? setting_snap_size_position : snap_min)
 			
 			for (var i = X; i <= Z; i++)
 			{
-				if (i = Z && view_control_edit = e_view_control.POS_XY)
+				if (!modal_plane && i = Z && view_control_edit = e_view_control.POS_XY)
 					continue
-				else if (i = Y && view_control_edit = e_view_control.POS_XZ)
+				else if (!modal_plane && i = Y && view_control_edit = e_view_control.POS_XZ)
 					continue
-				else if (i = X && view_control_edit = e_view_control.POS_YZ)
+				else if (!modal_plane && i = X && view_control_edit = e_view_control.POS_YZ)
 					continue
 				
 				// Snap distance? (Local snap)
