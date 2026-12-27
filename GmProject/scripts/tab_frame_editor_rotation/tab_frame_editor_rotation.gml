@@ -9,15 +9,13 @@ function tab_frame_editor_rotation()
 	tab_frame_editor_buttons()
 	draw_label(text_get("frameeditorrotation"), dx, dy + 12, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
 	
-	// v22 Mirror-values button, top-right just left of the hover
-	// copy/paste/reset cluster (which occupies the last 80px).
-	draw_set_font(font_label)
-	var mirrorlabel = text_get("v22rotationmirror");
-	var mirrorx = dx + dw - 108;
-	if (mirrorx - 4 - string_width(mirrorlabel) > dx + string_width(text_get("frameeditorrotation")) + 8)
-		draw_label(mirrorlabel, mirrorx - 4, dy + 12, fa_right, fa_middle, c_text_secondary, a_text_secondary, font_label)
-	if (draw_button_icon("frameeditorrotationmirror", mirrorx, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v22rotationmirrortip"))
+	// v22 Mirror-values button, icon only (Brooks 2026-12-27: shape is
+	// self-explanatory), behaving like the neighbouring copy/paste/reset
+	// cluster: same 24x24 size, 28px spacing, hover fade, tooltip only.
+	draw_set_alpha(microani_arr[e_microani.HOVER])
+	if (draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v22rotationmirrortip"))
 		action_tl_frame_rot_mirror()
+	draw_set_alpha(1)
 	dy += 26
 	
 	var snapval = (dragger_snap ? setting_snap_size_rotation : snap_min);

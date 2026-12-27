@@ -62,6 +62,10 @@ print("== 2. Mirror-values button ==")
 rotation = read("tab_frame_editor_rotation/tab_frame_editor_rotation.gml")
 check("icons.MIRROR_HORIZONTALLY" in rotation, "mirror icon button drawn")
 check("dx + dw - 108" in rotation, "button top-right, left of hover copy/paste/reset cluster")
+check("mirrorlabel" not in rotation and 'text_get("v22rotationmirror")' not in rotation,
+      "icon only: no Mirror text label (Brooks 2026-12-27)")
+check("microani_arr[e_microani.HOVER]" in rotation,
+      "hover fade like neighbouring copy/paste/reset buttons")
 check(rotation.count("tl_value_set(e_value.ROT_") == 2, "exactly ROT_Y + ROT_Z written")
 check("tl_value_set(e_value.ROT_Y, -1, false, true)" in rotation, "ROT_Y negated (multiply -1)")
 check("tl_value_set(e_value.ROT_Z, -1, false, true)" in rotation, "ROT_Z negated (multiply -1)")

@@ -923,3 +923,5 @@ ways, default, non-child kept) + related sims pass. NOT compiled
 -- held locally with other v23-wip fixes until Brooks says compile.
 
 - v23-wip: Copy Position/Rotation "Bend" checkbox renamed "Bent half" (label only).
+
+- v23-wip: Rotation Mirror button icon-only, hover fade like copy/paste/reset cluster, tooltip kept.
