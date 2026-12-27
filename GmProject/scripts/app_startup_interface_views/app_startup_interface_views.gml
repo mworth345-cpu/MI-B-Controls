@@ -131,11 +131,6 @@ copy_constraint_evaluating = [] // v19
 	view_control_move_flip_axis = [false, false, false]
 	view_control_gizmo_draw_hidden = false // v11: primitive suppression flag, see view_control_gizmo_visibility
 	// v17 Copy Transform state (see action_copy_transform)
-	copy_transform_buffer = null
-	copy_transform_label = ""
-	copy_transform_use = [true, true, true, true]
-	copy_transform_world = false
-	copy_transform_mirror = [false, false, false]
 	// v20 Bake Transform state (see action_bake_transform)
 	bake_use = [true, true, true, true]
 	bake_start = 0

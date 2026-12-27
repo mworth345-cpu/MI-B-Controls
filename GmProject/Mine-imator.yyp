@@ -128,7 +128,6 @@
     {"id":{"name":"action_group_copy_global","path":"scripts/action_group_copy_global/action_group_copy_global.yy",},"order":7,},
     {"id":{"name":"action_group_paste","path":"scripts/action_group_paste/action_group_paste.yy",},"order":9,},
     {"id":{"name":"action_group_reset","path":"scripts/action_group_reset/action_group_reset.yy",},"order":11,},
-    {"id":{"name":"action_copy_transform","path":"scripts/action_copy_transform/action_copy_transform.yy",},"order":12,},
     {"id":{"name":"action_bake_transform","path":"scripts/action_bake_transform/action_bake_transform.yy",},"order":13,},
     {"id":{"name":"action_bake_range","path":"scripts/action_bake_range/action_bake_range.yy",},"order":14,},
     {"id":{"name":"action_tl_frame_ease_out_x","path":"scripts/action_tl_frame_ease_out_x/action_tl_frame_ease_out_x.yy",},"order":4,},
