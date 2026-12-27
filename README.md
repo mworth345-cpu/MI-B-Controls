@@ -1,3 +1,11 @@
+# MI B-Controls
+
+Blender-style controls for Mine-imator. Place, move and rotate objects intuitively, so technical details fade and you focus on the creative part.
+
+Directed and tested by @mine_nation (mworth345), built with AI assistance.
+
+---
+
 # Mine-imator
 
 <p align="center">
