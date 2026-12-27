@@ -49,6 +49,12 @@ function view_update_surface(view, cam)
 	// The block now also runs while a Blender gesture is pending/
 	// active on this view (or GG placing); plain overlay shapes and
 	// idle gizmos still respect the toggle.
+	// v23 (Brooks): overlays off must show NO gizmos or guidelines
+	// either -- v18 let the modal gizmo/guides/marker draw. The
+	// overlay flag below suppresses gizmo primitives (via
+	// view_control_gizmo_show), axis guides, bend guides, the pivot
+	// marker and the box-select rectangle, while every modal
+	// begin/update/confirm/cancel path still runs.
 	var blender_active = setting_blender_modal_controls && ((view_control_modal_pending != "" && view = view_control_modal_pending_view) || (view_control_modal && view_control_edit_view = view) || (view_control_box_select && view = view_control_box_view) || place_gg);
 	if (view.gizmos || blender_active)
 	{
@@ -79,6 +85,7 @@ function view_update_surface(view, cam)
 				// boundary scales by render/content (exact ratio, so
 				// rounding of renderw/renderh cannot drift the edges).
 				// At 100% both scales are 1 and drawing is unchanged.
+				view_control_overlay_hidden = !view.gizmos // v23: draw suppression only, controls still run
 				view_overlay_scale_x = renderw / content_width
 				view_overlay_scale_y = renderh / content_height
 				
@@ -126,7 +133,8 @@ function view_update_surface(view, cam)
 				var pivotpos = view_control_pivot_world_current(); // v14: always defined (guides/marker/gizmos)
 				
 				// Controls (v18: also during a modal gesture with
-				// overlay off; GG guides/marker below still draw)
+				// overlay off; v23: their gizmos/guides/marker do
+				// not draw then, only the modal updates run)
 				if (tl_edit != null && tl_edit != cam && (view.gizmos || view_control_modal))
 				{
 					var vis = tl_edit.render_visible;
@@ -160,7 +168,7 @@ function view_update_surface(view, cam)
 						if (window_busy = "rendercontrol" && view_control_edit_view = view)
 							app_mouse_wrap(content_x, content_y, content_width, content_height)
 						
-					if (tl_edit.value_type[e_value_type.TRANSFORM_POS])
+					if (view.gizmos && tl_edit.value_type[e_value_type.TRANSFORM_POS]) // v23: no pivot marker with overlays off
 					{
 						pivotpos = view_control_pivot_world_current() // v14: after controls moved it
 						var pcoord = point3D_project(pivotpos, view_proj_matrix, content_width, content_height);
@@ -173,7 +181,8 @@ function view_update_surface(view, cam)
 				// v12 axis guide lines (Brooks): modal G/R/S red/green/blue
 				// through pivot along orientation axes, 50% transparent;
 				// locked axis brighter (0.9) + thicker (3 lines).
-				if (setting_axis_guides && tl_edit != null && ((view_control_modal && ((view_control_modal_mode = "move" && setting_axis_guides_move) || (view_control_modal_mode = "rotate" && setting_axis_guides_rotate) || (view_control_modal_mode = "scale" && setting_axis_guides_scale))) || (place_gg && setting_axis_guides_place)))
+				if (view.gizmos && setting_axis_guides && tl_edit != null && // v23: no guidelines with overlays off
+					((view_control_modal && ((view_control_modal_mode = "move" && setting_axis_guides_move) || (view_control_modal_mode = "rotate" && setting_axis_guides_rotate) || (view_control_modal_mode = "scale" && setting_axis_guides_scale))) || (place_gg && setting_axis_guides_place)))
 				{
 					// v13 (Brooks): guides anchored at the 3D cursor /
 					// origin marker (same pivotpos, same +1 draw offset),
@@ -246,6 +255,7 @@ function view_update_surface(view, cam)
 			// every other primitive draw (UI, present, place) is 1:1.
 			view_overlay_scale_x = 1
 			view_overlay_scale_y = 1
+			view_control_overlay_hidden = false // v23: per-view draw flag, never leaks to UI/other view
 		}
 	}
 

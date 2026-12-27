@@ -130,6 +130,7 @@ copy_constraint_evaluating = [] // v19
 	view_control_plane = false
 	view_control_move_flip_axis = [false, false, false]
 	view_control_gizmo_draw_hidden = false // v11: primitive suppression flag, see view_control_gizmo_visibility
+	view_control_overlay_hidden = false // v23: overlays off for the view being drawn; gizmos/guides hidden, modal controls still run
 	// v17 Copy Transform state (see action_copy_transform)
 	// v20 Bake Transform state (see action_bake_transform)
 	bake_use = [true, true, true, true]

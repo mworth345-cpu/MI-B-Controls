@@ -983,3 +983,17 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   respected/persisted as before. Proof:
   tools/header_orientation_pivot_sim.py ALL PASS, bend_modal_sim
   updated (trackball default off) ALL PASS. NOT compiled.
+
+- v23-wip: overlays disabled hides ALL gizmos/guidelines while
+  Blender modal controls still work (Brooks). v18 ran the modal
+  block with overlays off but let the modal gizmo, axis guides and
+  pivot marker draw. Now view_update_surface sets
+  view_control_overlay_hidden = !view.gizmos for the view being
+  drawn (reset after the block): view_control_gizmo_show returns
+  false (move/rotate/scale/bend/camera, Always-on and trackball
+  included; primitives suppressed, hover cleared, update branches
+  untouched), axis guides + pivot marker gated on view.gizmos,
+  bend guides and box-select rectangle hidden. Modal
+  begin/update/confirm/cancel, GG placing and box-select logic
+  unchanged. Proof: tools/overlay_hidden_modal_sim.py ALL PASS.
+  NOT compiled.

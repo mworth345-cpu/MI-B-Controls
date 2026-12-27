@@ -827,8 +827,12 @@ function view_control_box_select_update(view)
 
 	// Draw rectangle outline (v11: content coords scaled to render-surface
 	// pixels at the draw boundary; selection logic below stays content px)
+	// v23: hidden with overlays off; selection logic still runs.
+	if (!view_control_overlay_hidden)
+	{
 	draw_set_color(c_white)
 	draw_rectangle(min(x1, x2) * view_overlay_scale_x, min(y1, y2) * view_overlay_scale_y, max(x1, x2) * view_overlay_scale_x, max(y1, y2) * view_overlay_scale_y, true)
+	}
 
 	if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
 	{
@@ -1838,6 +1842,8 @@ function view_control_modal_bend_update(view)
 function view_control_bend_guides_draw()
 {
 	if (!view_control_modal || view_control_modal_mode != "bend" || tl_edit = null)
+		return 0
+	if (view_control_overlay_hidden) // v23: no guidelines with overlays off
 		return 0
 	if (!setting_axis_guides || !setting_axis_guides_bend)
 		return 0

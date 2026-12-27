@@ -18,8 +18,12 @@
 /// view gizmos block, before the regular controls). It only calls a
 /// gizmo function when view_update_surface would not (tool and
 /// transform tool both off), so nothing is drawn or updated twice.
-/// The viewport overlays toggle (view.gizmos) remains the master
-/// switch: with overlays off, no gizmos draw, Always-on included.
+/// The viewport overlays toggle (view.gizmos) is the master switch
+/// (v23, Brooks): view_update_surface sets view_control_overlay_hidden
+/// from it for the view being drawn, so with overlays off NO gizmos
+/// draw (Always-on and trackball included) and no axis guides/marker,
+/// while the modal G/R/S/B/GG update paths in these functions still
+/// run -- Blender controls work, viewport stays clean.
 /// Hide-during-modal overrides Always-on.
 
 /// view_control_gizmo_show(kind)
@@ -29,6 +33,9 @@
 /// applies to them.
 function view_control_gizmo_show(kind)
 {
+	if (view_control_overlay_hidden) // v23: overlays off hides every gizmo
+		return false
+
 	if (setting_hide_gizmos_modal && view_control_modal)
 		return false
 
