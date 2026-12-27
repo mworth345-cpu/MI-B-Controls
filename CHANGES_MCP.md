@@ -1061,3 +1061,14 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   [checkbox X/Y/Z] [Min] [Max] side by side, Min/Max dimmed
   and disabled while the axis is unchecked. Values/actions
   unchanged. Proof: tools/limit_constraint_sim.py ALL PASS.
+
+- v24-wip: Drivers add/remove list (Brooks, code only, NOT
+  compiled): max 5 drivers (1 more slot), panel empty at
+  first, + top-right adds a driver (disabled at 5), tabs only
+  for added drivers (renumbered 1..n, * = source set),
+  Remove driver clears the slot and its tab. DRIVER_MASK
+  bits persist added slots (legacy targets derive the mask);
+  DRIVER5_* + DRIVER5_MAP_* + DRIVER_MASK appended (indices
+  stable, driver_base/driver_map_base map slot 5). Bake &
+  Remove clears all 5 targets + mask. Proof:
+  tools/drivers_add_sim.py + drivers/hcl-ui sims ALL PASS.

@@ -102,6 +102,8 @@ function tl_remove_clean()
 				value[e_value.DRIVER3_TARGET] = null
 			if (value[e_value.DRIVER4_TARGET] = other.id)
 				value[e_value.DRIVER4_TARGET] = null
+			if (value[e_value.DRIVER5_TARGET] = other.id)
+				value[e_value.DRIVER5_TARGET] = null
 			
 			if (value[e_value.ATTRACTOR] = other.id)
 				value[e_value.ATTRACTOR] = null
@@ -157,6 +159,8 @@ function tl_remove_clean()
 				value[e_value.DRIVER3_TARGET] = null
 			if (value[e_value.DRIVER4_TARGET] = other.id)
 				value[e_value.DRIVER4_TARGET] = null
+			if (value[e_value.DRIVER5_TARGET] = other.id)
+				value[e_value.DRIVER5_TARGET] = null
 			
 			if (value[e_value.ATTRACTOR] = other.id)
 				value[e_value.ATTRACTOR] = null

@@ -196,11 +196,13 @@ function bake_transform(remove_constraint)
 		vid_chan[array_length(vid_chan)] = [-1, 0]
 		vids[array_length(vids)] = e_value.BEND_IK_TARGET
 		vid_chan[array_length(vid_chan)] = [-1, 0]
-		for (var dslot = 0; dslot < 4; dslot++)
+		for (var dslot = 0; dslot < 5; dslot++)
 		{
-			vids[array_length(vids)] = e_value.DRIVER1_TARGET + dslot * 5
+			vids[array_length(vids)] = driver_base(dslot)
 			vid_chan[array_length(vid_chan)] = [-1, 0]
 		}
+		vids[array_length(vids)] = e_value.DRIVER_MASK
+		vid_chan[array_length(vid_chan)] = [-2, 0]
 		// v23 Limit: disable every axis (min/max kept, inert)
 		for (var lgroup = 0; lgroup < 4; lgroup++)
 			for (var laxis = 0; laxis < 3; laxis++)
@@ -285,8 +287,9 @@ function bake_transform(remove_constraint)
 		tl.value[e_value.SCALE_TARGET] = null
 		tl.value[e_value.BEND_TARGET] = null
 		tl.value[e_value.BEND_IK_TARGET] = null
-		for (var dslot2 = 0; dslot2 < 4; dslot2++)
-			tl.value[e_value.DRIVER1_TARGET + dslot2 * 5] = null
+		for (var dslot2 = 0; dslot2 < 5; dslot2++)
+			tl.value[driver_base(dslot2)] = null
+		tl.value[e_value.DRIVER_MASK] = 0
 		for (var lgroup2 = 0; lgroup2 < 4; lgroup2++)
 			for (var laxis2 = 0; laxis2 < 3; laxis2++)
 				tl.value[e_value.LIMIT_POS_ENABLE_X + lgroup2 * 9 + laxis2] = false

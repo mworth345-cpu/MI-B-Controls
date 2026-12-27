@@ -64,8 +64,11 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.DRIVER3_SOURCE:
 		case e_value.DRIVER3_DEST:
 		case e_value.DRIVER4_TARGET:
+		case e_value.DRIVER5_TARGET:
 		case e_value.DRIVER4_SOURCE:
+		case e_value.DRIVER5_SOURCE:
 		case e_value.DRIVER4_DEST:
+		case e_value.DRIVER5_DEST:
 		case e_value.LIMIT_POS_ENABLE_X:
 		case e_value.LIMIT_POS_ENABLE_Y:
 		case e_value.LIMIT_POS_ENABLE_Z:
@@ -82,6 +85,8 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.DRIVER2_MAP:
 		case e_value.DRIVER3_MAP:
 		case e_value.DRIVER4_MAP:
+		case e_value.DRIVER_MASK:
+		case e_value.DRIVER5_MAP:
 		case e_value.BEND_IK_TARGET:
 		case e_value.COPY_BEND_X:
 		case e_value.COPY_BEND_Y:

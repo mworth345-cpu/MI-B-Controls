@@ -3,9 +3,9 @@
 /// Enabling recaptures offset so nothing jumps (one undo).
 function action_tl_frame_driver_map()
 {
-	var slot = clamp(round(axis_edit), 0, 3);
-	var base = e_value.DRIVER1_TARGET + slot * 5;
-	var mbase = e_value.DRIVER1_MAP + slot * 5;
+	var slot = clamp(round(axis_edit), 0, 4);
+	var base = driver_base(slot);
+	var mbase = driver_map_base(slot);
 	var _on = !tl_edit.value[mbase];
 	var _off = null;
 	// Capture with the new map state: temporarily flip, capture, restore.

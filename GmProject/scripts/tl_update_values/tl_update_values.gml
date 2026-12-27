@@ -122,6 +122,12 @@ function tl_update_values()
 		tl_update_values_ease(e_value.DRIVER4_DEST)
 		tl_update_values_ease(e_value.DRIVER4_RATIO)
 		tl_update_values_ease(e_value.DRIVER4_OFFSET)
+		tl_update_values_ease(e_value.DRIVER5_TARGET)
+		tl_update_values_ease(e_value.DRIVER5_SOURCE)
+		tl_update_values_ease(e_value.DRIVER5_DEST)
+		tl_update_values_ease(e_value.DRIVER5_RATIO)
+		tl_update_values_ease(e_value.DRIVER5_OFFSET)
+		tl_update_values_ease(e_value.DRIVER_MASK)
 		// v23 Limit constraint: enable/min/max refresh for
 		// Ctrl+Z and scrubbing (36 values, stride-9 groups).
 		for (var _lvi = 0; _lvi < 36; _lvi++)
@@ -129,6 +135,8 @@ function tl_update_values()
 		// v24 Driver Map a range refresh (20 values, stride 5)
 		for (var _dmi = 0; _dmi < 20; _dmi++)
 			tl_update_values_ease(e_value.DRIVER1_MAP + _dmi)
+		for (var _dmi5 = 0; _dmi5 < 5; _dmi5++)
+			tl_update_values_ease(e_value.DRIVER5_MAP + _dmi5)
 	}
 	
 	// Rotation

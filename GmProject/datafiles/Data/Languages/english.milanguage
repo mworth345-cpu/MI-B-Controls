@@ -3359,8 +3359,9 @@
 			"maptip": "Remap the source value from the input range onto the output range (clamped) before Ratio and Offset are applied. Example: source 0..10 mapped to 0..1, then Ratio/Offset adjust the result.",
 			"mapinmin": "Input minimum", "mapinmax": "Input maximum", "mapoutmin": "Output minimum", "mapoutmax": "Output maximum",
 			"ratio": "Ratio", "offset": "Offset", "remove": "Remove driver",
-			"tab1": "1", "tab1active": "1*", "tab2": "2", "tab2active": "2*", "tab3": "3", "tab3active": "3*", "tab4": "4", "tab4active": "4*",
-			"slot1": "Driver 1", "slot2": "Driver 2", "slot3": "Driver 3", "slot4": "Driver 4",
+			"tab1": "1", "tab1active": "1*", "tab2": "2", "tab2active": "2*", "tab3": "3", "tab3active": "3*", "tab4": "4", "tab4active": "4*", "tab5": "5", "tab5active": "5*",
+			"none": "No drivers. Press + to add one (max 5).", "addtip": "Add driver (max 5)",
+			"slot1": "Driver 1", "slot2": "Driver 2", "slot3": "Driver 3", "slot4": "Driver 4", "slot5": "Driver 5",
 			"channel0": "Position X", "channel1": "Position Y", "channel2": "Position Z",
 			"channel3": "Rotation X", "channel4": "Rotation Y", "channel5": "Rotation Z",
 			"channel6": "Scale X", "channel7": "Scale Y", "channel8": "Scale Z",
@@ -3374,6 +3375,8 @@
 		"driver3/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
 		"driver4": "Driver 4",
 		"driver4/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
+		"driver5": "Driver 5",
+		"driver5/": {"target": "Source object", "source": "Source channel", "dest": "Driven channel", "ratio": "Ratio", "offset": "Offset"},
 		"limit": "Limit constraint",
 		"limit/": {
 			"tip": "Clamps the final Position, Rotation, Scale and Bend channels between a minimum and maximum. Evaluated last, on top of Copy Transform, Drivers and Bend IK, so those cannot push the object past the limit. Bake to keyframes before exporting to stock builds."

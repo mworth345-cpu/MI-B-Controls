@@ -1,6 +1,7 @@
 /// tab_frame_editor_drivers()
 /// @desc v23 Drivers, v24 HCl-style "Driven by" panel (Brooks
-/// screenshots): driver tabs 1-4 (kept 4 slots, * = source set),
+/// screenshots): empty at first, + top-right adds a driver
+/// (max 5), tabs only for added drivers (* = source set),
 /// Source / Source value / Sets dropdowns, Map a range + ?
 /// (input range remapped onto output range, clamped, before
 /// ratio+offset), Ratio, Offset, Remove driver button.
@@ -14,14 +15,33 @@ function tab_frame_editor_drivers()
 	if (!tl_edit.value_type[e_value_type.TRANSFORM_POS] || tl_edit.type = e_tl_type.PATH_POINT)
 		return 0
 	tab_control_switch()
+	var _hdr_dy = dy;
+	var _hdr_dx = dx;
+	var _hdr_dw = dw;
 	draw_button_collapse("drivers", collapse_map[?"drivers"], null, true, "frameeditordrivers", "frameeditordriverstip")
+	// + top-right adds a driver (max 5, disabled at 5)
+	var _mask0 = driver_shown_mask(tl_edit);
+	var _shown0 = 0;
+	for (var i = 0; i < 5; i++)
+		if (_mask0 & (1 << i))
+			_shown0++
+	if (draw_button_icon("frameeditordriversadd", _hdr_dx + _hdr_dw - 24, _hdr_dy, 24, 24, false, icons.PLUS, null, _shown0 >= 5, "frameeditordriversaddtip"))
+	{
+		var _added = action_tl_frame_driver_add();
+		if (_added >= 0)
+		{
+			collapse_map[?"drivers"] = true
+			if (tab.constraints.driver_tbx_init = true)
+				tab.constraints.driver_tab = _added
+		}
+	}
 	tab_next()
 	if (!collapse_map[?"drivers"])
 		return 0
 	tab_collapse_start()
 	if (tab.constraints.driver_tbx_init != true)
 	{
-		for (var i = 0; i < 4; i++)
+		for (var i = 0; i < 5; i++)
 		{
 			tab.constraints.tbx_driver_ratio[i] = new_textbox_ndecimals()
 			tab.constraints.tbx_driver_offset[i] = new_textbox_ndecimals()
@@ -32,21 +52,42 @@ function tab_frame_editor_drivers()
 		tab.constraints.driver_tbx_init = true
 	}
 
-	// Driver tabs 1-4 (* marks a slot with a source set)
-	var slot = clamp(round(tab.constraints.driver_tab), 0, 3);
-	tab_control_togglebutton()
-	for (var i = 0; i < 4; i++)
+	// Tabs only for added drivers (DRIVER_MASK bits, renumbered
+	// 1..n; * marks a slot with a source set). Empty at first.
+	var mask = driver_shown_mask(tl_edit);
+	if (mask = 0)
 	{
-		var _tabname = "frameeditordriverstab" + string(i + 1)
-		if (tl_edit.value[e_value.DRIVER1_TARGET + i * 5] != null)
+		draw_label(text_get("frameeditordriversnone"), dx, dy + tab_control_h/2, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
+		tab_next()
+		tab_collapse_end()
+		return 0
+	}
+	var slot = clamp(round(tab.constraints.driver_tab), 0, 4);
+	if (!(mask & (1 << slot)))
+		for (var i = 0; i < 5; i++)
+			if (mask & (1 << i))
+			{
+				slot = i
+				break
+			}
+	tab.constraints.driver_tab = slot
+	tab_control_togglebutton()
+	var _tabn = 0;
+	for (var i = 0; i < 5; i++)
+	{
+		if (!(mask & (1 << i)))
+			continue
+		_tabn++
+		var _tabname = "frameeditordriverstab" + string(_tabn)
+		if (tl_edit.value[driver_base(i)] != null)
 			_tabname += "active"
 		togglebutton_add(_tabname, null, i, slot = i, tab_frame_editor_driver_tab)
 	}
 	draw_togglebutton("frameeditordriversdriver", dx, dy, true, true)
 	tab_next()
 
-	var base = e_value.DRIVER1_TARGET + slot * 5;
-	var mbase = e_value.DRIVER1_MAP + slot * 5;
+	var base = driver_base(slot);
+	var mbase = driver_map_base(slot);
 	var targetscript, sourcescript, destscript, ratioscript, offsetscript;
 	if (slot = 0)
 	{
@@ -72,13 +113,21 @@ function tab_frame_editor_drivers()
 		ratioscript = action_tl_frame_driver3_ratio
 		offsetscript = action_tl_frame_driver3_offset
 	}
-	else
+	else if (slot = 3)
 	{
 		targetscript = action_tl_frame_driver4_target
 		sourcescript = action_tl_frame_driver4_source
 		destscript = action_tl_frame_driver4_dest
 		ratioscript = action_tl_frame_driver4_ratio
 		offsetscript = action_tl_frame_driver4_offset
+	}
+	else
+	{
+		targetscript = action_tl_frame_driver5_target
+		sourcescript = action_tl_frame_driver5_source
+		destscript = action_tl_frame_driver5_dest
+		ratioscript = action_tl_frame_driver5_ratio
+		offsetscript = action_tl_frame_driver5_offset
 	}
 
 	var text;
@@ -121,7 +170,7 @@ function tab_frame_editor_drivers()
 	tab_next()
 
 	tab_control(ui_px(32))
-	if (draw_button_label("frameeditordriversremove", dx, dy, dw, icons.DELETE, e_button.SECONDARY, null, e_anchor.LEFT, tl_edit.value[base] = null))
+	if (draw_button_label("frameeditordriversremove", dx, dy, dw, icons.DELETE, e_button.SECONDARY, null, e_anchor.LEFT, false))
 		action_tl_frame_driver_remove(slot)
 	tab_next()
 

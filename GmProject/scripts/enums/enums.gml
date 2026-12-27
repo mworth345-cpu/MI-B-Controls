@@ -462,6 +462,20 @@ function enums()
 		DRIVER4_MAP_IN_MAX,
 		DRIVER4_MAP_OUT_MIN,
 		DRIVER4_MAP_OUT_MAX,
+		// v24 Drivers max 5 + add/remove list (Brooks): slot 5
+		// appended (indices stable, driver_base() maps slot 4);
+		// DRIVER_MASK bits = added/shown driver slots.
+		DRIVER5_TARGET,
+		DRIVER5_SOURCE,
+		DRIVER5_DEST,
+		DRIVER5_RATIO,
+		DRIVER5_OFFSET,
+		DRIVER5_MAP,
+		DRIVER5_MAP_IN_MIN,
+		DRIVER5_MAP_IN_MAX,
+		DRIVER5_MAP_OUT_MIN,
+		DRIVER5_MAP_OUT_MAX,
+		DRIVER_MASK,
 		amount
 	} // Update app_startup_lists() when adding values
 	

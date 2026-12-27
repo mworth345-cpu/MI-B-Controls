@@ -154,6 +154,7 @@ function tl_value_default(valueid)
 		case e_value.DRIVER2_TARGET:
 		case e_value.DRIVER3_TARGET:
 		case e_value.DRIVER4_TARGET:
+		case e_value.DRIVER5_TARGET:
 		case e_value.BEND_IK_TARGET:
 		case e_value.IK_TARGET:
 		case e_value.IK_TARGET_ANGLE:
@@ -167,6 +168,7 @@ function tl_value_default(valueid)
 		case e_value.DRIVER2_RATIO:
 		case e_value.DRIVER3_RATIO:
 		case e_value.DRIVER4_RATIO:
+		case e_value.DRIVER5_RATIO:
 		case e_value.COPY_POS_BLEND:
 		case e_value.COPY_ROT_BLEND:
 		case e_value.COPY_SCALE_BLEND:
@@ -237,6 +239,7 @@ function tl_value_default(valueid)
 		case e_value.DRIVER2_SOURCE: return 6
 		case e_value.DRIVER3_SOURCE: return 6
 		case e_value.DRIVER4_SOURCE: return 6
+		case e_value.DRIVER5_SOURCE: return 6
 		case e_value.DRIVER1_MAP_IN_MAX:
 		case e_value.DRIVER1_MAP_OUT_MAX: return 1
 		case e_value.DRIVER2_MAP_IN_MAX:
@@ -244,7 +247,9 @@ function tl_value_default(valueid)
 		case e_value.DRIVER3_MAP_IN_MAX:
 		case e_value.DRIVER3_MAP_OUT_MAX: return 1
 		case e_value.DRIVER4_MAP_IN_MAX:
+		case e_value.DRIVER5_MAP_IN_MAX:
 		case e_value.DRIVER4_MAP_OUT_MAX: return 1
+		case e_value.DRIVER5_MAP_OUT_MAX: return 1
 	}
 	
 	return 0
