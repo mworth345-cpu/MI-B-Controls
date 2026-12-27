@@ -78,6 +78,10 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.LIMIT_BEND_ENABLE_X:
 		case e_value.LIMIT_BEND_ENABLE_Y:
 		case e_value.LIMIT_BEND_ENABLE_Z:
+		case e_value.DRIVER1_MAP:
+		case e_value.DRIVER2_MAP:
+		case e_value.DRIVER3_MAP:
+		case e_value.DRIVER4_MAP:
 		case e_value.BEND_IK_TARGET:
 		case e_value.COPY_BEND_X:
 		case e_value.COPY_BEND_Y:

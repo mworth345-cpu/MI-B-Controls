@@ -134,15 +134,17 @@ function tab_frame_editor_copy_channel(label, targetvid, axisbase, targetscript,
 	tab_control_menu()
 	draw_button_menu(label + "target", e_menu.TIMELINE, dx, dy, dw, 24, tl_edit.value[targetvid], text, targetscript)
 	tab_next()
-	tab_control_checkbox()
+	// v24 HCl-style segmented Axis X/Y/Z toggle buttons
+	// (multi-toggle: each segment flips its own axis value).
+	tab_control_togglebutton()
 	for (var i = X; i <= Z; i++)
 	{
-		axis_edit = i
 		var _suffix = "x"
 		if (i = Y) _suffix = "y"
 		if (i = Z) _suffix = "z"
-		draw_checkbox(label + _suffix, dx + i * dw/3, dy, tl_edit.value[axisbase + i], axisscript)
+		togglebutton_add(label + _suffix, null, null, tl_edit.value[axisbase + i], axisscript, i)
 	}
+	draw_togglebutton(label + "axis", dx, dy, true, true)
 	tab_next()
 }
 

@@ -1,10 +1,13 @@
 /// tab_frame_editor_drivers()
-/// @desc v23 Drivers dropdown (Brooks, Blender/HCl-style): four
-/// slots, driven channel = source channel * ratio + offset
-/// (e.g. Scale X -> Position Y). Source object picker allows
-/// self/children, prunes true cycles. Offset auto-captured on
-/// target/source/dest pick so nothing jumps. Bakeable via Bake
-/// transform to keyframes (Bake & Remove clears driver targets).
+/// @desc v23 Drivers, v24 HCl-style "Driven by" panel (Brooks
+/// screenshots): driver tabs 1-4 (kept 4 slots, * = source set),
+/// Source / Source value / Sets dropdowns, Map a range + ?
+/// (input range remapped onto output range, clamped, before
+/// ratio+offset), Ratio, Offset, Remove driver button.
+/// driven = map(source channel) * ratio + offset.
+/// Offset auto-captured on target/source/dest/map pick so
+/// nothing jumps. Bakeable via Bake transform to keyframes
+/// (Bake & Remove clears driver targets; map values inert).
 
 function tab_frame_editor_drivers()
 {
@@ -22,136 +25,110 @@ function tab_frame_editor_drivers()
 		{
 			tab.constraints.tbx_driver_ratio[i] = new_textbox_ndecimals()
 			tab.constraints.tbx_driver_offset[i] = new_textbox_ndecimals()
+			for (var j = 0; j < 4; j++)
+				tab.constraints.tbx_driver_map[i * 4 + j] = new_textbox_ndecimals()
 		}
+		tab.constraints.driver_tab = 0
 		tab.constraints.driver_tbx_init = true
 	}
 
-	// Driver 1
-	if (!ds_map_exists(collapse_map, "driver1"))
-		collapse_map[?"driver1"] = (tl_edit.value[e_value.DRIVER1_TARGET] != null)
-	tab_control_switch()
-	draw_button_collapse("driver1", collapse_map[?"driver1"], null, true, "frameeditordriver1")
-	tab_next()
-	if (collapse_map[?"driver1"])
+	// Driver tabs 1-4 (* marks a slot with a source set)
+	var slot = clamp(round(tab.constraints.driver_tab), 0, 3);
+	tab_control_togglebutton()
+	for (var i = 0; i < 4; i++)
 	{
-		tab_collapse_start()
-		var text1;
-		if (tl_edit.value[e_value.DRIVER1_TARGET] != null && instance_exists(tl_edit.value[e_value.DRIVER1_TARGET]))
-			text1 = tl_edit.value[e_value.DRIVER1_TARGET].display_name
-		else
-			text1 = text_get("listnone")
-		tab_control_menu()
-		draw_button_menu("frameeditordriver1target", e_menu.TIMELINE, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER1_TARGET], text1, action_tl_frame_driver1_target)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver1source", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER1_SOURCE], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER1_SOURCE]), 0, 11))), action_tl_frame_driver1_source)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver1dest", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER1_DEST], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER1_DEST]), 0, 11))), action_tl_frame_driver1_dest)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver1ratio", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER1_RATIO], 0.01, -no_limit, no_limit, 1, snap_min, tab.constraints.tbx_driver_ratio[0], action_tl_frame_driver1_ratio, null, true, tl_edit.value[e_value.DRIVER1_TARGET] = null)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver1offset", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER1_OFFSET], 0.1, -no_limit, no_limit, 0, snap_min, tab.constraints.tbx_driver_offset[0], action_tl_frame_driver1_offset, null, true, tl_edit.value[e_value.DRIVER1_TARGET] = null)
-		tab_next()
-		tab_collapse_end()
+		var _tabname = "frameeditordriverstab" + string(i + 1)
+		if (tl_edit.value[e_value.DRIVER1_TARGET + i * 5] != null)
+			_tabname += "active"
+		togglebutton_add(_tabname, null, i, slot = i, tab_frame_editor_driver_tab)
+	}
+	draw_togglebutton("frameeditordriversdriver", dx, dy, true, true)
+	tab_next()
+
+	var base = e_value.DRIVER1_TARGET + slot * 5;
+	var mbase = e_value.DRIVER1_MAP + slot * 5;
+	var targetscript, sourcescript, destscript, ratioscript, offsetscript;
+	if (slot = 0)
+	{
+		targetscript = action_tl_frame_driver1_target
+		sourcescript = action_tl_frame_driver1_source
+		destscript = action_tl_frame_driver1_dest
+		ratioscript = action_tl_frame_driver1_ratio
+		offsetscript = action_tl_frame_driver1_offset
+	}
+	else if (slot = 1)
+	{
+		targetscript = action_tl_frame_driver2_target
+		sourcescript = action_tl_frame_driver2_source
+		destscript = action_tl_frame_driver2_dest
+		ratioscript = action_tl_frame_driver2_ratio
+		offsetscript = action_tl_frame_driver2_offset
+	}
+	else if (slot = 2)
+	{
+		targetscript = action_tl_frame_driver3_target
+		sourcescript = action_tl_frame_driver3_source
+		destscript = action_tl_frame_driver3_dest
+		ratioscript = action_tl_frame_driver3_ratio
+		offsetscript = action_tl_frame_driver3_offset
+	}
+	else
+	{
+		targetscript = action_tl_frame_driver4_target
+		sourcescript = action_tl_frame_driver4_source
+		destscript = action_tl_frame_driver4_dest
+		ratioscript = action_tl_frame_driver4_ratio
+		offsetscript = action_tl_frame_driver4_offset
 	}
 
-	// Driver 2
-	if (!ds_map_exists(collapse_map, "driver2"))
-		collapse_map[?"driver2"] = (tl_edit.value[e_value.DRIVER2_TARGET] != null)
-	tab_control_switch()
-	draw_button_collapse("driver2", collapse_map[?"driver2"], null, true, "frameeditordriver2")
+	var text;
+	if (tl_edit.value[base] != null && instance_exists(tl_edit.value[base]))
+		text = tl_edit.value[base].display_name
+	else
+		text = text_get("listnone")
+	tab_control_menu()
+	draw_button_menu("frameeditordriverstarget", e_menu.TIMELINE, dx, dy, dw, 24, tl_edit.value[base], text, targetscript)
 	tab_next()
-	if (collapse_map[?"driver2"])
+	tab_control_menu()
+	draw_button_menu("frameeditordriverssource", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[base + 1], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[base + 1]), 0, 11))), sourcescript)
+	tab_next()
+	tab_control_menu()
+	draw_button_menu("frameeditordriversdest", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[base + 2], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[base + 2]), 0, 11))), destscript)
+	tab_next()
+
+	// Map a range + ? help
+	axis_edit = slot
+	tab_control_checkbox()
+	draw_checkbox("frameeditordriversmap", dx, dy, tl_edit.value[mbase], action_tl_frame_driver_map, "frameeditordriversmaptip")
+	tab_next()
+	if (tl_edit.value[mbase])
 	{
-		tab_collapse_start()
-		var text2;
-		if (tl_edit.value[e_value.DRIVER2_TARGET] != null && instance_exists(tl_edit.value[e_value.DRIVER2_TARGET]))
-			text2 = tl_edit.value[e_value.DRIVER2_TARGET].display_name
-		else
-			text2 = text_get("listnone")
-		tab_control_menu()
-		draw_button_menu("frameeditordriver2target", e_menu.TIMELINE, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER2_TARGET], text2, action_tl_frame_driver2_target)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver2source", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER2_SOURCE], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER2_SOURCE]), 0, 11))), action_tl_frame_driver2_source)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver2dest", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER2_DEST], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER2_DEST]), 0, 11))), action_tl_frame_driver2_dest)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver2ratio", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER2_RATIO], 0.01, -no_limit, no_limit, 1, snap_min, tab.constraints.tbx_driver_ratio[1], action_tl_frame_driver2_ratio, null, true, tl_edit.value[e_value.DRIVER2_TARGET] = null)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver2offset", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER2_OFFSET], 0.1, -no_limit, no_limit, 0, snap_min, tab.constraints.tbx_driver_offset[1], action_tl_frame_driver2_offset, null, true, tl_edit.value[e_value.DRIVER2_TARGET] = null)
-		tab_next()
-		tab_collapse_end()
+		var maplabels = ["frameeditordriversmapinmin", "frameeditordriversmapinmax", "frameeditordriversmapoutmin", "frameeditordriversmapoutmax"];
+		for (var j = 0; j < 4; j++)
+		{
+			axis_edit = slot * 4 + j
+			tab_control_dragger()
+			draw_dragger(maplabels[j], dx, dy, dragger_width, tl_edit.value[mbase + 1 + j], 0.1, -no_limit, no_limit, (j = 1 || j = 3), snap_min, tab.constraints.tbx_driver_map[slot * 4 + j], action_tl_frame_driver_map_value)
+			tab_next()
+		}
 	}
 
-	// Driver 3
-	if (!ds_map_exists(collapse_map, "driver3"))
-		collapse_map[?"driver3"] = (tl_edit.value[e_value.DRIVER3_TARGET] != null)
-	tab_control_switch()
-	draw_button_collapse("driver3", collapse_map[?"driver3"], null, true, "frameeditordriver3")
+	tab_control_dragger()
+	draw_dragger("frameeditordriversratio", dx, dy, dragger_width, tl_edit.value[base + 3], 0.01, -no_limit, no_limit, 1, snap_min, tab.constraints.tbx_driver_ratio[slot], ratioscript, null, true, tl_edit.value[base] = null)
 	tab_next()
-	if (collapse_map[?"driver3"])
-	{
-		tab_collapse_start()
-		var text3;
-		if (tl_edit.value[e_value.DRIVER3_TARGET] != null && instance_exists(tl_edit.value[e_value.DRIVER3_TARGET]))
-			text3 = tl_edit.value[e_value.DRIVER3_TARGET].display_name
-		else
-			text3 = text_get("listnone")
-		tab_control_menu()
-		draw_button_menu("frameeditordriver3target", e_menu.TIMELINE, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER3_TARGET], text3, action_tl_frame_driver3_target)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver3source", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER3_SOURCE], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER3_SOURCE]), 0, 11))), action_tl_frame_driver3_source)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver3dest", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER3_DEST], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER3_DEST]), 0, 11))), action_tl_frame_driver3_dest)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver3ratio", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER3_RATIO], 0.01, -no_limit, no_limit, 1, snap_min, tab.constraints.tbx_driver_ratio[2], action_tl_frame_driver3_ratio, null, true, tl_edit.value[e_value.DRIVER3_TARGET] = null)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver3offset", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER3_OFFSET], 0.1, -no_limit, no_limit, 0, snap_min, tab.constraints.tbx_driver_offset[2], action_tl_frame_driver3_offset, null, true, tl_edit.value[e_value.DRIVER3_TARGET] = null)
-		tab_next()
-		tab_collapse_end()
-	}
+	tab_control_dragger()
+	draw_dragger("frameeditordriversoffset", dx, dy, dragger_width, tl_edit.value[base + 4], 0.1, -no_limit, no_limit, 0, snap_min, tab.constraints.tbx_driver_offset[slot], offsetscript, null, true, tl_edit.value[base] = null)
+	tab_next()
 
-	// Driver 4
-	if (!ds_map_exists(collapse_map, "driver4"))
-		collapse_map[?"driver4"] = (tl_edit.value[e_value.DRIVER4_TARGET] != null)
-	tab_control_switch()
-	draw_button_collapse("driver4", collapse_map[?"driver4"], null, true, "frameeditordriver4")
+	tab_control(ui_px(32))
+	if (draw_button_label("frameeditordriversremove", dx, dy, dw, icons.DELETE, e_button.SECONDARY, null, e_anchor.LEFT, tl_edit.value[base] = null))
+		action_tl_frame_driver_remove(slot)
 	tab_next()
-	if (collapse_map[?"driver4"])
-	{
-		tab_collapse_start()
-		var text4;
-		if (tl_edit.value[e_value.DRIVER4_TARGET] != null && instance_exists(tl_edit.value[e_value.DRIVER4_TARGET]))
-			text4 = tl_edit.value[e_value.DRIVER4_TARGET].display_name
-		else
-			text4 = text_get("listnone")
-		tab_control_menu()
-		draw_button_menu("frameeditordriver4target", e_menu.TIMELINE, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER4_TARGET], text4, action_tl_frame_driver4_target)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver4source", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER4_SOURCE], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER4_SOURCE]), 0, 11))), action_tl_frame_driver4_source)
-		tab_next()
-		tab_control_menu()
-		draw_button_menu("frameeditordriver4dest", e_menu.LIST, dx, dy, dw, 24, tl_edit.value[e_value.DRIVER4_DEST], text_get("frameeditordriverschannel" + string(clamp(round(tl_edit.value[e_value.DRIVER4_DEST]), 0, 11))), action_tl_frame_driver4_dest)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver4ratio", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER4_RATIO], 0.01, -no_limit, no_limit, 1, snap_min, tab.constraints.tbx_driver_ratio[3], action_tl_frame_driver4_ratio, null, true, tl_edit.value[e_value.DRIVER4_TARGET] = null)
-		tab_next()
-		tab_control_dragger()
-		draw_dragger("frameeditordriver4offset", dx, dy, dragger_width, tl_edit.value[e_value.DRIVER4_OFFSET], 0.1, -no_limit, no_limit, 0, snap_min, tab.constraints.tbx_driver_offset[3], action_tl_frame_driver4_offset, null, true, tl_edit.value[e_value.DRIVER4_TARGET] = null)
-		tab_next()
-		tab_collapse_end()
-	}
+
 	tab_collapse_end()
+}
+
+function tab_frame_editor_driver_tab(slot)
+{
+	tab.constraints.driver_tab = slot
 }

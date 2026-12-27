@@ -237,6 +237,14 @@ function tl_value_default(valueid)
 		case e_value.DRIVER2_SOURCE: return 6
 		case e_value.DRIVER3_SOURCE: return 6
 		case e_value.DRIVER4_SOURCE: return 6
+		case e_value.DRIVER1_MAP_IN_MAX:
+		case e_value.DRIVER1_MAP_OUT_MAX: return 1
+		case e_value.DRIVER2_MAP_IN_MAX:
+		case e_value.DRIVER2_MAP_OUT_MAX: return 1
+		case e_value.DRIVER3_MAP_IN_MAX:
+		case e_value.DRIVER3_MAP_OUT_MAX: return 1
+		case e_value.DRIVER4_MAP_IN_MAX:
+		case e_value.DRIVER4_MAP_OUT_MAX: return 1
 	}
 	
 	return 0

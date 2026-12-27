@@ -883,6 +883,27 @@ function driver_channel_value(tl, channel, authored)
 	return tl.value_inherit[e_value.BEND_ANGLE_X + channel - 9]
 }
 
+/// driver_map_value(owner, slot, src)
+/// @desc v24 Map a range (HCl-style): when enabled, src is
+/// clamped into [in_min, in_max] and remapped onto
+/// [out_min, out_max] (reversed ranges allowed, degenerate
+/// in-range gives out_min), before ratio + offset. Disabled
+/// passes src through unchanged.
+function driver_map_value(owner, slot, src)
+{
+	var mbase = e_value.DRIVER1_MAP + slot * 5;
+	if (!owner.value[mbase])
+		return src
+	var inmin = owner.value[mbase + 1];
+	var inmax = owner.value[mbase + 2];
+	var outmin = owner.value[mbase + 3];
+	var outmax = owner.value[mbase + 4];
+	if (inmax = inmin)
+		return outmin
+	var t = clamp((src - inmin) / (inmax - inmin), 0, 1);
+	return outmin + t * (outmax - outmin)
+}
+
 /// tl_driver_apply(pos, rot, sca)
 /// @desc v23 Drivers (Brooks, Blender/HCl-style, clean): four
 /// slots, driven channel = source channel * ratio + offset
@@ -909,7 +930,7 @@ function tl_driver_apply(pos, rot, sca)
 		if (target = null || !instance_exists(target))
 			continue
 		var dest = clamp(round(value[base + 2]), 0, 11);
-		var driven = driver_channel_value(target, value[base + 1], false) * value[base + 3] + value[base + 4];
+		var driven = driver_map_value(id, slot, driver_channel_value(target, value[base + 1], false)) * value[base + 3] + value[base + 4];
 		if (dest < 3) pos[dest] = driven
 		else if (dest < 6) rot[dest - 3] = driven
 		else if (dest < 9) sca[dest - 6] = driven
@@ -936,7 +957,7 @@ function driver_capture_offset(slot, target, source, dest)
 	if (dest = 9) cur = tl_edit.driver_bend_x
 	if (dest = 10) cur = tl_edit.driver_bend_y
 	if (dest = 11) cur = tl_edit.driver_bend_z
-	return cur - driver_channel_value(target, source, target = tl_edit) * tl_edit.value[base + 3]
+	return cur - driver_map_value(tl_edit, slot, driver_channel_value(target, source, target = tl_edit)) * tl_edit.value[base + 3]
 }
 
 /// tl_limit_any_enabled() / tl_limit_group_enabled(group)

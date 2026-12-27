@@ -1036,3 +1036,21 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   (lost if re-saved there -- Bake first). Proof:
   tools/limit_constraint_sim.py ALL PASS + drivers/bake/
   bend-ik/copy sims pass. NOT compiled.
+
+- v24-wip: HCl-style UI (Brooks screenshots, code only, NOT
+  compiled): Copy position/rotation/scale/bend Axis X/Y/Z are
+  segmented toggle buttons; Copy position "Child" relabelled
+  "Rotate" (HCl semantics mapped to our Child mode: offset
+  rotates with the target; value COPY_POS_CHILD unchanged).
+  Drivers panel renamed "Driven by": driver tabs 1-4 (4 slots
+  kept, * = source set), Source / Source value / Sets
+  dropdowns, Map a range checkbox + ? help, Ratio, Offset,
+  Remove driver button (clears source, resets ratio/offset/
+  map, one undo). Map a range: source clamped into input
+  range, remapped onto output range, then ratio+offset;
+  enabling recaptures offset (no jump). Values
+  DRIVER1..4_MAP/MAP_IN_MIN/MAP_IN_MAX/MAP_OUT_MIN/MAP_OUT_MAX
+  appended (keyframable, Ctrl+Z/scrub refresh); Bake reads
+  mapped finals, Bake & Remove clears driver targets (map
+  inert) for stock export. Proof: tools/hcl_ui_sim.py +
+  drivers/bake/copy-offset sims ALL PASS. NOT compiled.

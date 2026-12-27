@@ -126,6 +126,9 @@ function tl_update_values()
 		// Ctrl+Z and scrubbing (36 values, stride-9 groups).
 		for (var _lvi = 0; _lvi < 36; _lvi++)
 			tl_update_values_ease(e_value.LIMIT_POS_ENABLE_X + _lvi)
+		// v24 Driver Map a range refresh (20 values, stride 5)
+		for (var _dmi = 0; _dmi < 20; _dmi++)
+			tl_update_values_ease(e_value.DRIVER1_MAP + _dmi)
 	}
 	
 	// Rotation

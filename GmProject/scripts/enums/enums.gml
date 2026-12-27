@@ -440,6 +440,28 @@ function enums()
 		LIMIT_BEND_MAX_X,
 		LIMIT_BEND_MAX_Y,
 		LIMIT_BEND_MAX_Z,
+		// v24 Driver Map a range (HCl-style): per slot stride 5,
+		// source clamped/remapped in->out before ratio+offset.
+		DRIVER1_MAP,
+		DRIVER1_MAP_IN_MIN,
+		DRIVER1_MAP_IN_MAX,
+		DRIVER1_MAP_OUT_MIN,
+		DRIVER1_MAP_OUT_MAX,
+		DRIVER2_MAP,
+		DRIVER2_MAP_IN_MIN,
+		DRIVER2_MAP_IN_MAX,
+		DRIVER2_MAP_OUT_MIN,
+		DRIVER2_MAP_OUT_MAX,
+		DRIVER3_MAP,
+		DRIVER3_MAP_IN_MIN,
+		DRIVER3_MAP_IN_MAX,
+		DRIVER3_MAP_OUT_MIN,
+		DRIVER3_MAP_OUT_MAX,
+		DRIVER4_MAP,
+		DRIVER4_MAP_IN_MIN,
+		DRIVER4_MAP_IN_MAX,
+		DRIVER4_MAP_OUT_MIN,
+		DRIVER4_MAP_OUT_MAX,
 		amount
 	} // Update app_startup_lists() when adding values
 	

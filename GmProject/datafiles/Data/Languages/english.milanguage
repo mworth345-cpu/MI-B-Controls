@@ -3322,26 +3322,26 @@
 		"copypos": "Copy position",
 		"copypos/": {
 			"target": "Target", "x": "X", "y": "Y", "z": "Z",
-			"child": "Child", "bend": "Bent half",
+			"child": "Rotate", "bend": "Bent half", "axis": "Axis",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},
 		"copyrot": "Copy rotation",
 		"copyrot/": {
-			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"target": "Target", "x": "X", "y": "Y", "z": "Z", "axis": "Axis",
 			"bend": "Bent half",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},
 		"copyscale": "Copy scale",
 		"copyscale/": {
-			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"target": "Target", "x": "X", "y": "Y", "z": "Z", "axis": "Axis",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},
 		"copybend": "Copy bend",
 		"copybend/": {
-			"target": "Target", "x": "X", "y": "Y", "z": "Z",
+			"target": "Target", "x": "X", "y": "Y", "z": "Z", "axis": "Axis",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z",
 			"blend": "Blend"
 		},
@@ -3351,11 +3351,15 @@
 			"target": "Target", "influence": "Influence",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z"
 		},
-		"drivers": "Drivers",
+		"drivers": "Driven by",
 		"drivers/": {
 			"tip": "Driven channel = source channel x ratio + offset, like Blender/HCl drivers. Example: source Scale X drives Position Y. Picking a target captures the offset so nothing jumps. Bake to keyframes before exporting to stock builds.",
-			"target": "Source object", "source": "Source channel", "dest": "Driven channel",
-			"ratio": "Ratio", "offset": "Offset",
+			"target": "Source", "source": "Source value", "dest": "Sets",
+			"driver": "Driver", "map": "Map a range",
+			"maptip": "Remap the source value from the input range onto the output range (clamped) before Ratio and Offset are applied. Example: source 0..10 mapped to 0..1, then Ratio/Offset adjust the result.",
+			"mapinmin": "Input minimum", "mapinmax": "Input maximum", "mapoutmin": "Output minimum", "mapoutmax": "Output maximum",
+			"ratio": "Ratio", "offset": "Offset", "remove": "Remove driver",
+			"tab1": "1", "tab1active": "1*", "tab2": "2", "tab2active": "2*", "tab3": "3", "tab3active": "3*", "tab4": "4", "tab4active": "4*",
 			"slot1": "Driver 1", "slot2": "Driver 2", "slot3": "Driver 3", "slot4": "Driver 4",
 			"channel0": "Position X", "channel1": "Position Y", "channel2": "Position Z",
 			"channel3": "Rotation X", "channel4": "Rotation Y", "channel5": "Rotation Z",
