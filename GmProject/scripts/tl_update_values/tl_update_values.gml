@@ -56,6 +56,47 @@ function tl_update_values()
 			tl_update_values_ease(e_value.PATH_OBJ)
 			tl_update_values_ease(e_value.PATH_OFFSET)
 		}
+		
+		// v23: Copy Transform constraint values must refresh from
+		// keyframes like every other value. Without this the live
+		// value[] kept whatever tl_value_set last wrote, so Ctrl+Z
+		// restored the keyframe but the target stayed set on screen
+		// (and scrubbing never switched target/axes/blend).
+		tl_update_values_ease(e_value.POS_TARGET)
+		tl_update_values_ease(e_value.COPY_POS_X)
+		tl_update_values_ease(e_value.COPY_POS_Y)
+		tl_update_values_ease(e_value.COPY_POS_Z)
+		tl_update_values_ease(e_value.COPY_POS_CHILD)
+		tl_update_values_ease(e_value.COPY_POS_BEND)
+		tl_update_values_ease(e_value.COPY_POS_OFFSET_X)
+		tl_update_values_ease(e_value.COPY_POS_OFFSET_Y)
+		tl_update_values_ease(e_value.COPY_POS_OFFSET_Z)
+		tl_update_values_ease(e_value.COPY_POS_BLEND)
+		tl_update_values_ease(e_value.ROT_TARGET)
+		tl_update_values_ease(e_value.COPY_ROT_X)
+		tl_update_values_ease(e_value.COPY_ROT_Y)
+		tl_update_values_ease(e_value.COPY_ROT_Z)
+		tl_update_values_ease(e_value.COPY_ROT_BEND)
+		tl_update_values_ease(e_value.COPY_ROT_OFFSET_X)
+		tl_update_values_ease(e_value.COPY_ROT_OFFSET_Y)
+		tl_update_values_ease(e_value.COPY_ROT_OFFSET_Z)
+		tl_update_values_ease(e_value.COPY_ROT_BLEND)
+		tl_update_values_ease(e_value.SCALE_TARGET)
+		tl_update_values_ease(e_value.COPY_SCALE_X)
+		tl_update_values_ease(e_value.COPY_SCALE_Y)
+		tl_update_values_ease(e_value.COPY_SCALE_Z)
+		tl_update_values_ease(e_value.COPY_SCALE_OFFSET_X)
+		tl_update_values_ease(e_value.COPY_SCALE_OFFSET_Y)
+		tl_update_values_ease(e_value.COPY_SCALE_OFFSET_Z)
+		tl_update_values_ease(e_value.COPY_SCALE_BLEND)
+		tl_update_values_ease(e_value.BEND_TARGET)
+		tl_update_values_ease(e_value.COPY_BEND_X)
+		tl_update_values_ease(e_value.COPY_BEND_Y)
+		tl_update_values_ease(e_value.COPY_BEND_Z)
+		tl_update_values_ease(e_value.COPY_BEND_OFFSET_X)
+		tl_update_values_ease(e_value.COPY_BEND_OFFSET_Y)
+		tl_update_values_ease(e_value.COPY_BEND_OFFSET_Z)
+		tl_update_values_ease(e_value.COPY_BEND_BLEND)
 	}
 	
 	// Rotation

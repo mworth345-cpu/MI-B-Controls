@@ -925,3 +925,12 @@ ways, default, non-child kept) + related sims pass. NOT compiled
 - v23-wip: Copy Position/Rotation "Bend" checkbox renamed "Bent half" (label only).
 
 - v23-wip: Rotation Mirror button icon-only, hover fade like copy/paste/reset cluster, tooltip kept.
+
+- v23-wip: Ctrl+Z now undoes copy-constraint target selection.
+Root cause: tl_update_values never refreshed copy-constraint
+values from keyframes, so undo restored the keyframe but live
+value[] kept the target (scrubbing also never switched
+target/axes/blend). All 36 copy values now ease in
+tl_update_values under TRANSFORM_POS; one undo restores
+target+offsets, redo re-applies. Proof:
+tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
