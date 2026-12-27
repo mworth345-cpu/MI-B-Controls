@@ -42,7 +42,14 @@ function tab_frame_editor_limit()
 	tab_frame_editor_limit_group("limitrot", "frameeditorlimitrot", 1, action_tl_frame_limit_rot_enable, action_tl_frame_limit_rot_min, action_tl_frame_limit_rot_max, -180, 180)
 	tab_frame_editor_limit_group("limitscale", "frameeditorlimitscale", 2, action_tl_frame_limit_scale_enable, action_tl_frame_limit_scale_min, action_tl_frame_limit_scale_max, -1000, 1000)
 	tab_frame_editor_limit_group("limitbend", "frameeditorlimitbend", 3, action_tl_frame_limit_bend_enable, action_tl_frame_limit_bend_min, action_tl_frame_limit_bend_max, -180, 180)
-	bake_constraint_button("limit")
+	var _lim_active = false;
+	for (var lg = 0; lg < 4; lg++)
+	{
+		var _lbase = e_value.LIMIT_POS_ENABLE_X + lg * 9;
+		if (tl_edit.value[_lbase] || tl_edit.value[_lbase + 1] || tl_edit.value[_lbase + 2])
+			_lim_active = true
+	}
+	bake_constraint_button("limit", _lim_active)
 	tab_collapse_end()
 }
 

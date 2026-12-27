@@ -45,7 +45,7 @@ function tab_frame_editor_ik()
 		draw_meter("frameeditorikblend", dx, dy, dw, round(tl_edit.value[e_value.IK_BLEND] * 100), 0, 100, 100, 1, tab.constraints.tbx_ik_blend, action_tl_frame_ik_blend)
 		tab_next()
 		
-		bake_constraint_button("ik")
+		bake_constraint_button("ik", tl_edit.value[e_value.IK_TARGET] != null)
 		tab_collapse_end()
 	}
 }

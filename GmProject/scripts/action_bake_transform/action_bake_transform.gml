@@ -73,8 +73,26 @@ function bake_transform_evaluate(frame, with_paths = false)
 /// that constraint's result to keyframes and removes it, using
 /// the Bake section's Start/End/Step. Other constraints stay
 /// live (the confirm dialog warns they re-apply on top).
-function bake_constraint_button(kind)
+function bake_step_slider(active)
 {
+	// v25 (Brooks): Step slider in each constraint panel. It
+	// edits the shared bake_step, so every panel and the
+	// general Bake section stay in sync. Hidden while the
+	// constraint is inactive (no target / nothing enabled).
+	if (!active)
+		return 0
+	axis_edit = 2
+	tab_control_dragger()
+	draw_dragger("frameeditorbaketransformstep", dx, dy, dragger_width, bake_step, 1, 1, no_limit, 0, 1, tab.constraints.tbx_bake_range[2], action_bake_range)
+	tab_next()
+}
+
+function bake_constraint_button(kind, active = true)
+{
+	// v25: no Bake button (or Step) for an inactive constraint.
+	if (!active)
+		return 0
+	bake_step_slider(true)
 	tab_control(ui_px(32))
 	if (draw_button_label("v22bakeremovebutton", dx, dy, dw, null, e_button.PRIMARY))
 		bake_transform(true, kind)

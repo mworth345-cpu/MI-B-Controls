@@ -636,6 +636,33 @@ function tl_update_copy_constraints()
 			matrix[MAT_Y] = lerp(matrix[MAT_Y], desired[Y], pblend)
 		if (value[e_value.COPY_POS_Z])
 			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
+		// v25 Rotate fix (Brooks): Rotate/Child only orbited the
+		// position around the target; the object itself never
+		// rotated, so the toggle looked dead. Rotate ON now also
+		// follows the target orientation (offset captured on
+		// target pick / toggle-on into COPY_ROT_OFFSET_*, so no
+		// snap), unless Copy Rotation has its own target, which
+		// stays in charge of orientation.
+		if (value[e_value.COPY_POS_CHILD] && rottarget = null)
+		{
+			var tmat3 = array_copy_1d(postarget.matrix);
+			matrix_remove_scale(tmat3)
+			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
+			{
+				var bendangle3 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
+				tmat3 = matrix_multiply(model_part_get_bend_matrix(postarget.model_part, bendangle3, point3D(0, 0, 0)), tmat3)
+			}
+			tmat3 = matrix_multiply(matrix_create(vec3(0), vec3(value[e_value.COPY_ROT_OFFSET_X], value[e_value.COPY_ROT_OFFSET_Y], value[e_value.COPY_ROT_OFFSET_Z]), vec3(1)), tmat3)
+			var ownmat3 = array_copy_1d(matrix);
+			matrix_remove_scale(ownmat3)
+			var owneuler3 = view_control_rotate_euler_from_own(ownmat3, vec3(value[e_value.ROT_X], value[e_value.ROT_Y], value[e_value.ROT_Z]));
+			var deseuler3 = view_control_rotate_euler_from_own(tmat3, owneuler3);
+			var finaleuler3 = vec3(0);
+			for (var i3 = X; i3 <= Z; i3++)
+				finaleuler3[i3] = owneuler3[i3] + angle_difference_fix(deseuler3[i3], owneuler3[i3]) * pblend
+			matrix_remove_rotation(matrix)
+			matrix = matrix_multiply(matrix_create(vec3(0), finaleuler3, vec3(1)), matrix)
+		}
 	}
 
 }

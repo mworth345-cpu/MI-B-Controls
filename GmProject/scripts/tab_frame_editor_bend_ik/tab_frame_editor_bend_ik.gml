@@ -59,6 +59,6 @@ function tab_frame_editor_bend_ik()
 		tab_next()
 	}
 	
-	bake_constraint_button("bendik")
+	bake_constraint_button("bendik", tl_edit.value[e_value.BEND_IK_TARGET] != null)
 	tab_collapse_end()
 }

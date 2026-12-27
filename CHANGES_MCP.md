@@ -1089,3 +1089,19 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   toward target Z-up, wrap-aware blend, offset auto-captured on
   pick, cycle picker, save/load/delete/undo wiring. Stock ignores
   LOOK_AT_* -- Bake & Remove for stock export.
+
+## v25-wip Rotate fix + bake UI (2026-12-27, Brooks, code only)
+
+- Copy Position Rotate toggle fixed: Rotate/Child only orbited the
+  position around the target, the object itself never rotated, so
+  the toggle looked dead. Rotate ON now also follows target
+  orientation (offset captured into COPY_ROT_OFFSET_* on target
+  pick / toggle-on, no snap), unless Copy Rotation has its own
+  target.
+- Bake button + Step hidden while a constraint is inactive
+  (no target / no driver source / no limit axis enabled).
+- Step slider in each constraint panel, editing the shared
+  bake_step (synced with the general Bake section).
+- Bake buttons removed from Copy position/rotation/scale/bend
+  panels (general Bake covers them); Step slider remains there
+  when a target is set.

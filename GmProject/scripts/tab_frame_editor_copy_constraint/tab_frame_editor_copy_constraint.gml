@@ -34,7 +34,7 @@ function tab_frame_editor_copy_constraint()
 		tab_control_meter()
 		draw_meter("frameeditorcopyposblend", dx, dy, dw, round(tl_edit.value[e_value.COPY_POS_BLEND] * 100), 0, 100, 100, 1, tab.constraints.tbx_copy_blend[0], action_tl_frame_copy_pos_blend)
 		tab_next()
-		bake_constraint_button("copypos")
+		bake_step_slider(tl_edit.value[e_value.POS_TARGET] != null)
 		tab_collapse_end()
 	}
 
@@ -49,7 +49,7 @@ function tab_frame_editor_copy_constraint()
 		tab_control_meter()
 		draw_meter("frameeditorcopyrotblend", dx, dy, dw, round(tl_edit.value[e_value.COPY_ROT_BLEND] * 100), 0, 100, 100, 1, tab.constraints.tbx_copy_blend[1], action_tl_frame_copy_rot_blend)
 		tab_next()
-		bake_constraint_button("copyrot")
+		bake_step_slider(tl_edit.value[e_value.ROT_TARGET] != null)
 		tab_collapse_end()
 	}
 
@@ -61,7 +61,7 @@ function tab_frame_editor_copy_constraint()
 		tab_control_meter()
 		draw_meter("frameeditorcopyscaleblend", dx, dy, dw, round(tl_edit.value[e_value.COPY_SCALE_BLEND] * 100), 0, 100, 100, 1, tab.constraints.tbx_copy_blend[2], action_tl_frame_copy_scale_blend)
 		tab_next()
-		bake_constraint_button("copyscale")
+		bake_step_slider(tl_edit.value[e_value.SCALE_TARGET] != null)
 		tab_collapse_end()
 	}
 
@@ -73,7 +73,7 @@ function tab_frame_editor_copy_constraint()
 		tab_control_meter()
 		draw_meter("frameeditorcopybendblend", dx, dy, dw, round(tl_edit.value[e_value.COPY_BEND_BLEND] * 100), 0, 100, 100, 1, tab.constraints.tbx_copy_blend[3], action_tl_frame_copy_bend_blend)
 		tab_next()
-		bake_constraint_button("copybend")
+		bake_step_slider(tl_edit.value[e_value.BEND_TARGET] != null)
 	tab_collapse_end()
 	}
 
