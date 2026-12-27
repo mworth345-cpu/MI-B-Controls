@@ -9,22 +9,12 @@ function action_tl_frame_copy_pos_child()
 {
 	var _child = !tl_edit.value[e_value.COPY_POS_CHILD];
 	var _off = null;
-	var _roff = null;
 	if (tl_edit.value[e_value.POS_TARGET] != null)
-	{
 		_off = copy_constraint_capture_offset(e_value.POS_TARGET, tl_edit.value[e_value.POS_TARGET], _child);
-		// v25: Rotate ON also follows orientation; capture its
-		// offset so toggling on does not snap the rotation.
-		if (_child && tl_edit.value[e_value.ROT_TARGET] = null)
-			_roff = copy_constraint_capture_offset(e_value.ROT_TARGET, tl_edit.value[e_value.POS_TARGET]);
-	}
 	tl_value_set_start(action_tl_frame_copy_pos_child, false)
 	tl_value_set(e_value.COPY_POS_CHILD, _child, false)
 	if (_off != null)
 		for (var i = X; i <= Z; i++)
 			tl_value_set(e_value.COPY_POS_OFFSET_X + i, _off[i], false)
-	if (_roff != null)
-		for (var j = X; j <= Z; j++)
-			tl_value_set(e_value.COPY_ROT_OFFSET_X + j, _roff[j], false)
 	tl_value_set_done()
 }

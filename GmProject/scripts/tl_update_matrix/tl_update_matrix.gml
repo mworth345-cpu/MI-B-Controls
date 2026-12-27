@@ -21,12 +21,16 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 
 	// v19 Copy Transform constraints: a constrained timeline must
 	// re-evaluate when only its TARGET moved (MICB left it stale
-	// until something else dirtied it). Mark them (and, via the
-	// child propagation below, their children) every update.
+	// until something else dirtied it). v26 (Brooks, speed): do
+	// NOT blanket re-mark every constrained timeline every
+	// update -- only mark one when a target (or a target's
+	// ancestor, whose update will move the target) is dirty, to
+	// a fixpoint so chains A<-B<-C propagate. Own value changes
+	// and parent updates already mark the timeline itself
+	// (tl_update_values_ease / child propagation below), which
+	// also covers Limit-only timelines (no target to watch).
 	if (start = 0)
-		with (obj_timeline)
-			if (value[e_value.POS_TARGET] != null || value[e_value.ROT_TARGET] != null || value[e_value.SCALE_TARGET] != null || value[e_value.BEND_TARGET] != null || value[e_value.BEND_IK_TARGET] != null || value[e_value.LOOK_AT_TARGET] != null || value[e_value.DRIVER1_TARGET] != null || value[e_value.DRIVER2_TARGET] != null || value[e_value.DRIVER3_TARGET] != null || value[e_value.DRIVER4_TARGET] != null || value[e_value.DRIVER5_TARGET] != null || tl_limit_any_enabled())
-				update_matrix = true
+		copy_constraint_mark_dirty()
 	
 	for (var i = start; i < tlamount; i++)
 	{
@@ -99,7 +103,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 				if (parent.type = e_tl_type.BODYPART && lock_bend && parent.model_part != null && parent.model_part.bend_part != null)
 				{
 					bend = vec3(parent.value_inherit[e_value.BEND_ANGLE_X], parent.value_inherit[e_value.BEND_ANGLE_Y], parent.value_inherit[e_value.BEND_ANGLE_Z]);
-					matrix_parent = matrix_multiply(model_part_get_bend_matrix(parent.model_part, bend, point3D(0, 0, 0)), matrix_parent)
+					matrix_parent = matrix_multiply(copy_bend_matrix_cached(parent, bend), matrix_parent)
 				}
 			}
 			else
@@ -146,10 +150,11 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// Add body part position and rotation
 			if (type = e_tl_type.BODYPART && model_part != null)
 			{
-				if (part_of != null)
-					matrix_parent = matrix_multiply(matrix_create(model_part.position, model_part.rotation, vec3(1)), matrix_parent)
-				else
-					matrix_parent = matrix_multiply(matrix_create(point3D(0, 0, 0), model_part.rotation, vec3(1)), matrix_parent)
+				// v26: part offset matrix is static per model part;
+				// cache it instead of rebuilding (sin/cos) per update.
+				if (!is_array(copy_cache_part_mat) || copy_cache_part_mat[0] != model_part || copy_cache_part_mat[1] != (part_of != null))
+					copy_cache_part_mat = [model_part, (part_of != null), matrix_create((part_of != null ? model_part.position : point3D(0, 0, 0)), model_part.rotation, vec3(1))]
+				matrix_parent = matrix_multiply(copy_cache_part_mat[2], matrix_parent)
 			}
 			
 			// Create main matrix
@@ -162,10 +167,13 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// axes under rotation). v22: + COPY_SCALE_OFFSET_* on the
 			// desired scale (default 0; a disabled axis / blend 0
 			// keeps own scale, offset included, like pos/rot).
-			if (value[e_value.SCALE_TARGET] != null && value[e_value.SCALE_TARGET] != id && instance_exists(value[e_value.SCALE_TARGET]))
+			var _scblend = clamp(value[e_value.COPY_SCALE_BLEND], 0, 1);
+			if (_scblend > 0 && value[e_value.SCALE_TARGET] != null && value[e_value.SCALE_TARGET] != id && instance_exists(value[e_value.SCALE_TARGET]))
 				for (var _sci = X; _sci <= Z; _sci++)
 				{
-					sca[_sci] = lerp(sca[_sci], value[e_value.SCALE_TARGET].value[e_value.SCA_X + _sci] + value[e_value.COPY_SCALE_OFFSET_X + _sci], clamp(value[e_value.COPY_SCALE_BLEND], 0, 1) * value[e_value.COPY_SCALE_X + _sci])
+					if (!value[e_value.COPY_SCALE_X + _sci])
+						continue
+					sca[_sci] = lerp(sca[_sci], value[e_value.SCALE_TARGET].value[e_value.SCA_X + _sci] + value[e_value.COPY_SCALE_OFFSET_X + _sci], _scblend)
 					if (sca[_sci] = 0)
 						sca[_sci] = 0.0001 // never a singular matrix
 				}
@@ -584,34 +592,35 @@ function tl_update_copy_constraints()
 		scataraget = null
 
 	// Copy rotation: world orientation follows target (+offset)
-	if (rottarget != null)
+	var rotblend = clamp(value[e_value.COPY_ROT_BLEND], 0, 1);
+	if (rottarget != null && rotblend > 0 && (value[e_value.COPY_ROT_X] || value[e_value.COPY_ROT_Y] || value[e_value.COPY_ROT_Z]))
 	{
 		var tmat = array_copy_1d(rottarget.matrix);
 		matrix_remove_scale(tmat)
 		if (rottarget.type = e_tl_type.BODYPART && value[e_value.COPY_ROT_BEND] && rottarget.model_part != null && rottarget.model_part.bend_part != null)
 		{
 			var bendangle = vec3(rottarget.value_inherit[e_value.BEND_ANGLE_X], rottarget.value_inherit[e_value.BEND_ANGLE_Y], rottarget.value_inherit[e_value.BEND_ANGLE_Z]);
-			tmat = matrix_multiply(model_part_get_bend_matrix(rottarget.model_part, bendangle, point3D(0, 0, 0)), tmat)
+			tmat = matrix_multiply(copy_bend_matrix_cached(rottarget, bendangle), tmat)
 		}
-		tmat = matrix_multiply(matrix_create(vec3(0), vec3(value[e_value.COPY_ROT_OFFSET_X], value[e_value.COPY_ROT_OFFSET_Y], value[e_value.COPY_ROT_OFFSET_Z]), vec3(1)), tmat)
+		tmat = matrix_multiply(copy_rot_offset_matrix_cached(), tmat)
 		var ownmat = array_copy_1d(matrix);
 		matrix_remove_scale(ownmat)
 		var owneuler = view_control_rotate_euler_from_own(ownmat, vec3(value[e_value.ROT_X], value[e_value.ROT_Y], value[e_value.ROT_Z]));
 		var deseuler = view_control_rotate_euler_from_own(tmat, owneuler);
-		var blend = clamp(value[e_value.COPY_ROT_BLEND], 0, 1);
 		var finaleuler = vec3(0);
 		for (var i = X; i <= Z; i++)
 		{
 			finaleuler[i] = owneuler[i]
 			if (value[e_value.COPY_ROT_X + i])
-				finaleuler[i] += angle_difference_fix(deseuler[i], owneuler[i]) * blend
+				finaleuler[i] += angle_difference_fix(deseuler[i], owneuler[i]) * rotblend
 		}
 		matrix_remove_rotation(matrix)
-		matrix = matrix_multiply(matrix_create(vec3(0), finaleuler, vec3(1)), matrix)
+		matrix = matrix_multiply(copy_euler_matrix_cached(finaleuler), matrix)
 	}
 
 	// Copy position: world position follows target
-	if (postarget != null)
+	var pblend = clamp(value[e_value.COPY_POS_BLEND], 0, 1);
+	if (postarget != null && pblend > 0 && (value[e_value.COPY_POS_X] || value[e_value.COPY_POS_Y] || value[e_value.COPY_POS_Z]))
 	{
 		var desired;
 		if (value[e_value.COPY_POS_CHILD])
@@ -621,7 +630,7 @@ function tl_update_copy_constraints()
 			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
 			{
 				var bendangle2 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
-				tmat2 = matrix_multiply(model_part_get_bend_matrix(postarget.model_part, bendangle2, point3D(0, 0, 0)), tmat2)
+				tmat2 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle2), tmat2)
 			}
 			desired = point3D_mul_matrix(point3D(value[e_value.POS_X] + value[e_value.COPY_POS_OFFSET_X], value[e_value.POS_Y] + value[e_value.COPY_POS_OFFSET_Y], value[e_value.POS_Z] + value[e_value.COPY_POS_OFFSET_Z]), tmat2)
 		}
@@ -629,42 +638,107 @@ function tl_update_copy_constraints()
 			desired = point3D(value[e_value.POS_X] + postarget.matrix[MAT_X] + value[e_value.COPY_POS_OFFSET_X],
 				value[e_value.POS_Y] + postarget.matrix[MAT_Y] + value[e_value.COPY_POS_OFFSET_Y],
 				value[e_value.POS_Z] + postarget.matrix[MAT_Z] + value[e_value.COPY_POS_OFFSET_Z])
-		var pblend = clamp(value[e_value.COPY_POS_BLEND], 0, 1);
 		if (value[e_value.COPY_POS_X])
 			matrix[MAT_X] = lerp(matrix[MAT_X], desired[X], pblend)
 		if (value[e_value.COPY_POS_Y])
 			matrix[MAT_Y] = lerp(matrix[MAT_Y], desired[Y], pblend)
 		if (value[e_value.COPY_POS_Z])
 			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
-		// v25 Rotate fix (Brooks): Rotate/Child only orbited the
-		// position around the target; the object itself never
-		// rotated, so the toggle looked dead. Rotate ON now also
-		// follows the target orientation (offset captured on
-		// target pick / toggle-on into COPY_ROT_OFFSET_*, so no
-		// snap), unless Copy Rotation has its own target, which
-		// stays in charge of orientation.
-		if (value[e_value.COPY_POS_CHILD] && rottarget = null)
-		{
-			var tmat3 = array_copy_1d(postarget.matrix);
-			matrix_remove_scale(tmat3)
-			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
-			{
-				var bendangle3 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
-				tmat3 = matrix_multiply(model_part_get_bend_matrix(postarget.model_part, bendangle3, point3D(0, 0, 0)), tmat3)
-			}
-			tmat3 = matrix_multiply(matrix_create(vec3(0), vec3(value[e_value.COPY_ROT_OFFSET_X], value[e_value.COPY_ROT_OFFSET_Y], value[e_value.COPY_ROT_OFFSET_Z]), vec3(1)), tmat3)
-			var ownmat3 = array_copy_1d(matrix);
-			matrix_remove_scale(ownmat3)
-			var owneuler3 = view_control_rotate_euler_from_own(ownmat3, vec3(value[e_value.ROT_X], value[e_value.ROT_Y], value[e_value.ROT_Z]));
-			var deseuler3 = view_control_rotate_euler_from_own(tmat3, owneuler3);
-			var finaleuler3 = vec3(0);
-			for (var i3 = X; i3 <= Z; i3++)
-				finaleuler3[i3] = owneuler3[i3] + angle_difference_fix(deseuler3[i3], owneuler3[i3]) * pblend
-			matrix_remove_rotation(matrix)
-			matrix = matrix_multiply(matrix_create(vec3(0), finaleuler3, vec3(1)), matrix)
-		}
+		// v26 (Brooks): Rotate/Child is MICB orbit-only again --
+		// position orbits in target space, own rotation keys
+		// stay fully in charge (v25 orientation-follow broke
+		// rigs that rotate the object themselves). Use Copy
+		// Rotation separately to follow orientation.
 	}
 
+}
+
+
+/// copy_constraint_mark_dirty()
+/// @desc v26: mark constrained timelines whose target (or a
+/// target ancestor) will update this pass, to a fixpoint for
+/// constraint chains. Unchanged constraints are skipped
+/// entirely (their last matrix stands), instead of the v19
+/// blanket re-mark of every constrained timeline per update.
+function copy_constraint_mark_dirty()
+{
+	var amount = ds_list_size(app.project_timeline_list);
+	var changed = true;
+	var guard = 0;
+	while (changed && guard <= amount)
+	{
+		changed = false;
+		guard++
+		for (var i = 0; i < amount; i++)
+		{
+			var tl = app.project_timeline_list[|i];
+			if (tl.update_matrix)
+				continue
+			if (tl.value[e_value.POS_TARGET] = null && tl.value[e_value.ROT_TARGET] = null && tl.value[e_value.SCALE_TARGET] = null && tl.value[e_value.BEND_TARGET] = null && tl.value[e_value.BEND_IK_TARGET] = null && tl.value[e_value.LOOK_AT_TARGET] = null && tl.value[e_value.DRIVER1_TARGET] = null && tl.value[e_value.DRIVER2_TARGET] = null && tl.value[e_value.DRIVER3_TARGET] = null && tl.value[e_value.DRIVER4_TARGET] = null && tl.value[e_value.DRIVER5_TARGET] = null)
+				continue
+			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET]];
+			for (var t = 0; t < 11; t++)
+			{
+				var tgt = targets[t];
+				if (tgt != null && !instance_exists(tgt))
+				{
+					tl.update_matrix = true // deleted target: re-evaluate guards
+					changed = true
+					break
+				}
+				while (tgt != null && tgt != app && instance_exists(tgt))
+				{
+					if (tgt.update_matrix)
+					{
+						tl.update_matrix = true
+						changed = true
+						break
+					}
+					tgt = tgt.parent
+				}
+				if (tl.update_matrix)
+					break
+			}
+		}
+	}
+}
+
+/// copy_bend_matrix_cached(target, bendangle)
+/// @desc v26: model_part_get_bend_matrix rebuilds trig every
+/// call; cache the last one per owner timeline, keyed by
+/// target + model part + bend angles. matrix_multiply does
+/// not mutate its inputs, so sharing the cached matrix is safe.
+function copy_bend_matrix_cached(target, bendangle)
+{
+	if (is_array(copy_cache_bend) && copy_cache_bend[0] = target && copy_cache_bend[1] = target.model_part && copy_cache_bend[2] = bendangle[X] && copy_cache_bend[3] = bendangle[Y] && copy_cache_bend[4] = bendangle[Z])
+		return copy_cache_bend[5]
+	var mat = model_part_get_bend_matrix(target.model_part, bendangle, point3D(0, 0, 0));
+	copy_cache_bend = [target, target.model_part, bendangle[X], bendangle[Y], bendangle[Z], mat]
+	return mat
+}
+
+/// copy_rot_offset_matrix_cached()
+/// @desc v26: Copy Rotation offset rotation matrix, cached
+/// while the offset values are unchanged (no per-frame trig).
+function copy_rot_offset_matrix_cached()
+{
+	if (is_array(copy_cache_rotoff) && copy_cache_rotoff[0] = value[e_value.COPY_ROT_OFFSET_X] && copy_cache_rotoff[1] = value[e_value.COPY_ROT_OFFSET_Y] && copy_cache_rotoff[2] = value[e_value.COPY_ROT_OFFSET_Z])
+		return copy_cache_rotoff[3]
+	var mat = matrix_create(vec3(0), vec3(value[e_value.COPY_ROT_OFFSET_X], value[e_value.COPY_ROT_OFFSET_Y], value[e_value.COPY_ROT_OFFSET_Z]), vec3(1));
+	copy_cache_rotoff = [value[e_value.COPY_ROT_OFFSET_X], value[e_value.COPY_ROT_OFFSET_Y], value[e_value.COPY_ROT_OFFSET_Z], mat]
+	return mat
+}
+
+/// copy_euler_matrix_cached(euler)
+/// @desc v26: final-rotation matrix cached while the Euler
+/// result is unchanged (static rigs skip the trig rebuild).
+function copy_euler_matrix_cached(euler)
+{
+	if (is_array(copy_cache_euler) && copy_cache_euler[0] = euler[X] && copy_cache_euler[1] = euler[Y] && copy_cache_euler[2] = euler[Z])
+		return copy_cache_euler[3]
+	var mat = matrix_create(vec3(0), euler, vec3(1));
+	copy_cache_euler = [euler[X], euler[Y], euler[Z], mat]
+	return mat
 }
 
 /// tl_update_copy_bend_constraint()

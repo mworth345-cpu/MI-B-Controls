@@ -37,7 +37,7 @@ check("startup names 36", src("app_startup_lists/app_startup_lists.gml").count('
 check("scale after drivers", m.index("tl_driver_apply(pos, rot, sca)") < m.index("tl_limit_apply_group(sca, 2)") < m.index("driver_eval_sca_x"))
 check("pos/rot after copy", m.index("tl_update_copy_constraints()") < m.index("tl_limit_apply_pos_rot()") < m.index("world_pos = point3D"))
 check("bend after IK+copy", m.index("tl_update_bend_ik_constraint()") < m.index("tl_update_copy_bend_constraint()") < m.index("tl_limit_apply_bend()"))
-check("remark enabled", "tl_limit_any_enabled())" in m)
+check("dirty-mark (limit via own/parent dirty)", "copy_constraint_mark_dirty()" in m)
 check("minmax normalised", "min(value[base + 3 + axis], value[base + 6 + axis])" in m)
 check("rot branch nearest", "view_control_rotate_euler_from_own(ownfinal, vec3(driver_eval_rot_x" in m)
 check("driver finals clamped", "driver_eval_pos_x = localpos[X]" in m and "driver_eval_rot_x = limited[X]" in m)

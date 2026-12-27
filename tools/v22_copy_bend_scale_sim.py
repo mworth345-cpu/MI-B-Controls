@@ -160,9 +160,9 @@ lang = read("GmProject/datafiles/Data/Languages/english.milanguage")
 check("language labels copybend + scale offset",
       '"copybend": "Copy bend"' in lang and lang.count('"offsetx": "Offset X"') >= 4)
 upd = read("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-check("tl_update_matrix bend target-first + re-mark + apply",
+check("tl_update_matrix bend target-first + dirty-mark + apply",
       "_targets[3] = curtl.value[e_value.BEND_TARGET]" in upd
-      and "value[e_value.BEND_TARGET] != null" in upd
+      and "copy_constraint_mark_dirty()" in upd and "tl.value[e_value.BEND_TARGET]" in upd
       and "tl_update_copy_bend_constraint()" in upd
       and "COPY_SCALE_OFFSET_X + _sci" in upd)
 check("defaults: bend blend/axes 1, offsets 0, target null (source)",

@@ -1115,3 +1115,19 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   constraint is inactive. Proof:
   tools/v25_bake_dropdown_sim.py ALL PASS.
 - MICB/Vexel/HCl import: copy+Bend IK names/defaults audited vs MICB source; Bent half defaults true like MICB.
+
+## v26-wip Rotate orbit-only + copy speed (2026-12-27, Brooks, code only)
+- Copy Position Rotate reverted to MICB orbit-only: position
+  orbits in target space, own rotation keys stay in charge
+  (v25 orientation-follow broke rigs). Copy Rotation remains
+  the separate orientation follow. Rot-offset capture on
+  target pick / toggle-on removed.
+- Copy transform optimizations: constrained timelines are no
+  longer blanket re-marked every update -- copy_constraint_
+  mark_dirty() marks only when a target/ancestor is dirty
+  (fixpoint for chains, deleted targets re-evaluate guards);
+  blend-0 / no-axis early-outs for Copy Pos/Rot/Scale; cached
+  bend matrices, Copy Rotation offset matrix, final Euler
+  matrix, and static body-part parent offset matrix (keyed,
+  trig skipped while unchanged). Proof:
+  tools/v26_copy_opt_sim.py ALL PASS.
