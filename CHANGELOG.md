@@ -6,6 +6,27 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40.7 (2026-12-28)
+
+### New in v40.7
+
+- Copy Transform is back to the v39 system. The newer copy transform
+  changes from v40.4 to v40.6 are scrapped, so rigs behave the way
+  they did in v39. Copy Position Rotate on means the position orbits
+  in target space with the orientation untouched. Rotate off means
+  only the position is copied and the object still moves with the
+  target.
+- Constraint target pickers filter out the object itself and its
+  children and child parts from the list, like MICB. Constraint
+  cycles between separate objects are still allowed, so a Torso
+  controller can Copy Position the Body while the Body uses Bend IK
+  targeting the Torso.
+- Children of a Copy Position object now register in the same frame
+  instead of trailing behind, and marking constrained objects for
+  update is faster.
+- Everything else from v40.6, v40.5, v40.4, v40.3, v40.2, v40.1, v40,
+  v39 and v38 below is included.
+
 ## v40.6 (2026-12-28)
 
 ### New in v40.6
