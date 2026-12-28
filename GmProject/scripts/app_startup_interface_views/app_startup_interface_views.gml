@@ -68,6 +68,7 @@ function app_startup_interface_views()
 	motion_path_cache_points = []
 	motion_path_cache_frames = []
 	motion_path_cache_tags = [] // v40: KEYFRAME_TAG per cached frame (0 = untagged/no keyframe)
+	motion_path_cache_keyed = [] // v43: 1 per cached frame that is a keyed frame (frame-number keyed filter)
 	motion_path_cache_tag_sig = ""
 	motion_path_cache_sig = ""
 	motion_path_edit_vid = 0 // v29

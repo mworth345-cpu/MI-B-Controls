@@ -2,9 +2,9 @@
 """v39 (Brooks): motion-path "Only show keyed frames" + keyframe
 coloured tags (5 tags).
 
-Keyed-only is a within-range sub-option: points sampled at the
-object's actual keyframe positions (full timeline, range filter at
-draw, cap 121 even subset). Tags: KEYFRAME_TAG value (0 none,
+Keyed-only (v43: frame-number filter under Show frame numbers, not
+within-range): keyed frames merged into the sample set (cap 121 even
+subset), numbers only on keyed frames. Tags: KEYFRAME_TAG value (0 none,
 accent+1), picker in Keyframe settings, timeline draw in tag colour.
 """
 import pathlib, re
@@ -51,10 +51,10 @@ isbool = rd('GmProject/scripts/tl_value_is_bool/tl_value_is_bool.gml')
 assert 'vid = e_value.MOTION_PATH_KEYED_ONLY' in isbool
 assert 'KEYFRAME_TAG' not in isbool                      # numeric tag, default 0
 
-# ---- keyed-only UI: nested inside within-range, label + action ----
+# ---- keyed-only UI: v43 nested under Show frame numbers, label + action ----
 mp = rd('GmProject/scripts/tab_frame_editor_motion_path/tab_frame_editor_motion_path.gml')
 assert 'draw_switch("v28motionpathkeyedonly", dx, dy, tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY], action_tl_frame_motion_path_keyed_only)' in mp
-assert mp.index('v28motionpathrangeframes') < mp.index('v28motionpathkeyedonly') < mp.index('v28motionpathcustomorigin')
+assert mp.index('v28motionpathframenumbers') < mp.index('v28motionpathkeyedonly') < mp.index('v28motionpathrange')
 lang = rd('GmProject/datafiles/Data/Languages/english.milanguage')
 assert '"motionpathkeyedonly": "Only show keyed frames"' in lang
 yyp = rd('GmProject/Mine-imator.yyp')
@@ -67,11 +67,11 @@ for name, val in [('action_tl_frame_motion_path_keyed_only', 'MOTION_PATH_KEYED_
 
 # ---- keyed-only sampling in view_update_surface ----
 v = rd('GmProject/scripts/view_update_surface/view_update_surface.gml')
-assert 'var _mp_keyed_only = (tl_edit.value[e_value.MOTION_PATH_RANGE] && tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]);' in v
+assert 'var _mp_keyed_only = (tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS] && tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]);' in v  # v43
 assert 'string(_mp_keyed_only)' in v                       # cache signature
 assert 'tl_edit.keyframe_list[|_kk].position' in v         # actual keyed frames
 assert 'var _keyed_show = min(_keyed_count, 121);' in v    # lag cap
-assert 'round(_ki * (_keyed_count - 1) / 120)' in v        # even subset
+assert 'round(_ki2 * (_keyed_count - 1) / 120)' in v       # even subset (v43 merge)
 assert 'abs(motion_path_cache_frames[_i] - timeline_marker) > _mp_rf_draw' in v  # range draw filter kept
 assert 'array_length(motion_path_cache_points) > 0)' in v  # single keyed dot draws
 

@@ -17,7 +17,7 @@ for s in ['function motion_path_origin_point(tl, custom, bent_half, ox, oy, oz)'
           'mat = matrix_multiply(copy_bend_matrix_cached(tl, bendangle), mat)',
           'tl.value_inherit[e_value.BEND_ANGLE_X]']:
     assert s in v, s
-assert v.count('motion_path_origin_point(tl_edit, _mp_custom, _mp_bent') == 3  # sample sites (v39 keyed branch added one)
+assert v.count('motion_path_origin_point(tl_edit, _mp_custom, _mp_bent') == 1  # v43: one sample site (merged list)
 assert 'motion_path_origin_point(tl_edit, true, tl_edit.value[e_value.MOTION_PATH_ORIGIN_BENT_HALF]' in v  # cursor ring
 # capture-once: no per-sample value reads for origin/custom in sample loop
 assert 'tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN] ? point3D_mul_matrix' not in v

@@ -77,7 +77,7 @@ assert 'motion_path_cache_tag_sig = "" // v40' in v              # remap after r
 assert 'if (_tag_sig != motion_path_cache_tag_sig && motion_path_cache_tl = tl_edit)' in v
 assert 'while (_tki < _tkcount && tl_edit.keyframe_list[|_tki].position < motion_path_cache_frames[_ti])' in v
 assert 'var _mp_tag_filter = tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBER_TAG];' in v
-assert 'if (_mp_tag_filter = 0 || _ptag = _mp_tag_filter)' in v
+assert '(_mp_tag_filter = 0 || _ptag = _mp_tag_filter)' in v  # v43: AND-combined with keyed filter
 assert '_numcol = setting_theme.accent_list[_ptag - 1];' in v    # number in tag colour
 assert '_ptag <= array_length(setting_theme.accent_list)' in v   # out-of-range tag guarded
 # filter does not touch path line/dots or the range draw filter

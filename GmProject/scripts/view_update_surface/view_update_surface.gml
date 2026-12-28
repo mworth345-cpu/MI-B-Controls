@@ -63,6 +63,7 @@ function view_update_surface(view, cam)
 			motion_path_cache_points = [];
 			motion_path_cache_frames = [];
 			motion_path_cache_tags = [];
+			motion_path_cache_keyed = [];
 			motion_path_cache_tl = null;
 			motion_path_cache_sig = "";
 			motion_path_cache_tag_sig = "";
@@ -84,9 +85,13 @@ function view_update_surface(view, cam)
 		var _mp_ox = tl_edit.value[e_value.MOTION_PATH_ORIGIN_X];
 		var _mp_oy = tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y];
 		var _mp_oz = tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z];
-		// v39 (Brooks): "Only show keyed frames" is a within-range
-		// sub-option, so it only takes effect while range is on.
-		var _mp_keyed_only = (tl_edit.value[e_value.MOTION_PATH_RANGE] && tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]);
+		// v43 (Brooks): "Only show keyed frames" is a filter in
+		// the Show frame numbers section (like the v40 tag filter),
+		// not a within-range sub-option. It only filters the frame
+		// numbers at draw time; here it just adds the keyed frames
+		// to the sample set so their numbers have a point to sit on
+		// (the even sweep alone would skip most keyed frames).
+		var _mp_keyed_only = (tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS] && tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]);
 		var _mp_start = 0;
 		var _mp_end = timeline_length;
 		var _sig = string(tl_edit) + "|" + string(_mp_end) + "|" + string(_mp_custom) + string(_mp_bent) + string(_mp_ox) + string(_mp_oy) + string(_mp_oz) + string(_mp_keyed_only);
@@ -128,14 +133,20 @@ function view_update_surface(view, cam)
 			var _marker_save = timeline_marker;
 			motion_path_cache_points = [];
 			motion_path_cache_frames = [];
+			// v43: build the sample frame list first -- the even
+			// sweep (max ~121) always, so the path line/dots never
+			// change with the number filters. With the keyed-frames
+			// number filter on, the object's keyed frames (capped at
+			// an even 121 subset, lag) are merged in so a number can
+			// sit on every (shown) keyed frame.
+			var _sample_frames = [];
+			var _step = max(1, ceil(max(1, _mp_end - _mp_start) / 120));
+			for (var _fr = _mp_start; _fr <= _mp_end; _fr += _step)
+				_sample_frames[array_length(_sample_frames)] = _fr;
+			if (array_length(_sample_frames) = 0 || _sample_frames[array_length(_sample_frames) - 1] != _mp_end)
+				_sample_frames[array_length(_sample_frames)] = _mp_end;
 			if (_mp_keyed_only)
 			{
-				// v39: sample the object's actual keyframe positions
-				// (full timeline; the range filter still applies at
-				// draw time, so scrubbing never resamples). Capped at
-				// 121 points like the normal sampler -- with more
-				// keyframes than that, an even subset of keyed frames
-				// is shown (every shown point is still a keyed frame).
 				var _keyed_frames = [];
 				for (var _kk = 0; _kk < ds_list_size(tl_edit.keyframe_list); _kk++)
 				{
@@ -148,30 +159,37 @@ function view_update_surface(view, cam)
 				}
 				var _keyed_count = array_length(_keyed_frames);
 				var _keyed_show = min(_keyed_count, 121);
-				for (var _ki = 0; _ki < _keyed_show; _ki++)
+				var _merged = [];
+				var _si = 0;
+				var _ki2 = 0;
+				while (_si < array_length(_sample_frames) || _ki2 < _keyed_show)
 				{
-					var _kindex = (_keyed_count <= 121 ? _ki : round(_ki * (_keyed_count - 1) / 120));
-					var _kfr = _keyed_frames[_kindex];
-					bake_transform_evaluate(_kfr, true);
-					motion_path_cache_points[array_length(motion_path_cache_points)] = motion_path_origin_point(tl_edit, _mp_custom, _mp_bent, _mp_ox, _mp_oy, _mp_oz);
-					motion_path_cache_frames[array_length(motion_path_cache_frames)] = _kfr;
+					var _kfr2 = -1;
+					if (_ki2 < _keyed_show)
+					{
+						var _kindex = (_keyed_count <= 121 ? _ki2 : round(_ki2 * (_keyed_count - 1) / 120));
+						_kfr2 = _keyed_frames[_kindex];
+					}
+					if (_kfr2 >= 0 && (_si >= array_length(_sample_frames) || _kfr2 < _sample_frames[_si]))
+					{
+						_merged[array_length(_merged)] = _kfr2;
+						_ki2++;
+					}
+					else
+					{
+						if (_kfr2 = _sample_frames[_si])
+							_ki2++;
+						_merged[array_length(_merged)] = _sample_frames[_si];
+						_si++;
+					}
 				}
+				_sample_frames = _merged;
 			}
-			else
+			for (var _sfi = 0; _sfi < array_length(_sample_frames); _sfi++)
 			{
-				var _step = max(1, ceil(max(1, _mp_end - _mp_start) / 120));
-				for (var _fr = _mp_start; _fr <= _mp_end; _fr += _step)
-				{
-					bake_transform_evaluate(_fr, true);
-					motion_path_cache_points[array_length(motion_path_cache_points)] = motion_path_origin_point(tl_edit, _mp_custom, _mp_bent, _mp_ox, _mp_oy, _mp_oz);
-					motion_path_cache_frames[array_length(motion_path_cache_frames)] = _fr;
-				}
-				if (array_length(motion_path_cache_frames) = 0 || motion_path_cache_frames[array_length(motion_path_cache_frames) - 1] != _mp_end)
-				{
-					bake_transform_evaluate(_mp_end, true);
-					motion_path_cache_points[array_length(motion_path_cache_points)] = motion_path_origin_point(tl_edit, _mp_custom, _mp_bent, _mp_ox, _mp_oy, _mp_oz);
-					motion_path_cache_frames[array_length(motion_path_cache_frames)] = _mp_end;
-				}
+				bake_transform_evaluate(_sample_frames[_sfi], true);
+				motion_path_cache_points[array_length(motion_path_cache_points)] = motion_path_origin_point(tl_edit, _mp_custom, _mp_bent, _mp_ox, _mp_oy, _mp_oz);
+				motion_path_cache_frames[array_length(motion_path_cache_frames)] = _sample_frames[_sfi];
 			}
 			bake_transform_evaluate(_marker_save, true);
 			timeline_marker_previous = _marker_save;
@@ -194,6 +212,7 @@ function view_update_surface(view, cam)
 		if (_tag_sig != motion_path_cache_tag_sig && motion_path_cache_tl = tl_edit)
 		{
 			motion_path_cache_tags = array_create(array_length(motion_path_cache_frames), 0);
+			motion_path_cache_keyed = array_create(array_length(motion_path_cache_frames), 0); // v43
 			var _tki = 0;
 			var _tkcount = ds_list_size(tl_edit.keyframe_list);
 			for (var _ti = 0; _ti < array_length(motion_path_cache_frames); _ti++)
@@ -202,6 +221,7 @@ function view_update_surface(view, cam)
 					_tki++
 				if (_tki < _tkcount && tl_edit.keyframe_list[|_tki].position = motion_path_cache_frames[_ti])
 				{
+					motion_path_cache_keyed[_ti] = 1; // v43: cached frame is a keyed frame
 					var _ftag = tl_edit.keyframe_list[|_tki].value[e_value.KEYFRAME_TAG];
 					if (is_real(_ftag)) motion_path_cache_tags[_ti] = _ftag;
 				}
@@ -354,6 +374,7 @@ function view_update_surface(view, cam)
 					var _prev = null;
 					var _mp_rf_draw = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
 					var _mp_tag_filter = tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBER_TAG]; // v40: 0 = all numbers
+					var _mp_keyed_filter = tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]; // v43: numbers only on keyed frames
 					for (var _i = 0; _i < array_length(motion_path_cache_points); _i++)
 					{
 						// v36: within-range is a draw filter over the
@@ -384,7 +405,8 @@ function view_update_surface(view, cam)
 							// Numbers at tagged keyframes draw in
 							// the tag colour; untagged keep path colour.
 							var _ptag = (_i < array_length(motion_path_cache_tags) ? motion_path_cache_tags[_i] : 0);
-							if (_mp_tag_filter = 0 || _ptag = _mp_tag_filter)
+							var _pkeyed = (_i < array_length(motion_path_cache_keyed) ? motion_path_cache_keyed[_i] : 0);
+							if ((_mp_tag_filter = 0 || _ptag = _mp_tag_filter) && (!_mp_keyed_filter || _pkeyed))
 							{
 								var _numcol = tl_edit.value[e_value.MOTION_PATH_COLOR];
 								if (is_real(_ptag) && _ptag >= 1 && _ptag <= array_length(setting_theme.accent_list))

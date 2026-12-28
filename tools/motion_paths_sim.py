@@ -11,7 +11,7 @@ for L in [1,10,40,120,121,500,5000]:
     s=samples(L); assert s[0]==0 and s[-1]==L and len(s)<=122, (L,len(s))
 assert samples(40)==list(range(41))  # short anim: every frame
 # cache: resample only on signature change, marker restored, bake evaluate reused
-for s in ['_sig != motion_path_cache_sig','bake_transform_evaluate(_fr, true)',
+for s in ['_sig != motion_path_cache_sig','bake_transform_evaluate(_sample_frames[_sfi], true)',  # v43 merged sample list
           'bake_transform_evaluate(_marker_save, true)','timeline_marker_previous = _marker_save',
           'MOTION_PATH] && timeline_length','tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0 && motion_path_cache_tl',
           'motion_path_cache_tl = tl_edit','MOTION_PATH_COLOR','draw_circle_ext']:

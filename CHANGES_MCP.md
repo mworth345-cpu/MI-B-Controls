@@ -1384,3 +1384,24 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v42_keyframe_tag_context_menu_sim.py ALL PASS;
   v39 sim updated for the move; v40/v41 sims ALL PASS.
   Not GUI-verified.
+
+## v43 motion path: keyed-frames filter under Show frame numbers (code only)
+- Brooks: "I meant for it to be like a filter in the show frame
+  numbers thing" -- "Only show keyed frames" removed from
+  within-range, now a switch under Show frame numbers (hidden
+  while numbers are off), after the v40 tag picker.
+- Semantics now match the tag filter: it filters frame NUMBERS
+  only (numbers draw only on keyed frames, AND-combined with
+  the tag filter); the path line/dots keep the even ~121 sweep
+  and within-range stays an independent draw filter.
+- Sampling: keyed frames (even subset capped at 121) are merged
+  into the sample frame list when the filter is on, so a number
+  can sit on every shown keyed frame (the sweep alone would skip
+  most). New motion_path_cache_keyed flag per cached frame,
+  filled by the v40 tag-remap merge (untagged keyed frames still
+  count as keyed); cleared with the cache (v41).
+- Proof: tools/v43_motion_path_keyed_filter_sim.py ALL PASS
+  (merge model, keyed/tag AND filter model, UI nesting, no
+  within-range gate); v39/v40/motion-paths/v36 sims updated for
+  the merged sample list; v41/v42 sims ALL PASS.
+  Not GUI-verified.
