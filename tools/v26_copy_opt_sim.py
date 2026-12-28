@@ -23,10 +23,9 @@ p0 = orbit((10, 0), (0, 0), 0)
 p1 = orbit((10, 0), (0, 0), 90)
 chk("orbit moves position", abs(p0[0] - 10) < 1e-9 and abs(p1[1] - 10) < 1e-9)
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-chk("no orientation-follow block", "finaleuler3" not in upd and "COPY_POS_CHILD] && rottarget" not in upd)
-chk("orbit-only note", "MICB orbit-only" in upd)
+chk("v53 orientation-follow composed", "finaleuler3" in upd and "COPY_POS_CHILD] && rottarget = null" in upd)
 for f in ["action_tl_frame_copy_pos_child", "action_tl_frame_copy_pos_target"]:
-    chk(f"no rot-offset capture {f}", "_roff" not in src(f"GmProject/scripts/{f}/{f}.gml"))
+    chk(f"v53 rot-offset capture {f}", "_roff" in src(f"GmProject/scripts/{f}/{f}.gml"))
 
 # --- Dirty-mark fixpoint model ---
 # timelines: name -> (parent, targets, dirty)

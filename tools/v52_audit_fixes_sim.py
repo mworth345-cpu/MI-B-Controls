@@ -39,7 +39,7 @@ def braces(t):
 m = read("tl_update_matrix/tl_update_matrix.gml")
 assert "array_contains(copy_constraint_evaluating" not in m
 assert "array_add(copy_constraint_evaluating" not in m
-assert m.count("app.copy_constraint_evaluating") >= 8
+assert m.count("app.copy_constraint_evaluating") >= 7  # v53 removed outer guards
 assert "app.copy_constraint_evaluating = out" in m  # pop writes shared stack
 startup = read("app_startup_interface_views/app_startup_interface_views.gml")
 assert "copy_constraint_evaluating = []" in startup

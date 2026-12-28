@@ -1646,3 +1646,25 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   dropdown assertions (removed in v29, noted in the
   audit), unrelated to this change. Not GUI-verified,
   not compiled.
+
+## v53 Copy Position Rotate fix (code only)
+- Brooks: Rotate in Copy Position did not work. It was
+  orbit-only since v26 (v25 orientation-follow overwrote the
+  object's own rotation and broke rigs), so the object itself
+  never rotated. Rotate ON now rotates the object with the
+  target, composed as target * captured offset * own rotation:
+  the target turning turns the object, and own rotation keys
+  and rotation Drivers still rotate it relative to that.
+  Offset captured on target pick / toggle-on with own rotation
+  undone in the capture, so nothing snaps. Copy Rotation with
+  its own target stays in charge of orientation.
+- Also fixed a v50/v52 stale case: a dependent reached inside
+  an ancestor/target recursion was in the shared evaluating
+  stack and skipped target-first, evaluated against the
+  target's old matrix, then was skipped in the outer loop.
+  The outer guard is gone; the inner ancestor/target
+  not-in-stack checks remain the cycle guard.
+- Proof: tools/v53_copy_pos_rotate_sim.py ALL PASS (capture
+  exact, target turn rotates object, own rotation applies,
+  stale/cycle guard model, source checks, brace balance);
+  v26 sim updated for the new Rotate behaviour.

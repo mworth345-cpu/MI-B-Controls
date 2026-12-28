@@ -75,7 +75,14 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		// dirty mid-pass), evaluate the highest dirty ancestor
 		// first. Its pass marks and updates the children after
 		// it, so re-check the flag before evaluating curtl.
-		if (!array_contains(app.copy_constraint_evaluating, curtl))
+		// v53: no outer "curtl already evaluating" guard. Since
+		// v52 made the stack shared, a dependent reached inside
+		// an ancestor/target recursion was in the stack and
+		// skipped both parent-first and target-first, so it
+		// evaluated against the target's OLD matrix and was
+		// then skipped in the outer loop (Rotate looked dead).
+		// The inner checks (ancestor/target not in the stack)
+		// are the cycle guard; they still bound recursion.
 		{
 			var _anc = copy_constraint_dirty_ancestor(curtl);
 			if (_anc != null && !array_contains(app.copy_constraint_evaluating, _anc))
@@ -93,7 +100,6 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		// the list (MICB read last frame's matrix = one-frame lag /
 		// random-looking results). Cycle guard: a target already
 		// being evaluated up-stack is left as-is, never recursed.
-		if (!array_contains(app.copy_constraint_evaluating, curtl))
 		{
 			var _targets = [];
 			_targets[0] = curtl.value[e_value.POS_TARGET]
@@ -715,15 +721,45 @@ function tl_update_copy_constraints()
 		if (value[e_value.COPY_POS_Z])
 			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
 		// MICB isolation (checked vs Swooplezzz source): Copy
-		// Rotation first, then Copy Position writes ONLY
-		// matrix[MAT_X/Y/Z] translation -- rotation basis,
-		// Drivers (pre-matrix), Bend IK (translation zeroed)
-		// untouched. Look-at/Limit after by design.
-		// v26 (Brooks): Rotate/Child is MICB orbit-only again --
-		// position orbits in target space, own rotation keys
-		// stay fully in charge (v25 orientation-follow broke
-		// rigs that rotate the object themselves). Use Copy
-		// Rotation separately to follow orientation.
+		// Rotation first, then Copy Position writes
+		// matrix[MAT_X/Y/Z] translation -- Drivers (pre-matrix)
+		// and Bend IK (translation zeroed) untouched.
+		// Look-at/Limit after by design.
+		// v53 (Brooks): Rotate ON rotates the object with the
+		// target again. v25 did this but overwrote the object's
+		// own rotation, which broke rigs that rotate the object
+		// themselves, so v26 reverted to orbit-only and the
+		// toggle looked dead. Now the desired orientation is
+		// target * captured offset * own rotation: the target
+		// turning turns the object, and own rotation keys (and
+		// rotation Drivers, via driver_eval_rot_*) still rotate
+		// it relative to that. Offset is captured on target
+		// pick / toggle-on (copy_constraint_capture_offset with
+		// rotate_own) so nothing snaps. Copy Rotation with its
+		// own target stays in charge of orientation instead.
+		if (value[e_value.COPY_POS_CHILD] && rottarget = null)
+		{
+			var tmat3 = array_copy_1d(postarget.matrix);
+			matrix_remove_scale(tmat3)
+			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
+			{
+				var bendangle3 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
+				tmat3 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle3), tmat3)
+			}
+			// multiply(a, b) applies a first, then b, so this is
+			// own rotation, then offset, then target orientation.
+			var ownrot3 = matrix_create(vec3(0), vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z), vec3(1));
+			tmat3 = matrix_multiply(ownrot3, matrix_multiply(copy_rot_offset_matrix_cached(), tmat3))
+			var ownmat3 = array_copy_1d(matrix);
+			matrix_remove_scale(ownmat3)
+			var owneuler3 = view_control_rotate_euler_from_own(ownmat3, vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z));
+			var deseuler3 = view_control_rotate_euler_from_own(tmat3, owneuler3);
+			var finaleuler3 = vec3(0);
+			for (var i3 = X; i3 <= Z; i3++)
+				finaleuler3[i3] = owneuler3[i3] + angle_difference_fix(deseuler3[i3], owneuler3[i3]) * pblend
+			matrix_remove_rotation(matrix)
+			matrix = matrix_multiply(copy_euler_matrix_cached(finaleuler3), matrix)
+		}
 	}
 
 }
@@ -1010,7 +1046,7 @@ function tl_update_look_at_constraint()
 /// desired == authored). Returns a vec3 offset, or null when
 /// target is null (clearing a target leaves offsets untouched).
 /// Runs in app context; reads tl_edit (the edited timeline).
-function copy_constraint_capture_offset(target_value, target, child_override = null)
+function copy_constraint_capture_offset(target_value, target, child_override = null, rotate_own = false)
 {
 	if (target = null || !instance_exists(target))
 		return null
@@ -1060,6 +1096,16 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 		var ownmat = array_copy_1d(own.matrix);
 		matrix_remove_scale(ownmat)
 		var offmat = matrix_multiply(ownmat, matrix_inverse(tmatr));
+		if (rotate_own)
+		{
+			// v53 Rotate: evaluation is own rotation, then
+			// offset, then target, so the captured offset must
+			// also undo the current own rotation, otherwise
+			// toggling Rotate on would snap by that rotation
+			// and own keys would double-apply.
+			var ownrot = matrix_create(vec3(0), vec3(own.driver_eval_rot_x, own.driver_eval_rot_y, own.driver_eval_rot_z), vec3(1));
+			offmat = matrix_multiply(matrix_inverse(ownrot), offmat)
+		}
 		return view_control_rotate_euler_from_own(offmat, vec3(0))
 	}
 	if (target_value = e_value.SCALE_TARGET)

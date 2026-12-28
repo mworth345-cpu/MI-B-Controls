@@ -125,9 +125,10 @@ Mine-imator install is untouched, this is a separate folder.
 - Pick axes with the X / Y / Z buttons, set Offset and Blend %. Picking a
   target keeps your object exactly where it is, the offset fills in for
   you, no jumping.
-- **Rotate** orbits the position around the target only, it never fights
-  your object's own rotation keys, Copy Rotation, Drivers or Bend IK, so
-  rigs stay intact. **Bent half** follows the bent half of a limb.
+- **Rotate** orbits the position around the target and rotates the object
+  with it, composed with your object's own rotation keys so they still
+  work. Copy Rotation with its own target stays in charge of orientation.
+  **Bent half** follows the bent half of a limb.
 - Cycle protection: an object can't copy itself, its own children, or
   form a loop. Everything is keyframable (targets can change
   mid-animation) and Ctrl+Z undoes.
