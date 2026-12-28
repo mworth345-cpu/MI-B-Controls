@@ -7,12 +7,12 @@ checks = []
 def ck(name, cond): checks.append((name, bool(cond)))
 
 block = src[src.index("v35: interpolation icons"):src.index("buttonsx += 4", src.index("v35: interpolation icons"))]
-ck("uses small stock map", "transition_texture_small_map[?graph_trans[gi]]" in block)
+ck("uses small stock map", "transition_texture_small_map[?interp_trans[gi]]" in block)
 ck("no custom glyph loop", "draw_line_ext" not in block and "_t1" not in block)
 ck("scaled to UI size", "ui_px(24) / 24" in block)
 ck("full alpha enabled, dim disabled", "(tl_edit = null ? 0.35 : 1)" in block)
 ck("accent active / main inactive", "gactive ? c_accent : c_text_main" in block)
-ck("left click + right click kept", "action_tl_frame_transition(graph_trans[gi])" in block and "interp_menu_filter" in block)
+ck("left click + right click kept", "action_tl_frame_transition(interp_trans[gi])" in block and "interp_menu_filter" in block)
 # every icon transition exists in stock list / small map source
 lists = (root/"GmProject/scripts/app_startup_lists/app_startup_lists.gml").read_text()
 for t in ["instant","linear","easeinquad","easeoutquad","easeinoutquad"]:

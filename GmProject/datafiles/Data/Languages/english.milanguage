@@ -3858,18 +3858,6 @@
 		"bakehelptip": "Bake writes the Copy Transform constraint result as normal keyframes from Start frame to End frame (End -1 = whole timeline), so the animation works in stock Mine-imator and Vexel. Step is the gap between baked keyframes: Step 1 writes a keyframe on every frame, Step 2 on every second frame, and so on. Bake & Remove Constraint also deletes the constraint after baking."
 	},
 	"v28/": {
-		"graph": "Graph",
-		"graphtip": "Graph editor: edit keyframe curves. Drag a point to change its value; edits write normal keyframes, so they work in stock Mine-imator and Vexel.",
-		"graphchannels": "Channels",
-		"graphselect": "Select a timeline",
-		"graphposition": "Position",
-		"graphrotation": "Rotation",
-		"graphscale": "Scale",
-		"graphbend": "Bend",
-		"graphnormalizetip": "Normalize: fit each channel curve to the full height",
-		"graphfittip": "Fit timeline to view",
-		"graphfullscreentip": "Expand graph (hide channels)",
-		"graphhelptip": "Drag points to edit values. Interpolation icons in the timeline header set the selected keyframe transition.",
 		"motionpaths": "Motion paths",
 		"motionpathstip": "Motion path for this object",
 		"motionpathcolor": "Path colour",

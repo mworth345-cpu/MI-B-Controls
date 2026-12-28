@@ -193,19 +193,19 @@ function tab_timeline()
 	// (stock menu_transitions: ease-in/out/in-out variants).
 	draw_divide_vertical(buttonsx, buttonsy + 2, 20)
 	buttonsx += 6
-	var graph_trans = ["instant", "linear", "easeinquad", "easeoutquad", "easeinoutquad", "instant"];
-	var graph_labels = ["constant", "linear", "easein", "easeout", "easeinout", "constant2"];
+	var interp_trans = ["instant", "linear", "easeinquad", "easeoutquad", "easeinoutquad", "instant"];
+	var interp_labels = ["constant", "linear", "easein", "easeout", "easeinout", "constant2"];
 	for (var gi = 0; gi < 6; gi++)
 	{
-		var gactive = (tl_edit != null && instance_exists(tl_edit) && is_string(tl_edit.value[e_value.TRANSITION]) && tl_edit.value[e_value.TRANSITION] = graph_trans[gi] && (gi < 5 || tl_edit.value[e_value.TRANSITION] = "instant"));
+		var gactive = (tl_edit != null && instance_exists(tl_edit) && is_string(tl_edit.value[e_value.TRANSITION]) && tl_edit.value[e_value.TRANSITION] = interp_trans[gi] && (gi < 5 || tl_edit.value[e_value.TRANSITION] = "instant"));
 		var _ix = buttonsx; var _iy = buttonsy;
-		if (draw_button_icon("timelineinterp" + graph_labels[gi], _ix, _iy, 24, 24, gactive, null, null, tl_edit = null, "transition" + (gi < 2 ? graph_trans[gi] : "easequad")))
-			action_tl_frame_transition(graph_trans[gi])
+		if (draw_button_icon("timelineinterp" + interp_labels[gi], _ix, _iy, 24, 24, gactive, null, null, tl_edit = null, "transition" + (gi < 2 ? interp_trans[gi] : "easequad")))
+			action_tl_frame_transition(interp_trans[gi])
 		// stock transition icon on top, always visible (small map
 		// sprite is 24x24, top-left origin; scale to UI size)
 		var _col = gactive ? c_accent : c_text_main;
 		var _iscale = ui_px(24) / 24;
-		draw_image(transition_texture_small_map[?graph_trans[gi]], 0, _ix, _iy, _iscale, _iscale, _col, (tl_edit = null ? 0.35 : 1))
+		draw_image(transition_texture_small_map[?interp_trans[gi]], 0, _ix, _iy, _iscale, _iscale, _col, (tl_edit = null ? 0.35 : 1))
 		if (tl_edit != null && app_mouse_box(_ix, _iy, 24, 24) && mouse_right_pressed)
 		{
 			// v34: per-icon ease grid like HCl video (right-click
@@ -274,10 +274,6 @@ function tab_timeline()
 	draw_divide_vertical(buttonsx, buttonsy, 24)
 	buttonsx += 4
 	
-	// v29: Graph toggle in right corner
-	if (draw_button_label("v28graph", buttonsx, buttonsy - 4, null, null, timeline_graph_show ? e_button.PRIMARY : e_button.SECONDARY))
-		timeline_graph_show = !timeline_graph_show
-	buttonsx += ui_px(72)
 	// Pop out/back button
 	if (window_get_current() = e_window.MAIN)
 	{
@@ -297,13 +293,6 @@ function tab_timeline()
 	timeline_settings_right_w = (buttonsx - buttonsxstart)
 	content_mouseon = app_mouse_box(barx, bary, barw, barh, "place") && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
 
-	// v28: graph editor replaces the keyframe body (header stays)
-	if (timeline_graph_show)
-	{
-		tab_timeline_graph(content_x, content_y + headerh, content_width, content_height - headerh)
-		return 0
-	}
-	
 	// Empty
 	if (project_file != "" && !instance_exists(obj_timeline) && content_height > 100 && (ds_list_size(timeline_marker_list) = 0))
 	{

@@ -1272,3 +1272,17 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v36_motion_path_bent_sim.py ALL PASS; motion_paths +
   v30 sims ALL PASS (v29 sim check 2 obsolete since v35 icons).
   Not GUI-verified.
+
+## v37 graph editor removed (code only)
+- Brooks: "scrap the graph editor it very laggy". Removed
+  tab_timeline_graph script + yyp registration, Graph toggle in the
+  timeline header, graph state in timeline startup, graph* language
+  labels, and the graph sims (graph_editor/v31/v32).
+- Kept: timeline-header interpolation icons (stock/HCl, v35) with
+  right-click ease-family grid (v34) -- icon vars renamed
+  graph_trans/graph_labels -> interp_trans/interp_labels; motion
+  paths incl. v36 bent-half/stutter fixes; stock draw_bezier_graph
+  keyframe ease preview (upstream, not the graph editor).
+- Proof: tools/v37_no_graph_editor_sim.py ALL PASS (removal + kept
+  features + no dangling refs in GmProject); v34/v35/v36/motion
+  path/v30 sims ALL PASS. Not GUI-verified.
