@@ -6,6 +6,31 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40.4 (2026-12-28)
+
+### New in v40.4
+
+- Modelbench CB vertex edited models now render with their vertex
+  offsets, including under bend, like in MICB.
+- Copy Position Rotate is now its own setting, separate from the MICB
+  child behaviour. Imported MICB, HCl and Vexel rigs work as authored:
+  the controller follows the bent body without its orientation being
+  overwritten. Position still moves and orbits with the target whether
+  Rotate is on or off.
+- Constraint evaluation now works like MICB: a first pass with authored
+  values and Bend IK, then a second pass that applies the constraints.
+  Cycles read the first pass result instead of looping, so rigs behave
+  the same as in MICB, and children and dependents still settle in the
+  same frame with no lag.
+- The gizmo and axis guide settings moved into a dropdown in Settings,
+  Controls. The dropdown is hidden when Blender modal controls are off,
+  and those settings only apply while modal controls are on. With modal
+  controls off, the default gizmos follow the transform tool modes, and
+  the position and rotation gizmos follow the transform orientation.
+- Position now has a mirror button with the same icon as Rotation. Both
+  mirror icons fade away with the other icons when the mouse moves off.
+- Everything from v40.3, v40.2, v40.1, v40, v39 and v38 below is included.
+
 ## v40.3 (2026-12-28)
 
 Download `MI-B-Controls-Windows-v40.3.zip` from the GitHub release, unzip
