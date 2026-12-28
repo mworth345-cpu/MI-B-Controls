@@ -6,6 +6,30 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v39 (2026-12-28)
+
+Download `MI-B-Controls-Windows-v39.zip` from the GitHub release, unzip it
+anywhere, and run `Mine-imator.exe`. No installer. Your existing
+Mine-imator install is untouched, this is a separate folder.
+
+### New in v39
+
+- **Forced compatibility**: projects and files saved by builds using a
+  newer project format (for example HCl 35 or Vexel 45) now open here
+  instead of being refused. A dialog says: "This file was made with a
+  newer version of Mine-imator. Forced compatibility is enabled .( some
+  things may break.)" Press **OK** to open it anyway, or **Cancel** to
+  cancel the import and leave your current project untouched.
+- Unknown values from newer builds are ignored on load. Newer features
+  may break, and saving writes project format 34, so newer data can be
+  lost on save. Keep the original file if it must go back to HCl or
+  Vexel.
+- Everything from v38 below is included: Blender-style G/R/S/B controls,
+  Copy Transform constraints, Bake to keyframes, Drivers, Bend IK,
+  Look-at, Limit, per-object motion paths, keyframe colour tags, UI
+  scaling, gizmo and axis guide options, performance options, and the
+  optional MCP bridge (off by default).
+
 ## v38: first public compiled release (2026-12-28)
 
 Download `MI-B-Controls-Windows-v38.zip` from the GitHub release, unzip it
@@ -174,8 +198,10 @@ Mine-imator install is untouched, this is a separate folder.
   control the project. There is no password/token.
 
 ### Compatibility and honest caveats
-- Project format 34 (stock Mine-imator 2.x). Projects saved by builds
-  using higher formats (e.g. HCl 35, Vexel 45) won't open here.
+- Project format 34 (stock Mine-imator 2.x). From v39, projects saved
+  by builds using higher formats (for example HCl 35 or Vexel 45) open
+  with forced compatibility after an OK/Cancel warning. Some things may
+  break, and saving writes format 34.
 - Constraint/tag/motion-path values use extra value names stock
   Mine-imator ignores on load, **Bake to keyframes** before sharing a
   project with stock/other builds if the motion must survive there.
