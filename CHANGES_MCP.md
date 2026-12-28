@@ -1775,3 +1775,14 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   ROT_Z flip) it makes a full left-right mirror.
 - Proof: tools/v58_position_mirror_sim.py ALL PASS; v33 mirror
   button sim ALL PASS. Not GUI-verified, not compiled.
+
+## v59 mirror icons fade with cluster (code only)
+- Position and Rotation mirror icons now disappear when the
+  mouse is away, like the copy/paste/reset icons beside them
+  (Brooks 2026-12-28). tab_frame_editor_buttons() returns the
+  section hover alpha it captured on entry; both mirror buttons
+  draw with it and restore full alpha after. Supersedes the v33
+  always-visible choice, without reviving its bug (alpha is the
+  captured section value, not the stale microani_arr).
+- Proof: tools/v59_mirror_icon_fade_sim.py ALL PASS; v58 and
+  v33 sims updated, ALL PASS. Not GUI-verified, not compiled.

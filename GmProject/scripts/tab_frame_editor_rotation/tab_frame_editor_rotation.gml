@@ -6,20 +6,14 @@ function tab_frame_editor_rotation()
 		return 0
 	
 	context_menu_group_temp = e_context_group.ROTATION
-	tab_frame_editor_buttons()
+	var buttons_alpha = tab_frame_editor_buttons()
 	draw_label(text_get("frameeditorrotation"), dx, dy + 12, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
 	
 	// v22 Mirror-values button, icon only (Brooks 2026-12-27: shape is
 	// self-explanatory): same 24x24 size, 28px spacing, tooltip only.
-	// v33: always visible. It used to fade with
-	// microani_arr[e_microani.HOVER] read here, but by this point
-	// tab_frame_editor_buttons() has overwritten microani_arr with the
-	// last cluster button it drew (copy), so the mirror only appeared
-	// while hovering copy -- and stayed invisibly clickable otherwise.
-	// The section hover alpha the cluster uses is captured inside
-	// tab_frame_editor_buttons() before it draws anything; it is not
-	// available here, so draw at full alpha instead.
-	draw_set_alpha(1)
+	// v59: fade with cluster. buttons() returns section hover alpha
+	// captured before drawing (microani_arr overwritten after).
+	draw_set_alpha(buttons_alpha)
 	if (draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v22rotationmirrortip"))
 		action_tl_frame_rot_mirror()
 	draw_set_alpha(1)

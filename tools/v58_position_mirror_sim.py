@@ -22,7 +22,7 @@ chk("same icon format as rotation",
     'draw_button_icon("frameeditorpositionmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v58positionmirrortip")' in pos
     and 'draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY' in rot)
 block = pos[pos.index("v58 Mirror-values"):pos.index("dy += 26")]
-chk("full alpha, restored after", block.count("draw_set_alpha(1)")==2 and "microani_arr" not in block)
+chk("fades with cluster, restored after", "draw_set_alpha(buttons_alpha)" in block and block.count("draw_set_alpha(1)")==1)
 chk("button after cluster, before fields",
     pos.index("tab_frame_editor_buttons()") < pos.index("frameeditorpositionmirror") < pos.index("textfield_group_add"))
 chk("action wired", "action_tl_frame_pos_mirror()" in pos)

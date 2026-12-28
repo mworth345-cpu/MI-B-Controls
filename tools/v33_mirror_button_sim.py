@@ -49,11 +49,11 @@ chk("mirror drawn after the cluster in rotation section",
     rot.index("tab_frame_editor_buttons()") < rot.index("frameeditorrotationmirror"))
 
 # --- the fix ---
-mirror_block = rot[rot.index("v33: always visible"):rot.index("dy += 26")]
+mirror_block = rot[rot.index("v59: fade with cluster"):rot.index("dy += 26")]
 chk("mirror no longer fades with microani hover",
     "draw_set_alpha(microani_arr" not in mirror_block)
-chk("mirror drawn at full alpha", "draw_set_alpha(1)" in mirror_block)
-chk("alpha restored after mirror", mirror_block.count("draw_set_alpha(1)") == 2)
+chk("mirror fades with cluster alpha (v59)", "draw_set_alpha(buttons_alpha)" in mirror_block)
+chk("alpha restored after mirror", mirror_block.count("draw_set_alpha(1)") == 1)
 chk("mirror button itself unchanged (pos/icon/tip/action)",
     'draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v22rotationmirrortip")' in rot
     and "action_tl_frame_rot_mirror()" in rot)

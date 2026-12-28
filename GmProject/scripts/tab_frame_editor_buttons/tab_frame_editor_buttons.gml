@@ -46,4 +46,5 @@ function tab_frame_editor_buttons()
 	bx -= 28
 	
 	draw_set_alpha(1)
+	return alpha
 }

@@ -6,13 +6,13 @@ function tab_frame_editor_position()
 		return 0
 	
 	context_menu_group_temp = e_context_group.POSITION
-	tab_frame_editor_buttons()
+	var buttons_alpha = tab_frame_editor_buttons()
 	draw_label(text_get("frameeditorposition"), dx, dy + 12, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
 
 	// v58 Mirror-values button, same icon format as Rotation (Brooks
 	// 2026-12-28): icon only, 24x24, same header spot, tooltip only,
-	// drawn at full alpha (see tab_frame_editor_rotation v33 note).
-	draw_set_alpha(1)
+	// fades with cluster like other icons (v59).
+	draw_set_alpha(buttons_alpha)
 	if (draw_button_icon("frameeditorpositionmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v58positionmirrortip"))
 		action_tl_frame_pos_mirror()
 	draw_set_alpha(1)
