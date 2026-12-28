@@ -182,6 +182,11 @@ function tab_settings_controls()
 	draw_switch("settingsmotionpathfreezedrag", dx, dy, setting_motion_path_freeze_drag, action_setting_motion_path_freeze_drag, "settingsmotionpathfreezedragtip")
 	tab_next()
 
+	// v51 (Brooks): motion path frame-number display scale
+	tab_control_dragger()
+	draw_dragger("settingsmotionpathnumberscale", dx, dy, dragger_width, setting_motion_path_number_scale, 0.05, 0.5, 3, 1, 0, tab.controls.tbx_motion_path_number_scale, action_setting_motion_path_number_scale, null, true, false, "settingsmotionpathnumberscaletip")
+	tab_next()
+
 	// v11: gizmo appearance (Tool = follow tool mode, Always = even when
 	// the tool/separate mode hides it, Hidden = never; modal keys still
 	// work, viewport overlays toggle still hides everything)

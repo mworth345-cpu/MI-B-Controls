@@ -112,6 +112,7 @@ function settings_save()
 	json_save_var_bool("axis_guides", setting_axis_guides)
 	json_save_var_bool("motion_paths", setting_motion_paths)
 	json_save_var_bool("motion_path_freeze_drag", setting_motion_path_freeze_drag) // v45
+	json_save_var("motion_path_number_scale", setting_motion_path_number_scale) // v51
 	json_save_var("axis_guides_opacity", setting_axis_guides_opacity)
 	json_save_var("axis_guides_length", setting_axis_guides_length)
 	json_save_var_bool("axis_guides_move", setting_axis_guides_move)

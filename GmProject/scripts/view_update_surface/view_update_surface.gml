@@ -432,7 +432,16 @@ function view_update_surface(view, cam)
 								var _numcol = tl_edit.value[e_value.MOTION_PATH_COLOR];
 								if (is_real(_ptag) && _ptag >= 1 && _ptag <= array_length(setting_theme.accent_list))
 									_numcol = setting_theme.accent_list[_ptag - 1];
-								draw_label(string(motion_path_cache_frames[_i]), _px + 4, _py - 4, fa_left, fa_bottom, _numcol, 1, font_caption)
+								var _numscale = clamp(setting_motion_path_number_scale, 0.5, 3); // v51 (Brooks): Settings number display scale
+								draw_set_font(font_caption)
+								draw_set_halign(fa_left)
+								draw_set_valign(fa_bottom)
+								var _numoldcol = draw_get_color();
+								draw_set_color(_numcol)
+								draw_text_transformed(_px + 4 * _numscale, _py - 4 * _numscale, string(motion_path_cache_frames[_i]), _numscale, _numscale, 0)
+								draw_set_color(_numoldcol)
+								draw_set_halign(fa_left)
+								draw_set_valign(fa_top)
 							}
 						}
 						_prev = [_px, _py];

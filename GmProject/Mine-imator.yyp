@@ -1420,6 +1420,7 @@
     {"id":{"name":"action_setting_axis_guides","path":"scripts/action_setting_axis_guides/action_setting_axis_guides.yy",},"order":46,},
     {"id":{"name":"action_setting_motion_paths","path":"scripts/action_setting_motion_paths/action_setting_motion_paths.yy",},"order":47,},
     {"id":{"name":"action_setting_motion_path_freeze_drag","path":"scripts/action_setting_motion_path_freeze_drag/action_setting_motion_path_freeze_drag.yy",},"order":47,},
+    {"id":{"name":"action_setting_motion_path_number_scale","path":"scripts/action_setting_motion_path_number_scale/action_setting_motion_path_number_scale.yy",},"order":47,},
     {"id":{"name":"action_setting_axis_guides_opacity","path":"scripts/action_setting_axis_guides_opacity/action_setting_axis_guides_opacity.yy",},"order":46,},
     {"id":{"name":"action_setting_axis_guides_length","path":"scripts/action_setting_axis_guides_length/action_setting_axis_guides_length.yy",},"order":46,},
     {"id":{"name":"action_setting_axis_guides_move","path":"scripts/action_setting_axis_guides_move/action_setting_axis_guides_move.yy",},"order":46,},

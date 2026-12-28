@@ -1583,3 +1583,16 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   cycle bounded, source checks, brace balance); copy
   transform, v26 copy opt, copy rotation, motion paths, v36
   and v44 sims ALL PASS. Not GUI-verified, not compiled.
+
+## v51 motion path number display scale (code only)
+- Brooks: Settings -> Controls gains "Motion path number
+  size" dragger under Freeze motion path while dragging.
+  Scale 0.5 to 3, step 0.05, default 1 (current size),
+  persisted as motion_path_number_scale in interface
+  settings, absent in old saves defaults to 1.
+- Frame numbers on motion paths draw with
+  draw_text_transformed at that scale (offset scales too);
+  tag/keyed filters and colours unchanged.
+- Proof: tools/v51_motion_path_number_scale_sim.py ALL
+  PASS; v45 and motion_paths sims ALL PASS. Not
+  GUI-verified, not compiled.

@@ -3762,6 +3762,8 @@
 		"trackballgizmo": "Trackball rotation gizmo",
 		"trackballgizmotip": "Outer camera-facing ring on the rotation gizmo. Drag it for free/trackball rotation, like pressing R twice.",
 		"motionpathfreezedrag": "Freeze motion path while dragging",
+		"motionpathnumberscale": "Motion path number size",
+		"motionpathnumberscaletip": "Size of the frame numbers shown on motion paths. 1 is the normal size, 2 is double, 0.5 is half.",
 		"motionpathfreezedragtip": "While you drag, bend or modal-transform an object, its motion path stays frozen and updates when you let go, keeping dragging smooth. Turn off to update the path live while dragging (can drop FPS on long animations).",
 		"gizmomove": "Move gizmo",
 		"gizmorotate": "Rotation gizmo",

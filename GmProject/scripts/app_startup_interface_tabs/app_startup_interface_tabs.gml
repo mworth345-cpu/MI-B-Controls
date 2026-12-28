@@ -770,6 +770,7 @@ function app_startup_interface_tabs()
 			tbx_look_sensitivity = new_textbox_decimals()
 			tbx_fast_modifier = new_textbox_decimals()
 			tbx_slow_modifier = new_textbox_decimals()
+			tbx_motion_path_number_scale = new_textbox_decimals() // v51
 		}
 	}
 }

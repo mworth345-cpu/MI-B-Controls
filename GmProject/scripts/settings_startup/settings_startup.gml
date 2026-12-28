@@ -80,6 +80,7 @@ function settings_startup()
 	setting_axis_guides_bend = true // v22: axis guides during modal bend (B)
 	setting_motion_paths = false // v28: Blender-like motion path for selected object (off default, sampling cost)
 	setting_motion_path_freeze_drag = true // v45: ON = path frozen while dragging (v44 FPS fix, default); OFF = live resample while dragging (laggy)
+	setting_motion_path_number_scale = 1 // v51 (Brooks): motion path frame-number display scale, 1 = current size
 	// v22 modal bend / item-10 state (initialised here; the modal
 	// begin/update paths own them from the first gesture on)
 	view_control_bend_snapshot = []

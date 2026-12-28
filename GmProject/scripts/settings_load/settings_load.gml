@@ -151,6 +151,7 @@ function settings_load()
 			setting_axis_guides = value_get_real(interfacemap[?"axis_guides"], setting_axis_guides)
 			setting_motion_paths = value_get_real(interfacemap[?"motion_paths"], setting_motion_paths)
 			setting_motion_path_freeze_drag = value_get_real(interfacemap[?"motion_path_freeze_drag"], setting_motion_path_freeze_drag) // v45: absent in old saves -> default true
+			setting_motion_path_number_scale = clamp(value_get_real(interfacemap[?"motion_path_number_scale"], setting_motion_path_number_scale), 0.5, 3) // v51: absent in old saves -> default 1
 			setting_axis_guides_opacity = value_get_real(interfacemap[?"axis_guides_opacity"], setting_axis_guides_opacity)
 			setting_axis_guides_length = value_get_real(interfacemap[?"axis_guides_length"], setting_axis_guides_length)
 			setting_axis_guides_move = value_get_real(interfacemap[?"axis_guides_move"], setting_axis_guides_move)
