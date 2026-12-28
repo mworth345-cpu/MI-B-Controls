@@ -1207,3 +1207,22 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v31_graph_handles_sim.py ALL PASS; graph/v29/v30
   sims ALL PASS. Not GUI-verified; point/handle drags write
   values directly (no undo entry, same as v28 point drag).
+
+## v32 graph navigation = timeline navigation (code only, not compiled)
+- Brooks: graph nav should work the same way the timeline does.
+  Graph mode returns before tab_timeline's own nav, so it now
+  mirrors it exactly: middle-drag anywhere in the graph body
+  (channels, ruler or plot; previously plot only) enters the same
+  "timelinedrag" busy state, hor_scroll follows mouse_dx 1:1,
+  vertical follows mouse_dy, snap on release, size-all cursor.
+- Wheel matches timeline: plain = vertical (values on plot,
+  channel list over channels), Shift = horizontal frames with the
+  scrollbar wheel step (120 / snap*4) via value_goal smoothing,
+  Ctrl = zoom at cursor with tab_timeline's exact formula and
+  length/marker clamp (goal only, smoothed).
+- Channels scrolling: smoothed wheel scrolling (goal + lerp),
+  middle-drag over the channels panel scrolls the list (frames
+  still pan horizontally), scrollbar strip drag/click scrubs.
+- Proof: tools/v32_graph_nav_sim.py ALL PASS; v31 sim updated for
+  goal-based channel scroll, ALL PASS; graph sim ALL PASS.
+  Not GUI-verified.

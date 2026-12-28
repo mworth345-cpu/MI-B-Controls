@@ -93,8 +93,10 @@ function app_startup_interface_timeline()
 	// v31 graph scroll/pan + transform dropdowns (Brooks)
 	timeline_graph_pan_v = 0 // vertical value pan offset
 	timeline_graph_chan_scroll = 0
+	timeline_graph_chan_scroll_goal = 0 // smoothed wheel scrolling
 	timeline_graph_group_open = array_create(4, true) // Pos/Rot/Scale/Bend dropdowns
 	timeline_graph_panning = false
+	timeline_graph_pan_channels = false // middle-drag started over channels
 
 	timeline_search = ""
 	timeline_rename = null

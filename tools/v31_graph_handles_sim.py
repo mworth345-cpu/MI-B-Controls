@@ -29,7 +29,7 @@ for name in ['"TRANSITION"','"EASE_IN_X"','"EASE_IN_Y"','"EASE_OUT_X"','"EASE_OU
     assert name in lists, name  # stock save names -> stock/Vexel read them
 
 # Scroll/pan: channels wheel, value pan, shift frames, ctrl zoom, middle pan, fit reset
-for s in ['timeline_graph_chan_scroll + mouse_wheel','timeline_graph_pan_v += mouse_wheel',
+for s in ['timeline_graph_chan_scroll_goal + mouse_wheel','timeline_graph_pan_v += mouse_wheel',
           'keyboard_check(vk_shift)','keyboard_check(vk_control)','timeline_graph_panning',
           'timeline.hor_scroll.value - mouse_dx','mouse_dy / max(1, ploth)',
           'timeline_graph_pan_v = 0','chanmin[pci] += timeline_graph_pan_v']:

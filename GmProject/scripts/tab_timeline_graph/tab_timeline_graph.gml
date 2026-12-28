@@ -42,6 +42,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		timeline_graph_normalize = false
 		timeline_graph_pan_v = 0
 		timeline_graph_chan_scroll = 0
+		timeline_graph_chan_scroll_goal = 0
 		timeline.hor_scroll.value = 0
 		timeline.hor_scroll.value_goal = 0
 		if (timeline_length > 0)
@@ -57,6 +58,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	var axisnames = ["X", "Y", "Z"];
 	var axiscolors = [make_color_rgb(244, 63, 94), make_color_rgb(34, 197, 94), make_color_rgb(59, 130, 246)];
 	var tl = tl_edit;
+	var chancontent = gh; // channels content height (fullscreen: no panel)
 	// Channels panel
 	if (chanw > 0)
 		draw_label(text_get("v28graphchannels"), gx + 8, gy + ui_px(16), fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
@@ -71,7 +73,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 
 	// v31: each transform is a dropdown (Position/Rotation/Scale/
 	// Bend); panel scrolls (wheel over panel) when rows overflow.
-	var chancontent = ui_px(52);
+	chancontent = ui_px(52);
 	for (var gg = 0; gg < 4; gg++)
 		chancontent += ui_px(20) + (timeline_graph_group_open[gg] ? ui_px(48) : 0)
 	timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll, 0, max(0, chancontent - gh))
@@ -110,6 +112,12 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		var thumbh = max(16, gh * gh / chancontent);
 		var thumby = gy + (gh - thumbh) * timeline_graph_chan_scroll / max(1, chancontent - gh);
 		draw_box(gx + chanw - 5, thumby, 3, thumbh, false, c_accent, .7)
+		// Drag/click the channels scrollbar strip to scrub the list
+		if (mouse_left && app_mouse_box(gx + chanw - ui_px(12), gy, ui_px(12), gh, "place"))
+		{
+			timeline_graph_chan_scroll = clamp((mouse_y - gy - thumbh / 2) / max(1, gh - thumbh) * (chancontent - gh), 0, chancontent - gh)
+			timeline_graph_chan_scroll_goal = timeline_graph_chan_scroll
+		}
 	}
 
 	}
@@ -143,46 +151,78 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		}
 	if (vmax - vmin < 0.001) { vmax += 0.5; vmin -= 0.5 }
 
-	// v31 scroll/pan: wheel over channels scrolls the channel
-	// list; wheel over plot pans values (other lines), Shift+wheel
-	// scrolls frames, Ctrl+wheel zooms at cursor, middle-drag pans
-	// both axes. Fit icon resets pan/scroll.
+	// v32 navigation = timeline navigation (Brooks): graph mode
+	// returns before tab_timeline's own nav, so mirror it exactly.
+	// Middle-drag anywhere in the graph body (channels, ruler or
+	// plot) enters the same "timelinedrag" busy state: hor_scroll
+	// follows mouse_dx 1:1, vertical follows mouse_dy (values on
+	// the plot, channel list over the channels panel), snap on
+	// release. Wheel: plain = vertical (values / channel list),
+	// Shift = horizontal frames, Ctrl = zoom at cursor -- same
+	// scroll-goal smoothing and zoom formula/clamp as timeline.
 	var vrange = vmax - vmin;
-	if (mouse_wheel != 0 && app_mouse_box(gx, gy, gw, gh, "place"))
+	var graphmouseon = app_mouse_box(gx, gy, gw, gh, "place") && !popup_mouseon && !toast_mouseon && !context_menu_mouseon;
+	var mouseinchannels = (chanw > 0 && mouse_x < plotx && graphmouseon);
+	if (mouse_wheel != 0 && graphmouseon && window_busy = "")
 	{
-		if (chanw > 0 && mouse_x < plotx)
-			timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll + mouse_wheel * ui_px(32), 0, 100000)
-		else if (keyboard_check(vk_control))
+		if (keyboard_check(vk_control))
 		{
+			// Identical to tab_timeline zoom (anchor = plot left,
+			// goal only so micro-animation smoothing applies)
 			var gm = (mouse_wheel = 1 ? .5 : 2);
-			var oldzoom = timeline_zoom;
 			timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)
 			if (timeline_zoom_goal > 1)
 				timeline_zoom_goal = round(timeline_zoom_goal)
-			timeline.hor_scroll.value = max(0, round(timeline.hor_scroll.value + ((mouse_x - plotx + timeline.hor_scroll.value) / oldzoom - (mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom_goal) * timeline_zoom_goal))
-			timeline.hor_scroll.value_goal = timeline.hor_scroll.value
+			timeline.hor_scroll.value_goal = min(
+				max((timeline_length * timeline_zoom_goal), (timeline_marker * timeline_zoom_goal)),
+				round(timeline.hor_scroll.value + ((mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom - (mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom_goal) * timeline_zoom_goal))
 		}
 		else if (keyboard_check(vk_shift))
 		{
-			timeline.hor_scroll.value = max(0, timeline.hor_scroll.value + mouse_wheel * ui_px(60))
-			timeline.hor_scroll.value_goal = timeline.hor_scroll.value
+			// Same step as scrollbar wheel (snap 0 -> 120)
+			if (timeline.hor_scroll.snap_value = 0)
+				timeline.hor_scroll.value_goal += mouse_wheel * 120
+			else
+				timeline.hor_scroll.value_goal += (mouse_wheel * timeline.hor_scroll.snap_value) * 4
 		}
+		else if (mouseinchannels)
+			timeline_graph_chan_scroll_goal = clamp(timeline_graph_chan_scroll_goal + mouse_wheel * ui_px(48), 0, 100000)
 		else
 			timeline_graph_pan_v += mouse_wheel * vrange * 0.1
 	}
-	if (mouse_middle_pressed && app_mouse_box(plotx, ploty, plotw, ploth, "place"))
-		timeline_graph_panning = true
-	if (timeline_graph_panning)
+	// Smooth channel-list scrolling toward its goal
+	timeline_graph_chan_scroll_goal = clamp(timeline_graph_chan_scroll_goal, 0, max(0, chancontent - gh))
+	timeline_graph_chan_scroll += (timeline_graph_chan_scroll_goal - timeline_graph_chan_scroll) * 0.35
+	if (abs(timeline_graph_chan_scroll_goal - timeline_graph_chan_scroll) < 0.5)
+		timeline_graph_chan_scroll = timeline_graph_chan_scroll_goal
+	if (window_busy = "" && mouse_middle_pressed && graphmouseon)
 	{
+		window_focus = "timeline"
+		window_busy = "timelinedrag"
+		timeline_graph_panning = true
+		timeline_graph_pan_channels = mouseinchannels
+	}
+	if (timeline_graph_panning && window_busy = "timelinedrag")
+	{
+		mouse_cursor = cr_size_all
 		if (mouse_middle)
 		{
-			mouse_cursor = cr_size_all
 			timeline.hor_scroll.value = max(0, timeline.hor_scroll.value - mouse_dx)
-			timeline.hor_scroll.value_goal = timeline.hor_scroll.value
-			timeline_graph_pan_v += mouse_dy / max(1, ploth) * vrange
+			if (timeline_graph_pan_channels)
+			{
+				timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll - mouse_dy, 0, max(0, chancontent - gh))
+				timeline_graph_chan_scroll_goal = timeline_graph_chan_scroll
+			}
+			else
+				timeline_graph_pan_v += mouse_dy / max(1, ploth) * vrange
 		}
 		else
+		{
+			timeline.hor_scroll.value = snap(timeline.hor_scroll.value, timeline.hor_scroll.snap_value)
+			window_busy = ""
 			timeline_graph_panning = false
+		}
+		timeline.hor_scroll.value_goal = timeline.hor_scroll.value
 	}
 	// Apply vertical pan to every channel range (drag maths below
 	// uses the same ranges, so points/handles stay exact)
