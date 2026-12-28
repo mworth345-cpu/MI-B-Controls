@@ -1668,3 +1668,27 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   exact, target turn rotates object, own rotation applies,
   stale/cycle guard model, source checks, brace balance);
   v26 sim updated for the new Rotate behaviour.
+
+## v54 Copy Position Rotate off still moves (code only)
+- Brooks: with Rotate disabled the object is still supposed
+  to move, just without rotating. Rotate off was the old
+  non-child delta formula (desired = POS + target world +
+  offset), so a target rotating in place left the object
+  sitting still. Position is now always evaluated in target
+  space (own POS + offset through the target matrix, Bent
+  half included), so the object moves and orbits with the
+  target either way. Rotate only gates the v53 orientation
+  block: on turns the object with the target, off keeps the
+  authored orientation. Offset capture is always the child
+  formula now, so toggling Rotate in either direction
+  recaptures snap-free. Caveat: projects saved with Rotate
+  off under the old delta formula keep their offset values,
+  so their position now orbits with target rotation too;
+  toggling Rotate off and on (or re-picking the target)
+  recaptures the offset at the current position.
+- Proof: tools/v54_copy_pos_rotate_off_sim.py ALL PASS
+  (old delta sits still vs new orbit model, orientation
+  on/off, capture exact, source checks, brace balance);
+  copy_offset_capture sim updated for the removed delta
+  formula; v53, copy transform, copy rotation, v26, v50
+  and undo sims ALL PASS. Not GUI-verified, not compiled.

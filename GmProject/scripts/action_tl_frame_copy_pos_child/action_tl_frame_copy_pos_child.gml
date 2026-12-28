@@ -1,9 +1,11 @@
 /// action_tl_frame_copy_pos_child()
 /// @desc v19 Copy Transform constraint; v23 Child defaults ON
-/// (tl_value_default), non-child kept for delta-copy tricks.
-/// Toggling Child with a target set recaptures the offset for
-/// the new mode first, so switching modes does not jump --
-/// Child + offsets are one undo entry.
+/// (tl_value_default). v54 (Brooks): the toggle is Rotate, and
+/// it only gates orientation. Position always follows in
+/// target space, so Rotate off still moves/orbits with the
+/// target, just without turning. Toggling with a target set
+/// recaptures the offset first, so switching does not jump.
+/// Rotate + offsets are one undo entry.
 
 function action_tl_frame_copy_pos_child()
 {

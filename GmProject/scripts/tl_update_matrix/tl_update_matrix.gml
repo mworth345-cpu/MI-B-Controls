@@ -698,22 +698,20 @@ function tl_update_copy_constraints()
 	var pblend = clamp(value[e_value.COPY_POS_BLEND], 0, 1);
 	if (postarget != null && pblend > 0 && (value[e_value.COPY_POS_X] || value[e_value.COPY_POS_Y] || value[e_value.COPY_POS_Z]))
 	{
-		var desired;
-		if (value[e_value.COPY_POS_CHILD])
+		// v54 (Brooks): position always follows in target space,
+		// Rotate on or off, so a turning target still moves
+		// (orbits) the object. Rotate only decides whether the
+		// object's own orientation turns with the target (the
+		// v53 block below); off keeps the authored orientation.
+		// Before, Rotate off was a plain translation delta, so a
+		// target rotating in place left the object sitting still.
+		var tmat2 = array_copy_1d(postarget.matrix);
+		if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
 		{
-			// Child: own POS + offset expressed in target space
-			var tmat2 = array_copy_1d(postarget.matrix);
-			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
-			{
-				var bendangle2 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
-				tmat2 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle2), tmat2)
-			}
-			desired = point3D_mul_matrix(point3D(driver_eval_pos_x + value[e_value.COPY_POS_OFFSET_X], driver_eval_pos_y + value[e_value.COPY_POS_OFFSET_Y], driver_eval_pos_z + value[e_value.COPY_POS_OFFSET_Z]), tmat2) // v26: post-driver base (MICB authored POS; Drivers compose, not overwritten)
+			var bendangle2 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
+			tmat2 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle2), tmat2)
 		}
-		else
-			desired = point3D(driver_eval_pos_x + postarget.matrix[MAT_X] + value[e_value.COPY_POS_OFFSET_X],
-				driver_eval_pos_y + postarget.matrix[MAT_Y] + value[e_value.COPY_POS_OFFSET_Y],
-				driver_eval_pos_z + postarget.matrix[MAT_Z] + value[e_value.COPY_POS_OFFSET_Z])
+		var desired = point3D_mul_matrix(point3D(driver_eval_pos_x + value[e_value.COPY_POS_OFFSET_X], driver_eval_pos_y + value[e_value.COPY_POS_OFFSET_Y], driver_eval_pos_z + value[e_value.COPY_POS_OFFSET_Z]), tmat2); // v26: post-driver base (MICB authored POS; Drivers compose, not overwritten)
 		if (value[e_value.COPY_POS_X])
 			matrix[MAT_X] = lerp(matrix[MAT_X], desired[X], pblend)
 		if (value[e_value.COPY_POS_Y])
@@ -1058,26 +1056,20 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 	{
 		// desired world pos = current world pos (matrix translation)
 		var cur = point3D(own.matrix[MAT_X], own.matrix[MAT_Y], own.matrix[MAT_Z]);
-		var child = own.value[e_value.COPY_POS_CHILD];
-		if (child_override != null)
-			child = child_override
-		if (child)
+		// v54: position is always in target space (Rotate only
+		// gates orientation), so capture is always the child
+		// formula and child_override no longer changes it. That
+		// keeps toggling Rotate snap-free in both directions.
+		// desired = (POS + offset) in target space, so
+		// offset = inverse(target matrix) * current - POS.
+		var tmat = array_copy_1d(target.matrix);
+		if (target.type = e_tl_type.BODYPART && own.value[e_value.COPY_POS_BEND] && target.model_part != null && target.model_part.bend_part != null)
 		{
-			// Child: desired = (POS + offset) in target space, so
-			// offset = inverse(target matrix) * current - POS.
-			var tmat = array_copy_1d(target.matrix);
-			if (target.type = e_tl_type.BODYPART && own.value[e_value.COPY_POS_BEND] && target.model_part != null && target.model_part.bend_part != null)
-			{
-				var bendangle = vec3(target.value_inherit[e_value.BEND_ANGLE_X], target.value_inherit[e_value.BEND_ANGLE_Y], target.value_inherit[e_value.BEND_ANGLE_Z]);
-				tmat = matrix_multiply(model_part_get_bend_matrix(target.model_part, bendangle, point3D(0, 0, 0)), tmat)
-			}
-			var local = point3D_mul_matrix(cur, matrix_inverse(tmat));
-			return point3D(local[X] - own.driver_eval_pos_x, local[Y] - own.driver_eval_pos_y, local[Z] - own.driver_eval_pos_z) // v26: matches post-driver base
+			var bendangle = vec3(target.value_inherit[e_value.BEND_ANGLE_X], target.value_inherit[e_value.BEND_ANGLE_Y], target.value_inherit[e_value.BEND_ANGLE_Z]);
+			tmat = matrix_multiply(model_part_get_bend_matrix(target.model_part, bendangle, point3D(0, 0, 0)), tmat)
 		}
-		// Non-child: desired = POS + target world + offset
-		return point3D(cur[X] - own.driver_eval_pos_x - target.matrix[MAT_X],
-			cur[Y] - own.driver_eval_pos_y - target.matrix[MAT_Y],
-			cur[Z] - own.driver_eval_pos_z - target.matrix[MAT_Z])
+		var local = point3D_mul_matrix(cur, matrix_inverse(tmat));
+		return point3D(local[X] - own.driver_eval_pos_x, local[Y] - own.driver_eval_pos_y, local[Z] - own.driver_eval_pos_z) // v26: matches post-driver base
 	}
 	if (target_value = e_value.ROT_TARGET)
 	{

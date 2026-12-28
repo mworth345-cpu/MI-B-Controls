@@ -179,8 +179,9 @@ deflt = read("GmProject/scripts/tl_value_default/tl_value_default.gml")
 seg = deflt[deflt.find("case e_value.COPY_POS_BLEND:"):]
 check("COPY_POS_CHILD defaults ON (return 1 group)",
       "case e_value.COPY_POS_CHILD:" in seg[:seg.find("return 1")])
-check("non-child mode kept in evaluation (delta formula)",
-      "driver_eval_pos_x + postarget.matrix[MAT_X]" in upd) # v26 post-driver base
+check("v54: position always target-space, no delta formula",
+      "driver_eval_pos_x + postarget.matrix[MAT_X]" not in upd
+      and "point3D_mul_matrix(point3D(driver_eval_pos_x" in upd)
 tog = read("GmProject/scripts/action_tl_frame_copy_pos_child/"
            "action_tl_frame_copy_pos_child.gml")
 cap = tog.find("copy_constraint_capture_offset(e_value.POS_TARGET, "
@@ -190,8 +191,9 @@ check("child toggle recaptures before history start (one undo)",
 check("child toggle writes child + offsets in same action",
       "tl_value_set(e_value.COPY_POS_CHILD, _child, false)" in tog and
       "tl_value_set(e_value.COPY_POS_OFFSET_X + i, _off[i], false)" in tog)
-check("capture honours child_override",
-      "if (child_override != null)" in upd and "child = child_override" in upd)
+check("v54: capture always child formula, override inert",
+      "child_override no longer changes it" in upd
+      and "child = child_override" not in upd)
 
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES")
 sys.exit(1 if fails else 0)

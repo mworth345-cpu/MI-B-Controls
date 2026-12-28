@@ -142,7 +142,9 @@ Mine-imator install is untouched, this is a separate folder.
   you, no jumping.
 - **Rotate** orbits the position around the target and rotates the object
   with it, composed with your object's own rotation keys so they still
-  work. Copy Rotation with its own target stays in charge of orientation.
+  work. With Rotate off the position still moves and orbits with the
+  target, the object just does not turn. Copy Rotation with its own
+  target stays in charge of orientation.
   **Bent half** follows the bent half of a limb.
 - Cycle protection: an object can't copy itself, its own children, or
   form a loop. Everything is keyframable (targets can change
