@@ -1427,3 +1427,19 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   the drag and snaps to the new trajectory on release.
 - Proof: tools/v44_motion_path_drag_fps_sim.py ALL PASS;
   motion-paths/v36/v41/v43 sims ALL PASS. Not GUI-verified.
+
+## v45 motion path: freeze-while-dragging Settings toggle (code only)
+- Brooks: "make this a toggle in setting for the path freeze".
+- Settings -> Controls gains "Freeze motion path while
+  dragging" (after Trackball rotation gizmo), default ON =
+  exactly the v44 behaviour (path frozen during gizmo/modal/
+  GG/cursor/panel/keyframe drags, one resample on release).
+  OFF = never defer: the path resamples live every drag frame
+  (the v44 FPS cost) for a live-updating path.
+- setting_motion_path_freeze_drag persisted as
+  "motion_path_freeze_drag" in interface settings; absent in
+  old saves -> default true. New action script registered in
+  yyp; label+tip under settings/ in english.milanguage.
+- Proof: tools/v45_motion_path_freeze_toggle_sim.py ALL PASS;
+  v44/motion-paths/v43/v41/v36/v30 sims ALL PASS. Not
+  GUI-verified.

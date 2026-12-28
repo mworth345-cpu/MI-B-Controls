@@ -177,6 +177,11 @@ function tab_settings_controls()
 	draw_switch("settingstrackballgizmo", dx, dy, setting_trackball_gizmo, action_setting_trackball_gizmo, "settingstrackballgizmotip")
 	tab_next()
 
+	// v45: motion path freeze while dragging (v44 FPS fix as a toggle)
+	tab_control_switch()
+	draw_switch("settingsmotionpathfreezedrag", dx, dy, setting_motion_path_freeze_drag, action_setting_motion_path_freeze_drag, "settingsmotionpathfreezedragtip")
+	tab_next()
+
 	// v11: gizmo appearance (Tool = follow tool mode, Always = even when
 	// the tool/separate mode hides it, Hidden = never; modal keys still
 	// work, viewport overlays toggle still hides everything)

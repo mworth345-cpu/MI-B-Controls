@@ -79,6 +79,7 @@ function settings_startup()
 	setting_trackball_gizmo_default_off = true // v23: one-time migration marker (fresh install already off; see settings_load)
 	setting_axis_guides_bend = true // v22: axis guides during modal bend (B)
 	setting_motion_paths = false // v28: Blender-like motion path for selected object (off default, sampling cost)
+	setting_motion_path_freeze_drag = true // v45: ON = path frozen while dragging (v44 FPS fix, default); OFF = live resample while dragging (laggy)
 	// v22 modal bend / item-10 state (initialised here; the modal
 	// begin/update paths own them from the first gesture on)
 	view_control_bend_snapshot = []
