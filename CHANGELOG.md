@@ -6,6 +6,21 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40.6 (2026-12-28)
+
+### New in v40.6
+
+- Copy Position Rotate on now also rotates the object with the target,
+  on top of moving and orbiting with it. Your own rotation keys still
+  apply on top, and toggling Rotate recaptures the offset so nothing
+  jumps. Rotate off is unchanged: only the position is copied.
+- The main part is isolated from that rotation. Bend IK reads the
+  controller rotation you authored, not the rotated copy, so a torso
+  controller can rotate with the body while the body still bends once
+  from your authored rotation and never amplifies.
+- Everything from v40.5, v40.4, v40.3, v40.2, v40.1, v40, v39 and
+  v38 below is included.
+
 ## v40.5 (2026-12-28)
 
 ### New in v40.5
