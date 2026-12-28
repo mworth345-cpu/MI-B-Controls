@@ -1443,3 +1443,28 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v45_motion_path_freeze_toggle_sim.py ALL PASS;
   v44/motion-paths/v43/v41/v36/v30 sims ALL PASS. Not
   GUI-verified.
+
+## v46 motion path: 3D cursor stutter fix (code only)
+- Brooks: path still stutters moving its 3D cursor despite the
+  freeze. Two root causes, neither the freeze defer itself:
+  1. Ring hit-test compared mouse_x/mouse_y (window coords)
+     with the ring's content coords -- off by content_x/y, so
+     the ring drag never started and the click fell through
+     to viewclick/camera/gizmo. Now mouse_x - content_x like
+     every other overlay hit-test, content_mouseon guard, and
+     window_busy = "motionpathcursordrag" while dragging so
+     click/camera/gizmo handling cannot fight it. Dragged
+     offset persisted to the keyframe on release (undoable);
+     before it lived only in value[] and was lost on save.
+     No per-frame cache_sig clear (origin is in the sig:
+     freeze-on resamples once after release, freeze-off live).
+  2. Origin X/Y/Z and Range frames draggers: draw_dragger
+     calls script(delta, true) but the actions ignored add
+     and set the value to the delta itself, so the origin
+     oscillated frame to frame while dragging. Actions now
+     take (val, add = false), pass add to tl_value_set like
+     action_tl_frame_pos, combine=true (one undo per drag).
+- Proof: tools/v46_motion_path_cursor_stutter_sim.py ALL
+  PASS (old oscillation vs new monotonic model, hit-test
+  coords, source checks); v44/v45/motion-paths/v30 sims ALL
+  PASS. Not GUI-verified.

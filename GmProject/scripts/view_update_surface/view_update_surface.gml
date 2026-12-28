@@ -452,19 +452,44 @@ function view_update_surface(view, cam)
 						var _ox = (_oc[X] + 1) * view_overlay_scale_x; var _oy = (_oc[Y] + 1) * view_overlay_scale_y;
 						draw_circle_ext(_ox, _oy, 9 * view_overlay_scale_x, true, 32, tl_edit.value[e_value.MOTION_PATH_COLOR], 1)
 						draw_circle_ext(_ox, _oy, 2 * view_overlay_scale_x, false, 16, tl_edit.value[e_value.MOTION_PATH_COLOR], 1)
-						if (mouse_left_pressed && point_distance(mouse_x, mouse_y, _ox / view_overlay_scale_x, _oy / view_overlay_scale_y) < 14)
+						// v46 (Brooks): hit-test was mouse_x/mouse_y (window
+						// coords) against _ox/_oy (content coords), off by
+						// content_x/content_y, so the ring drag never started
+						// and the click fell through to viewclick/camera/gizmo.
+						// Every other overlay hit-test uses mouse_x - content_x.
+						// Grabbing also sets window_busy so view_update click/
+						// camera handling and gizmo continuation cannot fight
+						// the drag (suffix "drag" keeps the v44/v45 freeze).
+						if (mouse_left_pressed && content_mouseon && point_distance(mouse_x - content_x, mouse_y - content_y, _ox / view_overlay_scale_x, _oy / view_overlay_scale_y) < 14)
+						{
 							motion_path_cursor_drag = true
+							window_busy = "motionpathcursordrag"
+						}
 					}
 					if (motion_path_cursor_drag)
 					{
 						if (mouse_left)
 						{
+							// Direct value edit while dragging (smooth, no
+							// history spam); persisted on release below. No
+							// cache_sig clear: origin is in the signature, so
+							// freeze-on resamples once after release and
+							// freeze-off resamples live.
 							tl_edit.value[e_value.MOTION_PATH_ORIGIN_X] += mouse_dx * 0.05
 							tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z] -= mouse_dy * 0.05
-							motion_path_cache_sig = ""
 							project_changed = true
 						}
-						else motion_path_cursor_drag = false
+						else
+						{
+							motion_path_cursor_drag = false
+							if (window_busy = "motionpathcursordrag")
+								window_busy = ""
+							// v46: write dragged offset into the keyframe
+							// (undoable); before it lived only in value[]
+							// and was lost on save/reload.
+							action_tl_frame_motion_path_origin_x(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], false)
+							action_tl_frame_motion_path_origin_z(tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z], false)
+						}
 					}
 				}
 				// v12 axis guide lines (Brooks): modal G/R/S red/green/blue
