@@ -6,6 +6,24 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40.5 (2026-12-28)
+
+### New in v40.5
+
+- Constraint target pickers work like MICB: an object cannot target
+  itself or its own children, but constraint cycles between separate
+  objects are still allowed.
+- The Blender style modal controls toggle now sits directly above the
+  Gizmos and guides dropdown in Settings, Controls.
+- Copy Position Rotate now matches MICB exactly. Rotate on: the
+  position is evaluated in target space, so the object moves and orbits
+  with the target and its orientation is never overwritten. Rotate off:
+  only the position is copied, so the object moves with the target but
+  does not orbit or rotate. Toggling Rotate recaptures the offset so
+  nothing jumps.
+- Everything from v40.4, v40.3, v40.2, v40.1, v40, v39 and v38 below
+  is included.
+
 ## v40.4 (2026-12-28)
 
 ### New in v40.4
