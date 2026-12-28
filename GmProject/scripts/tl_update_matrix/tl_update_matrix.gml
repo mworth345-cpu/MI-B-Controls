@@ -31,19 +31,57 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// also covers Limit-only timelines (no target to watch).
 	if (start = 0)
 		copy_constraint_mark_dirty()
-	
+
+	// v66 (Brooks): v39 copy transform semantics unchanged,
+	// only the evaluation order is faster to register. Children
+	// of a constrained object used to trail it by a frame when
+	// the loop had already passed them (they were only marked
+	// dirty when the parent evaluated). Descendants are now
+	// pre-marked in copy_constraint_mark_dirty, a dirty parent
+	// or target ancestor evaluates first below, and this bounded
+	// settle repeat catches anything marked mid-pass after the
+	// loop passed it. It breaks as soon as nothing is dirty, so
+	// a normal pass costs one extra list scan. Inherit-pose and
+	// path timelines clear their flag when delayed, so they
+	// never keep the settle alive.
+	var _settle_pass = 0;
+	repeat (4)
+	{
+	_settle_pass++
+	if (_settle_pass > 1 && start = 0)
+		copy_constraint_mark_dirty()
+
 	for (var i = start; i < tlamount; i++)
 	{
 		curtl = app.project_timeline_list[|i]
 		
-		// Update children
-		if (updateik && !updatepose && (curtl.type = e_tl_type.CHARACTER || curtl.type = e_tl_type.SPECIAL_BLOCK || curtl.type = e_tl_type.MODEL))
+		// Update children (collect inherit-pose once, not per settle pass)
+		if (_settle_pass = 1 && updateik && !updatepose && (curtl.type = e_tl_type.CHARACTER || curtl.type = e_tl_type.SPECIAL_BLOCK || curtl.type = e_tl_type.MODEL))
 			for (var t = 0; t < ds_list_size(curtl.tree_list); t++)
 				if (curtl.tree_list[|t].inherit_pose)
 					array_add(app.project_inherit_pose_array, curtl.tree_list[|t])
 		
 		if (!curtl.update_matrix)
 			continue
+
+		// v66: parent first. A child must never evaluate with its
+		// parent's old matrix: if an ancestor is still dirty (it
+		// sits later in the list, or only became dirty mid-pass),
+		// evaluate the highest dirty ancestor first. Its pass
+		// updates the children after it, so re-check the flag.
+		if (!array_contains(app.copy_constraint_evaluating, curtl))
+		{
+			var _anc = copy_constraint_dirty_ancestor(curtl);
+			if (_anc != null && !array_contains(app.copy_constraint_evaluating, _anc))
+			{
+				array_add(app.copy_constraint_evaluating, curtl)
+				with (_anc)
+					tl_update_matrix(false, false, false)
+				copy_constraint_evaluating_pop()
+				if (!curtl.update_matrix)
+					continue
+			}
+		}
 
 		// v19: update constraint targets first if they sit later in
 		// the list (MICB read last frame's matrix = one-frame lag /
@@ -66,6 +104,17 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			for (var _ti = 0; _ti < 11; _ti++)
 			{
 				var _tgt = _targets[_ti];
+				// v66: a target whose ancestor is dirty will move
+				// when that ancestor evaluates, even if the target
+				// itself is not marked yet (child of a constrained
+				// object). Update the highest dirty ancestor first
+				// instead of reading the target's old matrix.
+				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && !_tgt.update_matrix)
+				{
+					var _tanc = copy_constraint_dirty_ancestor(_tgt);
+					if (_tanc != null)
+						_tgt = _tanc
+				}
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(app.copy_constraint_evaluating, _tgt))
 				{
 					array_add(app.copy_constraint_evaluating, curtl)
@@ -532,9 +581,23 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			update_matrix = false
 		}
 	}
-	
+
+	// v66 settle: anything still dirty was marked after the loop
+	// passed it (child of a constrained object, dependent of a
+	// mid-pass update). Repeat so it registers this frame.
+	var _any_dirty = false;
+	for (var _si = start; _si < tlamount; _si++)
+		if (app.project_timeline_list[|_si].update_matrix)
+		{
+			_any_dirty = true
+			break
+		}
+	if (!_any_dirty)
+		break
+	}
+
 	update_matrix = false
-	
+
 	if (updateik)
 	{
 		if (app.project_ik_part_array = null)
@@ -659,50 +722,109 @@ function tl_update_copy_constraints()
 }
 
 
+/// copy_constraint_dirty_ancestor(tl)
+/// @desc v66: highest dirty ancestor of tl, or null. A timeline
+/// with a dirty ancestor will move when that ancestor evaluates,
+/// even if its own flag is still clean (children are only marked
+/// when their parent evaluates).
+function copy_constraint_dirty_ancestor(tl)
+{
+	var found = null;
+	var par = tl.parent;
+	while (par != null && par != app && instance_exists(par))
+	{
+		if (par.update_matrix)
+			found = par
+		par = par.parent
+	}
+	return found
+}
+
+/// copy_constraint_mark_descendants(tl)
+/// @desc v66: mark every descendant of tl dirty, return true if
+/// any was clean. Children of a constrained object move with it,
+/// so they belong in the same pass from the start.
+function copy_constraint_mark_descendants(tl)
+{
+	var changed = false;
+	for (var t = 0; t < ds_list_size(tl.tree_list); t++)
+	{
+		var child = tl.tree_list[|t];
+		if (!child.update_matrix)
+		{
+			child.update_matrix = true
+			changed = true
+		}
+		if (copy_constraint_mark_descendants(child))
+			changed = true
+	}
+	return changed
+}
+
 /// copy_constraint_mark_dirty()
 /// @desc v26: mark constrained timelines whose target (or a
 /// target ancestor) will update this pass, to a fixpoint for
 /// constraint chains. Unchanged constraints are skipped
-/// entirely (their last matrix stands), instead of the v19
-/// blanket re-mark of every constrained timeline per update.
+/// entirely (their last matrix stands). v66: constrained
+/// timelines are collected once, so the fixpoint only rescans
+/// those instead of the whole timeline list, and descendants of
+/// a dirty constrained timeline are pre-marked in the same
+/// fixpoint so children and dependents of children register in
+/// the same frame instead of trailing the parent.
 function copy_constraint_mark_dirty()
 {
 	var amount = ds_list_size(app.project_timeline_list);
+	var constrained = [];
+	for (var i = 0; i < amount; i++)
+	{
+		var tl = app.project_timeline_list[|i];
+		if (tl.value[e_value.POS_TARGET] != null || tl.value[e_value.ROT_TARGET] != null || tl.value[e_value.SCALE_TARGET] != null || tl.value[e_value.BEND_TARGET] != null || tl.value[e_value.BEND_IK_TARGET] != null || tl.value[e_value.LOOK_AT_TARGET] != null || tl.value[e_value.DRIVER1_TARGET] != null || tl.value[e_value.DRIVER2_TARGET] != null || tl.value[e_value.DRIVER3_TARGET] != null || tl.value[e_value.DRIVER4_TARGET] != null || tl.value[e_value.DRIVER5_TARGET] != null)
+			array_add(constrained, tl)
+	}
 	var changed = true;
 	var guard = 0;
+	var descendants_marked = [];
 	while (changed && guard <= amount)
 	{
 		changed = false;
 		guard++
-		for (var i = 0; i < amount; i++)
+		for (var i = 0; i < array_length(constrained); i++)
 		{
-			var tl = app.project_timeline_list[|i];
-			if (tl.update_matrix)
-				continue
-			if (tl.value[e_value.POS_TARGET] = null && tl.value[e_value.ROT_TARGET] = null && tl.value[e_value.SCALE_TARGET] = null && tl.value[e_value.BEND_TARGET] = null && tl.value[e_value.BEND_IK_TARGET] = null && tl.value[e_value.LOOK_AT_TARGET] = null && tl.value[e_value.DRIVER1_TARGET] = null && tl.value[e_value.DRIVER2_TARGET] = null && tl.value[e_value.DRIVER3_TARGET] = null && tl.value[e_value.DRIVER4_TARGET] = null && tl.value[e_value.DRIVER5_TARGET] = null)
-				continue
-			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET]];
-			for (var t = 0; t < 11; t++)
+			var tl = constrained[i];
+			if (!tl.update_matrix)
 			{
-				var tgt = targets[t];
-				if (tgt != null && !instance_exists(tgt))
+				var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET]];
+				for (var t = 0; t < 11; t++)
 				{
-					tl.update_matrix = true // deleted target: re-evaluate guards
-					changed = true
-					break
-				}
-				while (tgt != null && tgt != app && instance_exists(tgt))
-				{
-					if (tgt.update_matrix)
+					var tgt = targets[t];
+					if (tgt != null && !instance_exists(tgt))
 					{
-						tl.update_matrix = true
+						tl.update_matrix = true // deleted target: re-evaluate guards
 						changed = true
 						break
 					}
-					tgt = tgt.parent
+					while (tgt != null && tgt != app && instance_exists(tgt))
+					{
+						if (tgt.update_matrix)
+						{
+							tl.update_matrix = true
+							changed = true
+							break
+						}
+						tgt = tgt.parent
+					}
+					if (tl.update_matrix)
+						break
 				}
-				if (tl.update_matrix)
-					break
+			}
+			// Children move with a constrained parent: pre-mark
+			// them so they register in this pass, and let the
+			// fixpoint pick up dependents of those children.
+			if (tl.update_matrix && !array_contains(descendants_marked, tl))
+			{
+				array_add(descendants_marked, tl)
+				if (copy_constraint_mark_descendants(tl))
+					changed = true
 			}
 		}
 	}

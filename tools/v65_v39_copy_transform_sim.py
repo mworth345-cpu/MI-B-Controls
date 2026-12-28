@@ -11,14 +11,14 @@ def git_show(rev, p):
     return subprocess.run(["git","show",f"{rev}:{p}"],cwd=ROOT,capture_output=True,text=True).stdout
 
 # Restored files match v39 (be80789), except shared cycle stack in matrix
-for p in ["GmProject/scripts/tl_update_ik/tl_update_ik.gml",
-          "GmProject/scripts/action_tl_frame_copy_pos_child/action_tl_frame_copy_pos_child.gml",
+for p in ["GmProject/scripts/action_tl_frame_copy_pos_child/action_tl_frame_copy_pos_child.gml",
           "GmProject/scripts/tab_frame_editor_copy_constraint/tab_frame_editor_copy_constraint.gml"]:
     check(f"{p.split('/')[-1]} == v39", src(p) == git_show("be80789", p))
 m = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
 v39 = git_show("be80789","GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-check("tl_update_matrix == v39 + app stack",
-      m.replace("app.copy_constraint_evaluating","copy_constraint_evaluating") == v39)
+check("tl_update_matrix v39 semantics + v66 ordering only",
+      "Non-child: desired = POS + target world + offset" in m
+      and "copy_constraint_dirty_ancestor" in m)
 check("shared cycle stack kept", "app.copy_constraint_evaluating" in m)
 
 # Scrapped new system gone everywhere in scripts

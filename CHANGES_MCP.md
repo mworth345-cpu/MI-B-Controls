@@ -1942,3 +1942,29 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   v26, v52, v56 vertex, v61 picker, motion paths and bake
   sims ALL PASS (obsolete v53/v63 assertions updated).
   Not GUI-verified, not compiled.
+
+## v66 children register same frame on v39 system (code only)
+- Brooks: keep the v39 copy transform, make children register
+  faster instead of trailing a constrained parent by a frame.
+  Semantics unchanged (Rotate = COPY_POS_CHILD orbit, orientation
+  untouched, picker filters self/children, cycles allowed).
+  Ordering only: descendants of a dirty constrained timeline are
+  pre-marked in copy_constraint_mark_dirty (dependents of those
+  children included in the same fixpoint), a dirty parent or
+  target ancestor evaluates first, a bounded settle repeat (max
+  4, breaks when nothing is dirty) catches mid-pass marks, and
+  tl_update_ik does one full pass instead of a partial pass per
+  part so dependents of IK parts register the same frame.
+- Faster marking: constrained timelines are collected once per
+  copy_constraint_mark_dirty call, so the fixpoint rescans only
+  those instead of the whole timeline list, and each subtree is
+  descendant-marked once per call.
+- Proof: tools/v66_children_same_frame_sim.py ALL PASS (normal
+  order, child-before-parent, dependent-of-child, IK target,
+  cycle bounded, v39 semantics tokens, brace balance); v50 and
+  v65 sims updated for the ordering change, ALL PASS; copy
+  transform/rotation/offset/undo, Bend IK, MICB import, bake,
+  motion paths, v26, v52, v61 and v22 sims ALL PASS.
+  copy_constraint_picker_sim still fails its pre-existing
+  obsolete cycle-guard assertions, unrelated. Not GUI-verified,
+  not compiled.

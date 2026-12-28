@@ -98,7 +98,7 @@ def run_pass(order, new, stack=(), start=0):
             mark_dirty_new(order)
         else:
             mark_dirty_old(order)
-    passes = 2 if new else 1          # v60 two-pass (was v50 settle)
+    passes = 4 if new else 1          # v66 bounded settle
     for settle in range(passes):  # pass 1 authored, pass 2 closure
         if settle > 0 and start == 0:
             mark_dirty_new(order)
@@ -204,7 +204,7 @@ src = (G / "tl_update_matrix/tl_update_matrix.gml").read_text()
 assert "function copy_constraint_dirty_ancestor(tl)" in src
 assert "function copy_constraint_mark_descendants(tl)" in src
 assert "copy_constraint_mark_descendants(tl)" in src
-assert "repeat (_two_pass ? 2 : 1)" in src and "copy_constraint_pass2_closure" in src
+assert "repeat (4)" in src and "_settle_pass" in src  # v66 settle, v39 semantics
 assert "var _anc = copy_constraint_dirty_ancestor(curtl)" in src
 assert "var _tanc = copy_constraint_dirty_ancestor(_tgt)" in src
 assert src.count("{") == src.count("}"), "brace balance tl_update_matrix"
@@ -213,6 +213,6 @@ assert "with (app)\n\t\t\t\ttl_update_matrix(false, false)" in ik
 assert "with (parts[i])" not in ik
 assert ik.count("{") == ik.count("}"), "brace balance tl_update_ik"
 # no em dashes in the new comments (Brooks: looks AI-written)
-assert "\u2014" not in src.split("v50")[1].split("function tl_update_copy_constraints")[0]
+assert "\u2014" not in src.split("v66")[1].split("function tl_update_copy_constraints")[0]
 
 print("v50_copy_pos_children_sim: ALL PASS")
