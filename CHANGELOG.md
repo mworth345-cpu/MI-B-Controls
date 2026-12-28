@@ -6,6 +6,21 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40.1 (2026-12-28)
+
+Download `MI-B-Controls-Windows-v40.1.zip` from the GitHub release, unzip
+it anywhere, and run `Mine-imator.exe`. No installer.
+
+### New in v40.1
+
+- Copy Position Rotate works again: with Rotate on, the object now turns
+  with its target as well as orbiting it. Your own rotation keys and
+  rotation drivers still apply on top, so rigs do not break the way they
+  did in the old Rotate. If a project already has Rotate on, toggle it
+  off and on once (or re-pick the target) so the offset is recaptured
+  and nothing snaps.
+- Everything from v40, v39 and v38 below is included.
+
 ## v40: final version (2026-12-28)
 
 Download `MI-B-Controls-Windows-v40.zip` from the GitHub release, unzip it
