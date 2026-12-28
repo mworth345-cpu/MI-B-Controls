@@ -28,21 +28,4 @@ function project_load_values(map, arr)
 		
 		key = ds_map_find_next(map, key)
 	}
-	
-	// v63 migration: Rotate is MICB COPY_POS_CHILD (on =
-	// target-space orbit, orientation untouched; off =
-	// translation-only copy). Keep the two values in sync
-	// so MICB reads the same state we evaluate. A MICB file
-	// carries CHILD (or neither, both default on) and no
-	// ROTATE: Rotate takes CHILD. A v56-v62 file saved
-	// Rotate off with CHILD forced on, and its position
-	// orbited: Rotate turns back on so the rig keeps its
-	// authored position instead of jumping to the delta
-	// formula with a target-space offset. Unchecking Rotate
-	// now writes CHILD off too, so an explicit off sticks.
-	if (ds_map_exists(map, "COPY_POS_CHILD") && !ds_map_exists(map, "COPY_POS_ROTATE"))
-		arr[@ e_value.COPY_POS_ROTATE] = arr[@ e_value.COPY_POS_CHILD] ? 1 : 0
-	else if (!arr[@ e_value.COPY_POS_ROTATE] && arr[@ e_value.COPY_POS_CHILD])
-		arr[@ e_value.COPY_POS_ROTATE] = 1
-	arr[@ e_value.COPY_POS_CHILD] = arr[@ e_value.COPY_POS_ROTATE] ? 1 : 0
 }

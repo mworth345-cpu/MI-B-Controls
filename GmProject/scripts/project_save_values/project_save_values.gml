@@ -9,13 +9,7 @@ function project_save_values(name, arr, defarr)
 	
 		for (var v = 0; v < e_value.amount; v++)
 		{
-			// v56: COPY_POS_ROTATE is always written, even when
-			// it equals the default. Its presence marks a v56+
-			// file, so the load migration (which infers Rotate
-			// for pre-v56 files from a captured rot offset)
-			// never resurrects an explicit Rotate off. One
-			// bool per keyframe/default; stock/MICB ignore it.
-			if (arr[@ v] != defarr[@ v] || v = e_value.COPY_POS_ROTATE)
+			if (arr[@ v] != defarr[@ v])
 			{
 				if (tl_value_is_bool(v))
 					json_save_var_bool(value_name_list[|v], arr[@ v])

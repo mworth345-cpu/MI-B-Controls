@@ -80,7 +80,7 @@ check("evaluation fn + called before copy bend",
       "function tl_update_bend_ik_constraint()" in mat and
       mat.index("tl_update_bend_ik_constraint()\n") < mat.index("tl_update_copy_bend_constraint()\n"))
 check("target re-marked + updated first (no lag/stale)",
-      "value[e_value.BEND_IK_TARGET] != null" in mat and "update_matrix = true" in mat and "_targets[4]" in mat)
+      "_targets[4] = curtl.value[e_value.BEND_IK_TARGET]" in mat and "update_matrix = true" in mat and "_targets[4]" in mat)
 check("guards: self/deleted/bodypart/bend_part/influence0",
       "iktarget = id" in mat and "model_part.bend_part = null" in mat and "influence = 0" in mat)
 check("Euler branch nearest authored (reference passed)",

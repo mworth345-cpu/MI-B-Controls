@@ -139,7 +139,7 @@ def read(p):
         return f.read()
 upd = read("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
 check("helper exists in tl_update_matrix",
-      "function copy_constraint_capture_offset(target_value, target, child_override = null, rotate_own = false)" in upd)
+      "function copy_constraint_capture_offset(target_value, target, child_override = null)" in upd)
 for name, tv, offv in [("pos", "POS_TARGET", "COPY_POS_OFFSET_X"),
                        ("rot", "ROT_TARGET", "COPY_ROT_OFFSET_X"),
                        ("scale", "SCALE_TARGET", "COPY_SCALE_OFFSET_X"),
@@ -179,23 +179,20 @@ deflt = read("GmProject/scripts/tl_value_default/tl_value_default.gml")
 seg = deflt[deflt.find("case e_value.COPY_POS_BLEND:"):]
 check("COPY_POS_CHILD defaults ON (return 1 group)",
       "case e_value.COPY_POS_CHILD:" in seg[:seg.find("return 1")])
-check("v63: Rotate on target-space, off delta formula",
-      "driver_eval_pos_x + postarget.matrix[MAT_X]" in upd
-      and "point3D_mul_matrix(point3D(driver_eval_pos_x" in upd
-      and "if (value[e_value.COPY_POS_ROTATE])" in upd)
+check("v65 v39: child target-space, non-child delta formula",
+      "if (value[e_value.COPY_POS_CHILD])" in upd
+      and "COPY_POS_ROTATE" not in upd)
 tog = read("GmProject/scripts/action_tl_frame_copy_pos_child/"
            "action_tl_frame_copy_pos_child.gml")
 cap = tog.find("copy_constraint_capture_offset(e_value.POS_TARGET, "
-               "tl_edit.value[e_value.POS_TARGET], _rotate)")
+               "tl_edit.value[e_value.POS_TARGET], _child)")
 check("child toggle recaptures before history start (one undo)",
       0 <= cap < tog.find("tl_value_set_start"))
-check("v63 rotate toggle writes ROTATE + CHILD in sync + offsets",
-      "tl_value_set(e_value.COPY_POS_ROTATE, _rotate, false)" in tog and
-      "tl_value_set(e_value.COPY_POS_CHILD, _rotate, false)" in tog and
+check("v65 v39 toggle writes CHILD + offsets",
+      "tl_value_set(e_value.COPY_POS_CHILD, _child, false)" in tog and
       "tl_value_set(e_value.COPY_POS_OFFSET_X + i, _off[i], false)" in tog)
-check("v63: capture formula follows rotate state",
-      "child_override = null ? own.value[e_value.COPY_POS_ROTATE]" in upd
-      and "cur[X] - own.driver_eval_pos_x - target.matrix[MAT_X]" in upd)
+check("v65 v39: capture formula follows child state",
+      "own.value[e_value.COPY_POS_CHILD]" in upd)
 
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES")
 sys.exit(1 if fails else 0)

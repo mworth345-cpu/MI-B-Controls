@@ -14,7 +14,7 @@ function menu_add_timeline(tl, root, level, menu)
 	// cannot select the object itself or its children (tree
 	// descendants and part_of parts). Pruning here also stops
 	// the recursion into that subtree. Constraint cycles
-	// between separate objects stay allowed (v55/v60 below),
+	// between separate objects stay allowed,
 	// so a controller can still Copy Position a Body whose
 	// Bend IK targets the controller. Drivers keep self
 	// allowed (self-drivers), so only copy/Bend IK/look-at
@@ -22,17 +22,11 @@ function menu_add_timeline(tl, root, level, menu)
 	if (tl != null && menu.menu_copy_constraint && constraint_target_is_self_or_child(tl_edit, tl))
 		return 0
 	
-	// v55 (Brooks): constraint cycles are allowed for every
-	// constraint type. A controller may Copy Position the Body
-	// while the Body Bend IK targets that controller (the
-	// MICB/HCl/Vexel rig), and Copy Rotation/Scale/Bend,
-	// Drivers and Look-at may form cycles too. Evaluation in
-	// tl_update_matrix uses MICB-style two passes (v60):
-	// authored + Bend IK first, constraints second, with the
-	// shared evaluating stack as a safety net. A cycle
-	// back-edge reads the pass 1 matrix instead of recursing,
-	// so a cycle cannot crash, spin or amplify. Self and
-	// children are hidden by the v61 prune above, like MICB.
+	// v65 (Brooks): copy transform evaluation is back to the
+	// v39 system; the picker only filters the object itself
+	// and its children/child parts. Constraint cycles between
+	// separate objects stay allowed, and the shared evaluating
+	// stack in tl_update_matrix stops a cycle recursing.
 	
 	if (tl = null)
 		list_item_add(text_get("timelinenone"), tl)

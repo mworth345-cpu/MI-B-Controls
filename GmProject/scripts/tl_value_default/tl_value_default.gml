@@ -220,7 +220,6 @@ function tl_value_default(valueid)
 		case e_value.BEND_IK_OFFSET_X:
 		case e_value.BEND_IK_OFFSET_Y:
 		case e_value.BEND_IK_OFFSET_Z:
-		case e_value.COPY_POS_ROTATE: return 1 // v63: Rotate on by default, like MICB COPY_POS_CHILD
 		case e_value.LIMIT_POS_MIN_X:
 		case e_value.LIMIT_POS_MIN_Y:
 		case e_value.LIMIT_POS_MIN_Z: return -1000

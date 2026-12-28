@@ -1909,3 +1909,36 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   motion paths, v26, v50, v52, v55 and limit sims ALL PASS.
   drivers_sim still fails its pre-existing obsolete picker
   assertion, unrelated. Not GUI-verified, not compiled.
+
+## v65 copy transform back to v39 system (code only)
+- Brooks: scrap the new copy transform (v50 settle, v53/v54
+  Rotate, v55 cycle settle, v56 Rotate split, v60 two-pass,
+  v63/v64 Rotate) and use the v39 system. tl_update_matrix,
+  tl_update_ik, Copy Position child/target, Copy Rotation
+  target and the copy constraint tab restored from v39
+  (be80789): Rotate is COPY_POS_CHILD again (on = target-space
+  orbit, orientation untouched; off = translation delta).
+  COPY_POS_ROTATE value removed everywhere (enum was appended
+  last, indices stable; CHILD was kept in sync in v63+ files,
+  so their Rotate state survives as CHILD).
+- Picker list filter kept (Brooks): Copy Position/Rotation/
+  Scale/Bend, Bend IK and Look-at pickers and setters filter
+  out the object itself and its children/child parts
+  (constraint_target_is_self_or_child); constraint cycles
+  between separate objects stay allowed.
+- Kept, not part of the scrapped system: shared
+  app.copy_constraint_evaluating stack (v52 cycle crash
+  guard, needed now cycles are pickable), duplicate remap
+  (v49), audit fixes (v52), motion path number scale (v51),
+  vertex support (v56), gizmo dropdown (v57), position
+  mirror + fade (v58/v59), modal toggle move (v62).
+- Caveat: v39 behaviours return, including children possibly
+  trailing a Copy Position parent a frame in some list orders
+  (the v50 fix is part of the scrapped system).
+- Proof: tools/v65_v39_copy_transform_sim.py ALL PASS
+  (restored files match v39, scrapped tokens gone, picker
+  model self/child/grandchild/part blocked, cycle allowed);
+  copy transform/rotation/offset/undo, Bend IK, MICB import,
+  v26, v52, v56 vertex, v61 picker, motion paths and bake
+  sims ALL PASS (obsolete v53/v63 assertions updated).
+  Not GUI-verified, not compiled.

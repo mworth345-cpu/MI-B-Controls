@@ -130,8 +130,7 @@ function view_update_surface(view, cam)
 		// POS/ROT/SCA/BEND, PATH/IK, and the contiguous
 		// ROT_TARGET..LOOK_AT_OFFSET_Z block (Copy Transform,
 		// transition/easing, Copy Bend, Bend IK, Drivers, Limit,
-		// Look-at), plus COPY_POS_ROTATE (v56, appended after
-		// the motion-path values, outside that block).
+		// Look-at).
 		// Parent identity and inherit flags are hashed
 		// too, so reparenting resamples. Unrelated timelines are
 		// skipped, which also keeps the per-frame cost down.
@@ -195,7 +194,7 @@ function view_update_surface(view, cam)
 		// resamples even if the hash terms happened to cancel.
 		var _kf_total = 0;
 		var _pos_sum = 0;
-		var _mp_ranges = [[0, e_value.BEND_ANGLE_Z], [e_value.PATH_OBJ, e_value.IK_ANGLE_OFFSET], [e_value.ROT_TARGET, e_value.LOOK_AT_OFFSET_Z], [e_value.COPY_POS_ROTATE, e_value.COPY_POS_ROTATE]];
+		var _mp_ranges = [[0, e_value.BEND_ANGLE_Z], [e_value.PATH_OBJ, e_value.IK_ANGLE_OFFSET], [e_value.ROT_TARGET, e_value.LOOK_AT_OFFSET_Z]];
 		for (var _ri = 0; _ri < array_length(_mp_rel); _ri++)
 		{
 			var _rtl = _mp_rel[_ri];

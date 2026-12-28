@@ -370,7 +370,6 @@ function app_startup_lists()
 		"MOTION_PATH_KEYED_ONLY",
 		"KEYFRAME_TAG",
 		"MOTION_PATH_FRAME_NUMBER_TAG",
-		"COPY_POS_ROTATE"
 	)
 	
 	// Camera values
