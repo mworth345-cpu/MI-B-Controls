@@ -1741,3 +1741,26 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   tools/v56_copy_pos_rotate_split_sim.py ALL PASS; v50, v53,
   v54, v55, v26, copy offset, undo and MICB import sims ALL
   PASS. Not GUI-verified, not compiled.
+
+## v57 gizmo/guide dropdown, modal-only (code only)
+- Brooks: the Move/Rotation/Scale/Bend gizmo Tool/Always/Hidden
+  rows and the axis guide rows in Settings -> Controls now live
+  in a collapsible "Gizmos and guides" dropdown (open by
+  default), hidden entirely while Blender modal controls are
+  disabled.
+- Those settings only work while Blender modal controls are
+  enabled: with them off, Hidden no longer hides a gizmo, Always
+  no longer shows gizmos outside their tool mode, the trackball
+  ring and axis guides do not draw, and the default gizmos
+  follow the transform tool modes (move/rotate/scale/bend/
+  transform) as stock.
+- Position gizmo now follows the transform orientation
+  (Global/Local/View) like the rotation rings: arrows and
+  planes are drawn in orientation space, axis and plane drags
+  convert back to parent space. Before, arrows were parent
+  space while modal drags moved along orientation axes, and
+  with Blender controls off the default position gizmo ignored
+  orientation. Scale gizmo stays local, as scale axes are.
+- Proof: tools/v57_gizmo_guide_dropdown_sim.py ALL PASS;
+  header_orientation_pivot and modal_axis_viewport sims ALL
+  PASS. Not GUI-verified, not compiled.

@@ -194,67 +194,85 @@ function tab_settings_controls()
 	// (unnecessary instability). Feature/code/dependencies remain,
 	// setting forced off on load; just not visible/toggleable.
 
-	tab_control_togglebutton()
-	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_move = 0, action_setting_gizmo_move)
-	togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_move = 1, action_setting_gizmo_move)
-	togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_move = 2, action_setting_gizmo_move)
-	draw_togglebutton("settingsgizmomove", dx, dy, true, true)
-	tab_next()
+	// v57 (Brooks): gizmo appearance + axis guides live in a
+	// collapsible dropdown, hidden entirely while Blender modal
+	// controls are disabled (they only work while it is enabled;
+	// with it off the default gizmos follow the transform modes).
+	if (setting_blender_modal_controls)
+	{
+		tab_control_switch()
+		draw_button_collapse("gizmosguides", collapse_map[?"gizmosguides"], null, true, "settingsgizmosguides")
+		tab_next()
 
-	tab_control_togglebutton()
-	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_rotate = 0, action_setting_gizmo_rotate)
-	togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_rotate = 1, action_setting_gizmo_rotate)
-	togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_rotate = 2, action_setting_gizmo_rotate)
-	draw_togglebutton("settingsgizmorotate", dx, dy, true, true)
-	tab_next()
+		if (collapse_map[?"gizmosguides"])
+		{
+			tab_collapse_start()
 
-	tab_control_togglebutton()
-	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_scale = 0, action_setting_gizmo_scale)
-	togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_scale = 1, action_setting_gizmo_scale)
-	togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_scale = 2, action_setting_gizmo_scale)
-	draw_togglebutton("settingsgizmoscale", dx, dy, true, true)
-	tab_next()
+			tab_control_togglebutton()
+			togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_move = 0, action_setting_gizmo_move)
+			togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_move = 1, action_setting_gizmo_move)
+			togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_move = 2, action_setting_gizmo_move)
+			draw_togglebutton("settingsgizmomove", dx, dy, true, true)
+			tab_next()
 
-	tab_control_togglebutton()
-	togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_bend = 0, action_setting_gizmo_bend)
-	togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_bend = 1, action_setting_gizmo_bend)
-	togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_bend = 2, action_setting_gizmo_bend)
-	draw_togglebutton("settingsgizmobend", dx, dy, true, true)
-	tab_next()
+			tab_control_togglebutton()
+			togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_rotate = 0, action_setting_gizmo_rotate)
+			togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_rotate = 1, action_setting_gizmo_rotate)
+			togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_rotate = 2, action_setting_gizmo_rotate)
+			draw_togglebutton("settingsgizmorotate", dx, dy, true, true)
+			tab_next()
 
-	draw_tooltip_label("settingsgizmoappearancetip", icons.INFO, e_toast.INFO)
+			tab_control_togglebutton()
+			togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_scale = 0, action_setting_gizmo_scale)
+			togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_scale = 1, action_setting_gizmo_scale)
+			togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_scale = 2, action_setting_gizmo_scale)
+			draw_togglebutton("settingsgizmoscale", dx, dy, true, true)
+			tab_next()
 
-	tab_control_switch()
-	draw_switch("settingsaxisguides", dx, dy, setting_axis_guides, action_setting_axis_guides, "settingsaxisguidestip")
-	tab_next()
+			tab_control_togglebutton()
+			togglebutton_add("settingsgizmotool", null, 0, setting_gizmo_bend = 0, action_setting_gizmo_bend)
+			togglebutton_add("settingsgizmoalways", null, 1, setting_gizmo_bend = 1, action_setting_gizmo_bend)
+			togglebutton_add("settingsgizmohidden", null, 2, setting_gizmo_bend = 2, action_setting_gizmo_bend)
+			draw_togglebutton("settingsgizmobend", dx, dy, true, true)
+			tab_next()
 
-	tab_control_meter()
-	draw_button_menu("settingsaxisguidesopacity", e_menu.LIST, dx, dy, dw, 24, setting_axis_guides_opacity, string(setting_axis_guides_opacity * 100) + "%", action_setting_axis_guides_opacity)
-	tab_next()
+			draw_tooltip_label("settingsgizmoappearancetip", icons.INFO, e_toast.INFO)
 
-	tab_control_meter()
-	draw_button_menu("settingsaxisguideslength", e_menu.LIST, dx, dy, dw, 24, setting_axis_guides_length, string(setting_axis_guides_length), action_setting_axis_guides_length)
-	tab_next()
+			tab_control_switch()
+			draw_switch("settingsaxisguides", dx, dy, setting_axis_guides, action_setting_axis_guides, "settingsaxisguidestip")
+			tab_next()
 
-	tab_control_switch()
-	draw_switch("settingsaxisguidesmove", dx, dy, setting_axis_guides_move, action_setting_axis_guides_move)
-	tab_next()
+			tab_control_meter()
+			draw_button_menu("settingsaxisguidesopacity", e_menu.LIST, dx, dy, dw, 24, setting_axis_guides_opacity, string(setting_axis_guides_opacity * 100) + "%", action_setting_axis_guides_opacity)
+			tab_next()
 
-	tab_control_switch()
-	draw_switch("settingsaxisguidesrotate", dx, dy, setting_axis_guides_rotate, action_setting_axis_guides_rotate)
-	tab_next()
+			tab_control_meter()
+			draw_button_menu("settingsaxisguideslength", e_menu.LIST, dx, dy, dw, 24, setting_axis_guides_length, string(setting_axis_guides_length), action_setting_axis_guides_length)
+			tab_next()
 
-	tab_control_switch()
-	draw_switch("settingsaxisguidesscale", dx, dy, setting_axis_guides_scale, action_setting_axis_guides_scale)
-	tab_next()
+			tab_control_switch()
+			draw_switch("settingsaxisguidesmove", dx, dy, setting_axis_guides_move, action_setting_axis_guides_move)
+			tab_next()
 
-	tab_control_switch()
-	draw_switch("settingsaxisguidesplace", dx, dy, setting_axis_guides_place, action_setting_axis_guides_place)
-	tab_next()
+			tab_control_switch()
+			draw_switch("settingsaxisguidesrotate", dx, dy, setting_axis_guides_rotate, action_setting_axis_guides_rotate)
+			tab_next()
 
-	tab_control_switch()
-	draw_switch("settingsaxisguidesbend", dx, dy, setting_axis_guides_bend, action_setting_axis_guides_bend)
-	tab_next()
+			tab_control_switch()
+			draw_switch("settingsaxisguidesscale", dx, dy, setting_axis_guides_scale, action_setting_axis_guides_scale)
+			tab_next()
+
+			tab_control_switch()
+			draw_switch("settingsaxisguidesplace", dx, dy, setting_axis_guides_place, action_setting_axis_guides_place)
+			tab_next()
+
+			tab_control_switch()
+			draw_switch("settingsaxisguidesbend", dx, dy, setting_axis_guides_bend, action_setting_axis_guides_bend)
+			tab_next()
+
+			tab_collapse_end()
+		}
+	}
 
 
 	// Restore controls

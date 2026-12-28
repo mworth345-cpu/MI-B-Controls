@@ -574,7 +574,7 @@ function view_update_surface(view, cam)
 				// v12 axis guide lines (Brooks): modal G/R/S red/green/blue
 				// through pivot along orientation axes, 50% transparent;
 				// locked axis brighter (0.9) + thicker (3 lines).
-				if (view.gizmos && setting_axis_guides && tl_edit != null && // v23: no guidelines with overlays off
+				if (view.gizmos && setting_blender_modal_controls && setting_axis_guides && tl_edit != null && // v23/v57: no guidelines with overlays or Blender controls off
 					((view_control_modal && ((view_control_modal_mode = "move" && setting_axis_guides_move) || (view_control_modal_mode = "rotate" && setting_axis_guides_rotate) || (view_control_modal_mode = "scale" && setting_axis_guides_scale))) || (place_gg && setting_axis_guides_place)))
 				{
 					// v13 (Brooks): guides anchored at the 3D cursor /

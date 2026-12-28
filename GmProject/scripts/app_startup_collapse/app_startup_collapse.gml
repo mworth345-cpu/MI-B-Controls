@@ -17,6 +17,8 @@ function app_startup_collapse()
 	collapse_register("viewport")
 	collapse_register("timeline")
 	collapse_register("camera")
+	collapse_register("gizmosguides") // v57: gizmo/guide settings dropdown
+	collapse_map[?"gizmosguides"] = true // open by default, as before
 	
 	collapse_register("texfilter")
 	

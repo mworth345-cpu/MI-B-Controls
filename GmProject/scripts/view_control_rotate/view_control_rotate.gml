@@ -38,7 +38,7 @@ function view_control_rotate(view)
 	// grabbable), drawn when setting_trackball_gizmo is on. Full
 	// circle, own hit test/press; drag reuses the free-rotation
 	// snapshot + writer, so it is the same rigid trackball as R,R.
-	if (setting_trackball_gizmo && gizmo_show)
+	if (setting_blender_modal_controls && setting_trackball_gizmo && gizmo_show) // v57: trackball only with Blender controls
 	{
 		var tb_len = len * 1.18;
 		var tb_fwd = vec3_normalize(point3D_sub(cam_to, cam_from));

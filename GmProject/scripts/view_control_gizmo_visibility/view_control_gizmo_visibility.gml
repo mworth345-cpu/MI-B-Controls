@@ -36,6 +36,13 @@ function view_control_gizmo_show(kind)
 	if (view_control_overlay_hidden) // v23: overlays off hides every gizmo
 		return false
 
+	// v57 (Brooks): Tool/Always/Hidden only work while Blender
+	// modal controls are enabled. With them off the default gizmos
+	// follow the transform tool modes (move/rotate/scale/bend/
+	// transform), so nothing is forced Always or Hidden.
+	if (!setting_blender_modal_controls)
+		return true
+
 	if (setting_hide_gizmos_modal && view_control_modal)
 		return false
 
@@ -82,6 +89,9 @@ function view_control_gizmo_draw_end(view, show, firstcontrol, lastcontrol)
 /// skips kinds the surface is about to call itself.
 function view_control_gizmo_always_update(view)
 {
+	if (!setting_blender_modal_controls) // v57: no Always gizmos with modal controls off
+		return 0
+
 	if (setting_gizmo_move != 1 && setting_gizmo_rotate != 1 && setting_gizmo_scale != 1 && setting_gizmo_bend != 1)
 		return 0
 

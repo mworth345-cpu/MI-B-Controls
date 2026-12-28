@@ -13,16 +13,10 @@ function view_control_move(view)
 	arrowstart = ((setting_tool_scale || setting_tool_transform) ? len - len/4 : len/7)
 	arrowend = len
 	
-	// Create matrix
-	with (tl_edit)
-	{
-		// Start from the parent matrix (body part transforms included), restore the position and remove all scaling
-		mat = array_copy_1d(matrix_parent)
-		matrix_remove_scale(mat)
-	}
-	// v15: pivotpos is a local var; other.pivotpos inside with() read an
-	// unset instance var (=0), pinning the gizmo at world centre.
-	mat[MAT_X] = pivotpos[X]; mat[MAT_Y] = pivotpos[Y]; mat[MAT_Z] = pivotpos[Z]
+	// v57: arrows/planes follow the transform orientation
+	// (Global/Local/View), same as the rotation rings, whether
+	// Blender modal controls are on or off.
+	mat = view_control_orientation_move_matrix()
 	
 	// Draw axis arrows (v11: primitives suppressed when hidden, updates still run)
 	var gizmo_show = view_control_gizmo_draw_begin("move");
@@ -59,23 +53,35 @@ function view_control_move(view)
 			// Global/Local/View orientation. Parent orientation: the
 			// excluded component is already ~0, identical result.
 			var modal_plane = (view_control_modal && view_control_modal_plane_axis >= 0);
-			move = vec3_mul_matrix(move, matrix_inverse(mat))
+			move = vec3_mul_matrix(move, matrix_inverse(mat)) // v57: orientation-space coords
 			pos = point3D(0, 0, 0)
 			snapval = (dragger_snap ? setting_snap_size_position : snap_min)
-			
+
+			// Mask the excluded orientation axis and local-snap in
+			// orientation space, then convert to parent space (POS
+			// values live there) through the orientation axes.
 			for (var i = X; i <= Z; i++)
 			{
 				if (!modal_plane && i = Z && view_control_edit = e_view_control.POS_XY)
-					continue
+					move[i] = 0
 				else if (!modal_plane && i = Y && view_control_edit = e_view_control.POS_XZ)
-					continue
+					move[i] = 0
 				else if (!modal_plane && i = X && view_control_edit = e_view_control.POS_YZ)
-					continue
-				
-				// Snap distance? (Local snap)
-				if (!setting_snap_absolute && dragger_snap)
-					move[i] = snap(move[i], snapval)
-				
+					move[i] = 0
+				else if (!setting_snap_absolute && dragger_snap)
+					move[i] = snap(move[i], snapval) // Snap distance (Local snap)
+			}
+			var move_parent = point3D(0, 0, 0);
+			for (var i = X; i <= Z; i++)
+			{
+				var od_axis = view_control_orientation_axis(i)[0]; // parent-space dir
+				for (var j = X; j <= Z; j++)
+					move_parent[j] += od_axis[j] * move[i]
+			}
+			move = move_parent
+
+			for (var i = X; i <= Z; i++)
+			{
 				move[i] /= max(0.0001, tl_edit.value_inherit[e_value.SCA_X + i]) // v14: per-component, axis_edit may be stale
 				
 				// Add object value
@@ -130,9 +136,10 @@ function view_control_move(view)
 			move = vec3(0)
 			axis_edit = view_control_edit - e_view_control.POS_X
 			
-			// Modal controls (Blender-style): orientation axis (screen vec + parent-space dir)
+			// Orientation axis (screen vec + parent-space dir).
+			// v57: always, not only modal, so the default position
+			// gizmo drags along the drawn orientation axis too.
 			var orient_dir = null;
-			if (view_control_modal) // v21: all orientations incl Parent, vec along true +axis
 			{
 				var od = view_control_orientation_axis(axis_edit);
 				orient_dir = od[0]
@@ -146,7 +153,7 @@ function view_control_move(view)
 			// Find move factor
 			vecmouse = vec2(mouse_dx, mouse_dy)
 			vecdot = vec2_dot(vec2_normalize(view_control_vec), vec2_normalize(vecmouse))
-			view_control_move_distance += (vec2_length(vecmouse) / veclen) * len * vecdot * dragger_multiplier * (view_control_modal ? 1 : negate(view_control_flip)) // v21: modal vec is true +axis, flip negation inverted it when gizmo flipped to face camera (mouse left moved object right); stock drag vec is the flipped arrow, keep negation there
+			view_control_move_distance += (vec2_length(vecmouse) / veclen) * len * vecdot * dragger_multiplier // v57: vec is true +axis (modal and default gizmo), no flip negation
 			if (view_control_modal && view_control_modal_numeric_value() != null)
 				view_control_move_distance = view_control_modal_numeric_value()
 			

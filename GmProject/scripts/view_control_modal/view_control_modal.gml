@@ -1191,6 +1191,28 @@ function view_control_orientation_ring_matrix(axis)
 	return mat
 }
 
+/// view_control_orientation_move_matrix()
+/// @desc v57 (Brooks): move gizmo matrix whose local axes are the
+/// Global/Local/View orientation axes (world), centred on the
+/// pivot, so the position gizmo follows the transform orientation
+/// like the rotation rings already did. Before this the arrows and
+/// planes were drawn in parent space while modal drags moved along
+/// orientation axes, and with Blender controls off the default
+/// position gizmo ignored the orientation entirely.
+function view_control_orientation_move_matrix()
+{
+	if (tl_edit = null)
+		return MAT_IDENTITY
+	var ax = view_control_orientation_axis(X)[1];
+	var ay = view_control_orientation_axis(Y)[1];
+	var az = view_control_orientation_axis(Z)[1];
+	var pivot = view_control_pivot_world_current();
+	return [ax[X], ax[Y], ax[Z], 0,
+		ay[X], ay[Y], ay[Z], 0,
+		az[X], az[Y], az[Z], 0,
+		pivot[X], pivot[Y], pivot[Z], 1];
+}
+
 /// view_control_modal_restore_rot()
 /// @desc G (move) must touch POS only. Restore ROT bit-for-bit from the
 /// snapshot taken at modal begin, after every move update and once more
@@ -1843,7 +1865,7 @@ function view_control_bend_guides_draw()
 		return 0
 	if (view_control_overlay_hidden) // v23: no guidelines with overlays off
 		return 0
-	if (!setting_axis_guides || !setting_axis_guides_bend)
+	if (!setting_blender_modal_controls || !setting_axis_guides || !setting_axis_guides_bend) // v57
 		return 0
 	var cen = point3D_project(tl_edit.world_pos, view_proj_matrix, content_width, content_height);
 	if (point3D_project_error)
