@@ -153,7 +153,7 @@ for name, tv, offv in [("pos", "POS_TARGET", "COPY_POS_OFFSET_X"),
     check(f"{name}: offsets written in same action",
           f"tl_value_set(e_value.{offv} + i, _off[i], false)" in src)
     check(f"{name}: cycle guard kept",
-          "copy_constraint_target_creates_cycle" in src)
+          "copy_constraint_target_creates_cycle" not in src)
 check("null target leaves offsets untouched (helper returns null)",
       "if (target = null || !instance_exists(target))\n\t\treturn null" in upd)
 

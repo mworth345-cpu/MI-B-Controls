@@ -44,6 +44,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// after the loop passed it), bounded so cycles cannot
 	// spin. Inherit-pose and path timelines clear their flag
 	// when delayed, so they never keep this loop alive.
+	if (array_length(app.copy_constraint_evaluating) = 0)
+		app.constraint_cycle_backedge = false
 	var _settle_pass = 0;
 	repeat (4)
 	{
@@ -67,7 +69,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		// v52: the evaluating stack lives on app. Unqualified it
 		// was per-instance: recursing with (target) checked that
 		// timeline's own empty stack, so an imported A->B->A cycle
-		// (picker blocks creating one, files can bring one) recursed
+		// (cycles allowed since v55) recursed
 		// until stack overflow. app.* is the one shared stack.
 		// v50: parent first. A child must never evaluate with
 		// its parent's old matrix: if an ancestor is still
@@ -85,6 +87,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		// are the cycle guard; they still bound recursion.
 		{
 			var _anc = copy_constraint_dirty_ancestor(curtl);
+			if (_anc != null && array_contains(app.copy_constraint_evaluating, _anc))
+				app.constraint_cycle_backedge = true // v55: parent cycle, previous matrix this pass
 			if (_anc != null && !array_contains(app.copy_constraint_evaluating, _anc))
 			{
 				array_add(app.copy_constraint_evaluating, curtl)
@@ -113,7 +117,11 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[8] = curtl.value[e_value.DRIVER4_TARGET]
 			_targets[9] = curtl.value[e_value.DRIVER5_TARGET]
 			_targets[10] = curtl.value[e_value.LOOK_AT_TARGET]
-			for (var _ti = 0; _ti < 11; _ti++)
+			_targets[11] = curtl.value[e_value.IK_TARGET]
+			_targets[12] = curtl.value[e_value.IK_TARGET_ANGLE]
+			_targets[13] = curtl.value[e_value.ATTRACTOR]
+			_targets[14] = curtl.value[e_value.PATH_OBJ]
+			for (var _ti = 0; _ti < 15; _ti++)
 			{
 				var _tgt = _targets[_ti];
 				// v50: a target whose ancestor is dirty will move
@@ -128,6 +136,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 					if (_tanc != null)
 						_tgt = _tanc
 				}
+				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && array_contains(app.copy_constraint_evaluating, _tgt))
+					app.constraint_cycle_backedge = true // v55: cycle back-edge, settle with new matrix
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(app.copy_constraint_evaluating, _tgt))
 				{
 					array_add(app.copy_constraint_evaluating, curtl)
@@ -605,6 +615,27 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_any_dirty = true
 			break
 		}
+	// v55 (Brooks): all constraint cycles allowed. A back-edge
+	// read the previous matrix (fixed order, no recursion, no
+	// crash); re-mark constrained timelines and settle again
+	// in the same frame so e.g. Torso Copy Position Body with
+	// Body Bend IK targeting Torso follows without jitter or
+	// one-frame trail. Bounded by the 4 settle passes, and
+	// only paid when a cycle was actually hit.
+	if (!_any_dirty && app.constraint_cycle_backedge && start = 0 && _settle_pass < 4)
+	{
+		app.constraint_cycle_backedge = false
+		for (var _ci = 0; _ci < tlamount; _ci++)
+		{
+			var _ctl = app.project_timeline_list[|_ci];
+			if (_ctl.value[e_value.POS_TARGET] != null || _ctl.value[e_value.ROT_TARGET] != null || _ctl.value[e_value.SCALE_TARGET] != null || _ctl.value[e_value.BEND_TARGET] != null || _ctl.value[e_value.BEND_IK_TARGET] != null || _ctl.value[e_value.LOOK_AT_TARGET] != null || _ctl.value[e_value.DRIVER1_TARGET] != null || _ctl.value[e_value.DRIVER2_TARGET] != null || _ctl.value[e_value.DRIVER3_TARGET] != null || _ctl.value[e_value.DRIVER4_TARGET] != null || _ctl.value[e_value.DRIVER5_TARGET] != null || _ctl.value[e_value.IK_TARGET] != null || _ctl.value[e_value.ATTRACTOR] != null || _ctl.value[e_value.PATH_OBJ] != null)
+			{
+				_ctl.update_matrix = true
+				copy_constraint_mark_descendants(_ctl)
+			}
+		}
+		_any_dirty = true
+	}
 	if (!_any_dirty)
 		break
 	}
@@ -814,10 +845,10 @@ function copy_constraint_mark_dirty()
 			var tl = app.project_timeline_list[|i];
 			if (tl.update_matrix)
 				continue
-			if (tl.value[e_value.POS_TARGET] = null && tl.value[e_value.ROT_TARGET] = null && tl.value[e_value.SCALE_TARGET] = null && tl.value[e_value.BEND_TARGET] = null && tl.value[e_value.BEND_IK_TARGET] = null && tl.value[e_value.LOOK_AT_TARGET] = null && tl.value[e_value.DRIVER1_TARGET] = null && tl.value[e_value.DRIVER2_TARGET] = null && tl.value[e_value.DRIVER3_TARGET] = null && tl.value[e_value.DRIVER4_TARGET] = null && tl.value[e_value.DRIVER5_TARGET] = null)
+			if (tl.value[e_value.POS_TARGET] = null && tl.value[e_value.ROT_TARGET] = null && tl.value[e_value.SCALE_TARGET] = null && tl.value[e_value.BEND_TARGET] = null && tl.value[e_value.BEND_IK_TARGET] = null && tl.value[e_value.LOOK_AT_TARGET] = null && tl.value[e_value.DRIVER1_TARGET] = null && tl.value[e_value.DRIVER2_TARGET] = null && tl.value[e_value.DRIVER3_TARGET] = null && tl.value[e_value.DRIVER4_TARGET] = null && tl.value[e_value.DRIVER5_TARGET] = null && tl.value[e_value.IK_TARGET] = null && tl.value[e_value.IK_TARGET_ANGLE] = null && tl.value[e_value.ATTRACTOR] = null && tl.value[e_value.PATH_OBJ] = null)
 				continue
-			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET]];
-			for (var t = 0; t < 11; t++)
+			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET], tl.value[e_value.IK_TARGET], tl.value[e_value.IK_TARGET_ANGLE], tl.value[e_value.ATTRACTOR], tl.value[e_value.PATH_OBJ]];
+			for (var t = 0; t < 15; t++)
 			{
 				var tgt = targets[t];
 				if (tgt != null && !instance_exists(tgt))

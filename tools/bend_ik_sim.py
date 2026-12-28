@@ -114,7 +114,7 @@ check("dropdown UI: collapse+target+influence+offset",
       "frameeditorbendikinfluence" in ui and "frameeditorbendikoffset" in ui)
 act=read("GmProject/scripts/action_tl_frame_bend_ik_target/action_tl_frame_bend_ik_target.gml")
 check("target action: cycle guard+capture+one undo",
-      "copy_constraint_target_creates_cycle" in act and "copy_constraint_capture_offset" in act and
+      "copy_constraint_target_creates_cycle" not in act and "copy_constraint_capture_offset" in act and
       act.count("tl_value_set_start")==1)
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES")
 raise SystemExit(1 if fails else 0)

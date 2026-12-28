@@ -3,9 +3,7 @@
 
 function action_tl_frame_copy_rot_target(target)
 {
-	// v23: picker excludes these, guard anyway (stale menu/ctrl-scroll)
-	if (target != null && copy_constraint_target_creates_cycle(tl_edit, target))
-		return 0
+	// v55: cycles allowed, evaluation settles them safely.
 	// v23: capture offset first so the object stays in its
 	// current transform when the target is set (MICB behaviour);
 	// target + offsets are one undo entry.

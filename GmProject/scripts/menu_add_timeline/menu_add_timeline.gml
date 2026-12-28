@@ -10,19 +10,17 @@ function menu_add_timeline(tl, root, level, menu)
 	if (tl = tl_edit && !menu.menu_include_tl_edit)
 		return 0
 	
-	// v23: copy-constraint target picker must not offer the owner
-	// itself, its descendants/child parts, or any timeline whose
-	// transform already (transitively) depends on the owner --
-	// picking one creates a constraint cycle. Returning here also
-	// prunes the subtree: children of an unsafe timeline depend on
-	// it, so they are unsafe too. (Evaluation in tl_update_matrix
-	// still guards self/deleted/cycle targets from old projects.)
-	if (tl != null && menu.menu_copy_constraint && copy_constraint_target_creates_cycle(tl_edit, tl))
-		return 0
-	// v23 Drivers: self/children are legit sources (own Scale ->
-	// own Position); only true dependency cycles are pruned.
-	if (tl != null && menu.menu_driver && tl != tl_edit && copy_constraint_target_creates_cycle(tl_edit, tl))
-		return 0
+	// v55 (Brooks): constraint cycles are allowed for every
+	// constraint type. A controller may Copy Position the Body
+	// while the Body Bend IK targets that controller (the
+	// MICB/HCl/Vexel rig), and Copy Rotation/Scale/Bend,
+	// Drivers and Look-at may form cycles too. Evaluation in
+	// tl_update_matrix uses a fixed order, the shared
+	// evaluating stack (a back-edge reads the previous matrix
+	// instead of recursing) and bounded settle passes, so a
+	// cycle cannot crash or spin. Self is still hidden by
+	// menu_include_tl_edit above except where a picker
+	// explicitly includes it (Drivers).
 	
 	if (tl = null)
 		list_item_add(text_get("timelinenone"), tl)
@@ -70,8 +68,9 @@ function menu_add_timeline(tl, root, level, menu)
 }
 
 /// copy_constraint_target_creates_cycle(owner, candidate)
-/// @desc v23: true when candidate's transform depends on owner, so
-/// owner copying candidate would form a cycle. Dependency closure
+/// @desc v23, kept v55 as a dependency query (no longer used
+/// to block picking): true when candidate's transform depends
+/// on owner, so owner copying candidate would form a cycle. Dependency closure
 /// of candidate: itself, parent chain, part_of owner, and every
 /// constraint target it follows (copy pos/rot/scale/bend, IK,
 /// attractor). This covers self, descendants/child parts (their

@@ -1692,3 +1692,23 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   copy_offset_capture sim updated for the removed delta
   formula; v53, copy transform, copy rotation, v26, v50
   and undo sims ALL PASS. Not GUI-verified, not compiled.
+
+## v55 all constraint cycles allowed (code only)
+- Brooks: Torso controller could not Copy Position the Body
+  because Body Bend IK targets the Torso, and the picker and
+  setters refused any target whose dependencies reached the
+  owner. That rig works in MICB/HCl/Vexel. Cycle blocking is
+  now removed for every constraint: Copy Position, Rotation,
+  Scale and Bend, Bend IK, Look-at and Drivers 1 to 5.
+- Evaluation stays safe: fixed order, target first, the
+  shared evaluating stack makes a cycle back-edge read the
+  previous matrix instead of recursing, then constrained
+  timelines re-settle in the same frame, bounded by the
+  existing 4 settle passes. No crash, no spin, no one-frame
+  trail for the Torso and Body rig. Extra passes are only
+  paid when a cycle is actually hit.
+- Stock IK, pole, attractor and path targets are now also
+  updated first and dirty-marked like the other constraints.
+- Proof: tools/v55_constraint_cycles_sim.py ALL PASS;
+  v50, v52, v53 and v54 sims ALL PASS. Not GUI-verified,
+  not compiled.

@@ -6,8 +6,6 @@
 
 function action_tl_frame_bend_ik_target(target)
 {
-	if (target != null && copy_constraint_target_creates_cycle(tl_edit, target))
-		return 0
 	var _off = copy_constraint_capture_offset(e_value.BEND_IK_TARGET, target);
 	tl_value_set_start(action_tl_frame_bend_ik_target, false)
 	tl_value_set(e_value.BEND_IK_TARGET, target, false)
