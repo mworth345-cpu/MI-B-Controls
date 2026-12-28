@@ -5,8 +5,9 @@ Torso was impossible: picker/setters refused any target whose
 dependency closure reached the owner. Now picking is allowed for
 every constraint; evaluation is fixed-order, a back-edge reads
 the previous matrix (shared evaluating stack, no recursion),
-then constrained timelines re-settle in the same frame, bounded
-by 4 passes. Model: two-node cycle converges, never loops.
+then (v60) MICB-style two-pass evaluation: authored + Bend IK,
+then constraints, cycle back-edge reads pass 1, no iteration.
+Model: two-node cycle gives the MICB result, never loops.
 """
 import os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -15,23 +16,19 @@ def check(name, cond):
     print(("PASS " if cond else "FAIL ") + name)
     if not cond: fails.append(name)
 
-# Model: Body bend = Torso angle, Torso pos = Body bend + authored.
-# Fixed order Body then Torso, back-edge uses previous Torso.
-torso, authored = 0.0, 30.0
-for p in range(4):
-    body_bend = torso          # Bend IK reads previous Torso
-    torso = body_bend + authored if p == 0 else torso  # authored move once
-    # settle pass: Body re-reads new Torso, Torso follows Body
-    body_bend = torso
-check("torso/body cycle settles same frame", body_bend == 30.0 and torso == 30.0)
+# Model v60 two-pass: pass 1 Torso authored 30, Body bend 30;
+# pass 2 Torso follows bent Body, bend reads authored rot 30.
+torso_rot = 30.0
+body_bend = torso_rot          # pass 1 Bend IK
+torso_pos = body_bend          # pass 2 Copy Position
+body_bend = torso_rot          # pass 2 Bend IK, rot unchanged
+check("torso/body cycle same frame, no amplify", body_bend == 30.0 and torso_pos == 30.0)
 
-# A<->B copy cycle: bounded passes, deterministic, no spin.
-a, b = 0.0, 10.0
-for p in range(4):
-    a_new = b + 1   # A copies B (previous b on back-edge)
-    b_new = a_new + 1
-    a, b = a_new, b_new
-check("A<->B bounded deterministic", (a, b) == (17.0, 18.0))
+# A<->B copy cycle: MICB list order, exactly two passes.
+a1, b1 = 0.0, 10.0             # pass 1 authored
+a = b1 + 1                     # pass 2: A reads B pass 1
+b = a + 1                      # pass 2: B reads A pass 2
+check("A<->B MICB result, no iteration", (a, b) == (11.0, 12.0))
 
 def src(rel):
     with open(os.path.join(ROOT, rel)) as f: return f.read()
@@ -46,9 +43,11 @@ for name in ["copy_pos","copy_rot","copy_scale","copy_bend","bend_ik","look_at",
     check(f"{name} setter allows cycle", "copy_constraint_target_creates_cycle" not in s)
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
 check("back-edge flag set on cycle", upd.count("app.constraint_cycle_backedge = true") >= 2)
-check("settle re-marks constrained, bounded 4",
-      "constraint_cycle_backedge && start = 0 && _settle_pass < 4" in upd
-      and "repeat (4)" in upd)
+check("MICB two-pass, closure, no settle iteration",
+      "repeat (_two_pass ? 2 : 1)" in upd
+      and "copy_constraint_pass2_closure(_seeds)" in upd
+      and "copy_constraint_depends_on(_tgt, curtl)" in upd
+      and "repeat (4)" not in upd)
 check("all target types target-first",
       all(f"e_value.{v}" in upd for v in
           ["POS_TARGET","ROT_TARGET","SCALE_TARGET","BEND_TARGET","BEND_IK_TARGET",

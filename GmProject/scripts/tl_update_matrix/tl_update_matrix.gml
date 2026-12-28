@@ -29,69 +29,90 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// and parent updates already mark the timeline itself
 	// (tl_update_values_ease / child propagation below), which
 	// also covers Limit-only timelines (no target to watch).
-	if (start = 0)
+	if (start = 0 && app.constraint_pass = 0)
 		copy_constraint_mark_dirty()
 
-	// v50 (Brooks): children of a Copy Position object trailed
-	// one frame behind it. Dirty marking for constraints ran
-	// once at pass start and children were only marked when
-	// their parent evaluated, so a child (or a dependent of a
-	// child) that the loop had already passed, or whose parent
-	// only became dirty mid-pass (IK, a constraint chain),
-	// evaluated with the parent's old matrix and was not
-	// revisited until the next frame. Settle loop: repeat the
-	// pass while anything in range is still dirty (marked
-	// after the loop passed it), bounded so cycles cannot
-	// spin. Inherit-pose and path timelines clear their flag
-	// when delayed, so they never keep this loop alive.
-	if (array_length(app.copy_constraint_evaluating) = 0)
-		app.constraint_cycle_backedge = false
-	var _settle_pass = 0;
-	var _settle_prev = null; // v56: last pass constrained snapshot (cycle scenes only)
-	var _settle_converged = false;
-	repeat (4)
+	// v60 (Brooks): MICB-style two-pass constraint evaluation,
+	// without MICB's one-frame lag. Pass 1 builds authored
+	// matrices and applies Bend IK only (Copy Position/Rotation/
+	// Scale/Bend, Drivers, Look-at and Limit are gated off), so
+	// a controller Copy Positioning a body whose Bend IK targets
+	// that controller reads the controller's authored rotation
+	// and the bend cannot feed back and amplify. Pass 2 then
+	// re-evaluates the collected closure (constrained timelines,
+	// their descendants, everything depending on them, and
+	// anything still dirty from pass 1) with constraints on.
+	// Acyclic chains evaluate target-first in pass 2, so they
+	// settle this frame in any list order (the v50 no-trail
+	// fix). Inside a cycle, evaluation keeps list order and a
+	// back-edge reads the pass 1 matrix, exactly like MICB:
+	// no recursion, no settle iteration, no amplification.
+	// Exactly two passes; pass 2 is skipped when nothing
+	// constrained (or still dirty) was touched in pass 1.
+	// Recursive partial calls inherit the current pass; a
+	// direct partial call outside a top-level update runs as
+	// pass 2, as before v60.
+	var _two_pass = (start = 0 && app.constraint_pass = 0);
+	var _pass = app.constraint_pass;
+	var _pass1_seeds = [];
+	if (_two_pass)
 	{
-	_settle_pass++
-	if (_settle_pass > 1 && start = 0)
-		copy_constraint_mark_dirty()
+		app.constraint_cycle_backedge = false
+		app.constraint_pass1_evaluated = []
+		for (var _si = 0; _si < tlamount; _si++)
+		{
+			var _stl = app.project_timeline_list[|_si];
+			if (_stl.update_matrix && copy_constraint_pass2_seed(_stl))
+				array_add(_pass1_seeds, _stl)
+		}
+	}
+	else if (_pass = 0)
+	{
+		_pass = 2
+		app.constraint_pass = 2
+	}
+	repeat (_two_pass ? 2 : 1)
+	{
+	if (_two_pass)
+	{
+		_pass++
+		app.constraint_pass = _pass
+	}
 
 	for (var i = start; i < tlamount; i++)
 	{
 		curtl = app.project_timeline_list[|i]
-		
+
 		// Update children
 		if (updateik && !updatepose && (curtl.type = e_tl_type.CHARACTER || curtl.type = e_tl_type.SPECIAL_BLOCK || curtl.type = e_tl_type.MODEL))
 			for (var t = 0; t < ds_list_size(curtl.tree_list); t++)
 				if (curtl.tree_list[|t].inherit_pose)
 					array_add(app.project_inherit_pose_array, curtl.tree_list[|t])
-		
+
 		if (!curtl.update_matrix)
 			continue
 
 		// v52: the evaluating stack lives on app. Unqualified it
 		// was per-instance: recursing with (target) checked that
 		// timeline's own empty stack, so an imported A->B->A cycle
-		// (cycles allowed since v55) recursed
-		// until stack overflow. app.* is the one shared stack.
+		// recursed until stack overflow. app.* is the one shared
+		// stack, kept in v60 as a safety net.
 		// v50: parent first. A child must never evaluate with
 		// its parent's old matrix: if an ancestor is still
 		// dirty (it sits later in the list, or only became
 		// dirty mid-pass), evaluate the highest dirty ancestor
 		// first. Its pass marks and updates the children after
 		// it, so re-check the flag before evaluating curtl.
-		// v53: no outer "curtl already evaluating" guard. Since
-		// v52 made the stack shared, a dependent reached inside
-		// an ancestor/target recursion was in the stack and
-		// skipped both parent-first and target-first, so it
-		// evaluated against the target's OLD matrix and was
-		// then skipped in the outer loop (Rotate looked dead).
-		// The inner checks (ancestor/target not in the stack)
-		// are the cycle guard; they still bound recursion.
+		// v60: in pass 2, if that ancestor depends back on
+		// curtl (a parent/constraint cycle), do not recurse:
+		// curtl evaluates in list order with the ancestor's
+		// pass 1 matrix, like MICB, and the ancestor evaluates
+		// later in the same pass. No iteration either way.
 		{
 			var _anc = copy_constraint_dirty_ancestor(curtl);
 			if (_anc != null && array_contains(app.copy_constraint_evaluating, _anc))
-				app.constraint_cycle_backedge = true // v55: parent cycle, previous matrix this pass
-			if (_anc != null && !array_contains(app.copy_constraint_evaluating, _anc))
+				app.constraint_cycle_backedge = true // v60: parent cycle, pass 1 matrix
+			if (_anc != null && !array_contains(app.copy_constraint_evaluating, _anc) && !(_pass = 2 && copy_constraint_depends_on(_anc, curtl)))
 			{
 				array_add(app.copy_constraint_evaluating, curtl)
 				with (_anc)
@@ -102,10 +123,16 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			}
 		}
 
-		// v19: update constraint targets first if they sit later in
-		// the list (MICB read last frame's matrix = one-frame lag /
-		// random-looking results). Cycle guard: a target already
-		// being evaluated up-stack is left as-is, never recursed.
+		// Target first, so chains settle this frame in any list
+		// order (v19/v50). v60 pass 1: only the Bend IK target
+		// is chased, because Bend IK is the one constraint that
+		// applies in pass 1 (MICB order); every other target's
+		// authored matrix is built by the pass 1 loop itself.
+		// Pass 2: every target is chased, except a target that
+		// depends back on curtl. That is a cycle back-edge: it
+		// reads the target's pass 1 matrix and the target
+		// evaluates later in list order, like MICB, instead of
+		// recursing and iterating toward a fixed point.
 		{
 			var _targets = [];
 			_targets[0] = curtl.value[e_value.POS_TARGET]
@@ -125,6 +152,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[14] = curtl.value[e_value.PATH_OBJ]
 			for (var _ti = 0; _ti < 15; _ti++)
 			{
+				if (_pass = 1 && _ti != 4)
+					continue
 				var _tgt = _targets[_ti];
 				// v50: a target whose ancestor is dirty will move
 				// when that ancestor evaluates, even if the target
@@ -139,8 +168,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 						_tgt = _tanc
 				}
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && array_contains(app.copy_constraint_evaluating, _tgt))
-					app.constraint_cycle_backedge = true // v55: cycle back-edge, settle with new matrix
-				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(app.copy_constraint_evaluating, _tgt))
+					app.constraint_cycle_backedge = true // v60: cycle back-edge, pass 1 matrix
+				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(app.copy_constraint_evaluating, _tgt) && !(_pass = 2 && copy_constraint_depends_on(_tgt, curtl)))
 				{
 					array_add(app.copy_constraint_evaluating, curtl)
 					with (_tgt)
@@ -148,8 +177,10 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 					copy_constraint_evaluating_pop()
 				}
 			}
+			if (!curtl.update_matrix)
+				continue
 		}
-		
+
 		// Delay timeline update if we inherit pose
 		if (updateik && !updatepose && (array_length(app.project_inherit_pose_array) > 0) && array_contains(app.project_inherit_pose_array, curtl))
 		{
@@ -242,7 +273,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// desired scale (default 0; a disabled axis / blend 0
 			// keeps own scale, offset included, like pos/rot).
 			var _scblend = clamp(value[e_value.COPY_SCALE_BLEND], 0, 1);
-			if (_scblend > 0 && value[e_value.SCALE_TARGET] != null && value[e_value.SCALE_TARGET] != id && instance_exists(value[e_value.SCALE_TARGET]))
+			if (app.constraint_pass != 1 && _scblend > 0 && value[e_value.SCALE_TARGET] != null && value[e_value.SCALE_TARGET] != id && instance_exists(value[e_value.SCALE_TARGET]))
 				for (var _sci = X; _sci <= Z; _sci++)
 				{
 					if (!value[e_value.COPY_SCALE_X + _sci])
@@ -602,63 +633,63 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// Update render resource
 			if (lasttex != value_inherit[e_value.TEXTURE_OBJ] && tl_get_visible())
 				render_update_tl_resource()
-			
+
 			update_matrix = false
+			// v60: remember constrained pass 1 evaluations;
+			// they seed the pass 2 closure below. Seed-only
+			// recording keeps bake/motion sampling (everything
+			// dirty) from paying an all-timelines list scan.
+			if (app.constraint_pass = 1 && copy_constraint_pass2_seed(id) && !array_contains(app.constraint_pass1_evaluated, id))
+				array_add(app.constraint_pass1_evaluated, id)
 		}
 	}
 
-	// v50 settle: anything still dirty was marked after the
-	// loop passed it (child of a constrained object, dependent
-	// of a mid-pass update). Repeat so it settles this frame.
-	var _any_dirty = false;
-	for (var _si = start; _si < tlamount; _si++)
-		if (app.project_timeline_list[|_si].update_matrix)
-		{
-			_any_dirty = true
-			break
-		}
-	// v56 settle convergence guard: once a cycle was hit,
-	// snapshot the constrained timelines (matrix + final
-	// bend) at the end of every pass. If a pass reproduces
-	// the previous pass within epsilon, another settle pass
-	// would only reproduce it again (values do not change
-	// during settle), so stop instead of always burning all
-	// 4 passes. A diverging/amplifying cycle never matches
-	// and keeps the old bounded behaviour. Snapshot cost is
-	// paid only in scenes where a cycle was actually hit.
-	// This never suppresses the _any_dirty settle above:
-	// dirty children still get their pass.
-	if (start = 0 && (app.constraint_cycle_backedge || _settle_prev != null))
-	{
-		var _settle_cur = copy_constraint_settle_snapshot();
-		_settle_converged = copy_constraint_settle_converged(_settle_prev, _settle_cur)
-		_settle_prev = _settle_cur
-	}
-	// v55 (Brooks): all constraint cycles allowed. A back-edge
-	// read the previous matrix (fixed order, no recursion, no
-	// crash); re-mark constrained timelines and settle again
-	// in the same frame so e.g. Torso Copy Position Body with
-	// Body Bend IK targeting Torso follows without jitter or
-	// one-frame trail. Bounded by the 4 settle passes, and
-	// only paid when a cycle was actually hit.
-	if (!_any_dirty && app.constraint_cycle_backedge && start = 0 && _settle_converged)
-		app.constraint_cycle_backedge = false // v56: fixed point reached, no more passes
-	if (!_any_dirty && app.constraint_cycle_backedge && start = 0 && _settle_pass < 4)
-	{
-		app.constraint_cycle_backedge = false
-		for (var _ci = 0; _ci < tlamount; _ci++)
-		{
-			var _ctl = app.project_timeline_list[|_ci];
-			if (copy_constraint_is_constrained(_ctl))
-			{
-				_ctl.update_matrix = true
-				copy_constraint_mark_descendants(_ctl)
-			}
-		}
-		_any_dirty = true
-	}
-	if (!_any_dirty)
+	// v60 pass transition: after pass 1, collect the pass 2
+	// closure and mark it dirty. Seeds are constrained
+	// timelines touched in pass 1 (dirty at entry, or evaluated
+	// because a parent/target moved) plus anything still dirty
+	// (marked after the loop passed it, the v50 trail case).
+	// The closure adds descendants and every dependent, to a
+	// fixpoint, so children and dependents of children are in
+	// pass 2 from the start and nothing trails a frame. With
+	// no seeds, pass 2 is skipped entirely. After pass 2 there
+	// is no third pass and no settle iteration: a cycle
+	// back-edge already read the pass 1 matrix, like MICB.
+	if (!_two_pass || _pass = 2)
 		break
+	var _seeds = [];
+	for (var _ei = 0; _ei < array_length(_pass1_seeds); _ei++)
+		if (!array_contains(_seeds, _pass1_seeds[_ei]))
+			array_add(_seeds, _pass1_seeds[_ei])
+	for (var _ei = 0; _ei < array_length(app.constraint_pass1_evaluated); _ei++)
+	{
+		var _etl = app.constraint_pass1_evaluated[_ei];
+		if (!array_contains(_seeds, _etl))
+			array_add(_seeds, _etl)
+	}
+	for (var _di = 0; _di < tlamount; _di++)
+	{
+		var _dtl = app.project_timeline_list[|_di];
+		if (_dtl.update_matrix && !array_contains(_seeds, _dtl))
+			array_add(_seeds, _dtl)
+	}
+	if (array_length(_seeds) = 0)
+		break
+	var _closure = copy_constraint_pass2_closure(_seeds);
+	for (var _ci = 0; _ci < array_length(_closure); _ci++)
+		_closure[_ci].update_matrix = true
+	}
+	if (_two_pass || (app.constraint_pass = 2 && start != 0))
+	{
+		// Top-level two-pass done (IK and inherit-pose below run
+		// their own two-pass updates), or a direct partial call
+		// that borrowed pass 2: hand the state back idle. A
+		// recursive partial call inside a pass keeps the pass.
+		if (_two_pass || array_length(app.copy_constraint_evaluating) = 0)
+		{
+			app.constraint_pass = 0
+			app.constraint_pass1_evaluated = []
+		}
 	}
 
 	update_matrix = false
@@ -695,9 +726,10 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 /// tl_update_matrix, after the normal matrix is built; adjusts the
 /// final matrix only, never keyframe values, so scrubbing/rendering
 /// evaluate the same way and removing the target restores the
-/// authored transform exactly. Fixes vs MICB: targets updated first
-/// (no one-frame lag), constrained timelines re-marked every update
-/// (no stale result when only the target moves), deleted/self/cycle
+/// authored transform exactly. v60 evaluation is MICB-style
+/// two-pass (authored + Bend IK, then constraints) with the
+/// pass 2 closure expanded so chains and children do not lag;
+/// deleted/self/cycle
 /// targets guarded, disabled rotation axis keeps own rotation
 /// (MICB zeroed it), scale replaces own scale (MICB multiplied it
 /// again on top of the matrix scale), blend is wrap-aware for
@@ -707,6 +739,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 /// MICB/Simply Upscaled read the same names.
 function tl_update_copy_constraints()
 {
+	if (app.constraint_pass = 1)
+		return 0 // v60: MICB two-pass, copy applies in pass 2
 	var postarget = value[e_value.POS_TARGET];
 	var rottarget = value[e_value.ROT_TARGET];
 	var scataraget = value[e_value.SCALE_TARGET];
@@ -761,7 +795,8 @@ function tl_update_copy_constraints()
 		// no longer gates anything here. An imported MICB rig
 		// (CHILD on, sparse) therefore orbits without turning,
 		// instead of feeding its own bend back through a
-		// Bend IK cycle and amplifying it every settle pass.
+		// Bend IK cycle and amplifying it (v60 two-pass also
+		// stops any feedback iteration).
 		// Before, Rotate off was a plain translation delta, so a
 		// target rotating in place left the object sitting still.
 		var tmat2 = array_copy_1d(postarget.matrix);
@@ -911,65 +946,129 @@ function copy_constraint_mark_dirty()
 	}
 }
 
-/// copy_constraint_is_constrained(tl)
-/// @desc v56: the v55 settle re-mark set (every timeline a
-/// constraint cycle can move). One predicate so the re-mark
-/// loop and the convergence snapshot cannot drift apart.
-function copy_constraint_is_constrained(tl)
+/// copy_constraint_targets(tl)
+/// @desc v60: every timeline tl's evaluated transform can read:
+/// Copy Position/Rotation/Scale/Bend, Bend IK, Drivers 1 to 5,
+/// Look-at, stock IK target/pole, attractor and path object.
+function copy_constraint_targets(tl)
 {
-	return (tl.value[e_value.POS_TARGET] != null || tl.value[e_value.ROT_TARGET] != null || tl.value[e_value.SCALE_TARGET] != null || tl.value[e_value.BEND_TARGET] != null || tl.value[e_value.BEND_IK_TARGET] != null || tl.value[e_value.LOOK_AT_TARGET] != null || tl.value[e_value.DRIVER1_TARGET] != null || tl.value[e_value.DRIVER2_TARGET] != null || tl.value[e_value.DRIVER3_TARGET] != null || tl.value[e_value.DRIVER4_TARGET] != null || tl.value[e_value.DRIVER5_TARGET] != null || tl.value[e_value.IK_TARGET] != null || tl.value[e_value.ATTRACTOR] != null || tl.value[e_value.PATH_OBJ] != null)
+	return [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.IK_TARGET], tl.value[e_value.IK_TARGET_ANGLE], tl.value[e_value.ATTRACTOR], tl.value[e_value.PATH_OBJ]]
 }
 
-/// copy_constraint_settle_snapshot()
-/// @desc v56: flat [timeline, matrix[0..15], bend X/Y/Z, ...]
-/// for every constrained timeline, or null if any matrix is
-/// not a full 16-element array (then convergence never
-/// triggers and settle keeps its old bounded behaviour).
-/// Final bend is included because Bend IK / Copy Bend write
-/// value_inherit, which bent-half children read even when
-/// the owner's own matrix is unchanged.
-function copy_constraint_settle_snapshot()
+/// copy_constraint_depends_on(node, sought)
+/// @desc v60: true when node's transform depends on sought,
+/// through parent, part_of owner or any constraint target.
+/// Pass 2 uses it to keep MICB list order inside a cycle: if
+/// the target depends back on the owner, the owner evaluates
+/// now with the target's pass 1 matrix instead of recursing
+/// into the target first and iterating. Iterative with a
+/// visited set, so cycles cannot loop here.
+function copy_constraint_depends_on(node, sought)
 {
-	var snap = [];
-	var amount = ds_list_size(app.project_timeline_list);
-	for (var i = 0; i < amount; i++)
+	if (node = null || sought = null)
+		return false
+	var queue = [node];
+	var visited = [];
+	for (var head = 0; head < array_length(queue); head++)
 	{
-		var tl = app.project_timeline_list[|i];
-		if (!copy_constraint_is_constrained(tl))
+		var cur = queue[head];
+		if (cur = null || cur = app || !instance_exists(cur))
 			continue
-		if (!is_array(tl.matrix) || array_length(tl.matrix) < 16)
-			return null
-		snap[array_length(snap)] = tl
-		for (var m = 0; m < 16; m++)
-			snap[array_length(snap)] = tl.matrix[m]
-		snap[array_length(snap)] = tl.value_inherit[e_value.BEND_ANGLE_X]
-		snap[array_length(snap)] = tl.value_inherit[e_value.BEND_ANGLE_Y]
-		snap[array_length(snap)] = tl.value_inherit[e_value.BEND_ANGLE_Z]
+		if (cur = sought)
+			return true
+		if (array_contains(visited, cur))
+			continue
+		array_add(visited, cur)
+		if (cur.parent != null && cur.parent != app)
+			array_add(queue, cur.parent)
+		if (cur.part_of != null)
+			array_add(queue, cur.part_of)
+		var deps = copy_constraint_targets(cur);
+		for (var d = 0; d < array_length(deps); d++)
+			if (deps[d] != null && deps[d] != cur)
+				array_add(queue, deps[d])
 	}
-	return snap
+	return false
 }
 
-/// copy_constraint_settle_converged(prev, cur)
-/// @desc v56: true when two settle snapshots name the same
-/// timelines in the same order and every matrix/bend number
-/// moved by at most epsilon since the previous pass.
-function copy_constraint_settle_converged(prev, cur)
+/// copy_constraint_pass2_seed(tl)
+/// @desc v60: true when tl's final transform differs between
+/// pass 1 (authored + Bend IK) and pass 2, so touching it in
+/// pass 1 collects it for pass 2. Bend IK alone is not a seed
+/// (it applies in both passes, MICB order); a Bend IK owner
+/// whose target changes in pass 2 joins through the closure.
+/// Stock IK, path and attractor alone are not seeds either.
+function copy_constraint_pass2_seed(tl)
 {
-	if (!is_array(prev) || !is_array(cur))
-		return false
-	if (array_length(prev) != array_length(cur) || array_length(prev) = 0)
-		return false
-	for (var i = 0; i < array_length(prev); i++)
-	{
-		if (i mod 20 = 0)
+	if (tl.value[e_value.POS_TARGET] != null || tl.value[e_value.ROT_TARGET] != null || tl.value[e_value.SCALE_TARGET] != null || tl.value[e_value.BEND_TARGET] != null || tl.value[e_value.LOOK_AT_TARGET] != null || tl.value[e_value.DRIVER1_TARGET] != null || tl.value[e_value.DRIVER2_TARGET] != null || tl.value[e_value.DRIVER3_TARGET] != null || tl.value[e_value.DRIVER4_TARGET] != null || tl.value[e_value.DRIVER5_TARGET] != null)
+		return true
+	var limited = false;
+	with (tl)
+		limited = tl_limit_any_enabled()
+	return limited
+}
+
+/// copy_constraint_pass2_closure(seeds)
+/// @desc v60: MICB collects constrained timelines plus their
+/// tree children for its second pass. Ours expands further so
+/// nothing trails a frame: descendants, part_of parts, and
+/// every timeline depending on a collected timeline (copy,
+/// Bend IK, driver, look-at, IK, path targets), to a fixpoint.
+/// A dependent of a child of a constrained object is therefore
+/// in pass 2 from the start, in any list order.
+function copy_constraint_pass2_closure(seeds)
+{
+	var result = [];
+	var queue = [];
+	for (var i = 0; i < array_length(seeds); i++)
+		if (seeds[i] != null && instance_exists(seeds[i]) && !array_contains(result, seeds[i]))
 		{
-			if (prev[i] != cur[i])
-				return false
+			array_add(result, seeds[i])
+			array_add(queue, seeds[i])
 		}
-		else if (!is_real(prev[i]) || !is_real(cur[i]) || abs(prev[i] - cur[i]) > 0.0001)
-			return false
+	var amount = ds_list_size(app.project_timeline_list);
+	var all_deps = [];
+	for (var i = 0; i < amount; i++)
+		all_deps[i] = copy_constraint_targets(app.project_timeline_list[|i])
+	for (var head = 0; head < array_length(queue); head++)
+	{
+		var node = queue[head];
+		// Descendants move with the collected timeline.
+		for (var t = 0; t < ds_list_size(node.tree_list); t++)
+		{
+			var child = node.tree_list[|t];
+			if (!array_contains(result, child))
+			{
+				array_add(result, child)
+				array_add(queue, child)
+			}
+		}
+		// Dependents read the collected timeline's final matrix
+		// or bend, so they belong in the same pass 2.
+		for (var i = 0; i < amount; i++)
+		{
+			var tl = app.project_timeline_list[|i];
+			if (array_contains(result, tl))
+				continue
+			var joins = (tl.parent = node || tl.part_of = node);
+			if (!joins)
+			{
+				var deps = all_deps[i];
+				for (var d = 0; d < array_length(deps); d++)
+					if (deps[d] = node)
+					{
+						joins = true
+						break
+					}
+			}
+			if (joins)
+			{
+				array_add(result, tl)
+				array_add(queue, tl)
+			}
+		}
 	}
-	return true
+	return result
 }
 
 /// copy_bend_matrix_cached(target, bendangle)
@@ -1023,13 +1122,14 @@ function copy_euler_matrix_cached(euler)
 /// per-axis wrap-aware blending is exact -- no Euler-component
 /// addition of a composed rotation. A disabled axis keeps own
 /// bend (offset not applied); blend 0 / no target / deleted /
-/// self target leaves the authored bend untouched. Cycles are
-/// guarded by the copy_constraint_evaluating stack in
-/// tl_update_matrix (target updated first, never recursed into),
-/// so A<->B reads the other side's previous-frame bend instead
-/// of looping. Keyframe values are never written.
+/// self target leaves the authored bend untouched. v60:
+/// Copy Bend applies in pass 2 only; a cycle back-edge reads
+/// the other side's pass 1 bend, like MICB, instead of
+/// iterating. Keyframe values are never written.
 function tl_update_copy_bend_constraint()
 {
+	if (app.constraint_pass = 1)
+		return 0 // v60: pass 2 only (Bend IK runs in both)
 	var bendtarget = value[e_value.BEND_TARGET];
 	if (bendtarget = null || bendtarget = id || !instance_exists(bendtarget))
 		return 0
@@ -1055,8 +1155,8 @@ function tl_update_copy_bend_constraint()
 /// nearest the authored bend (MICB matrix_rotation flipped Y/Z
 /// when X passed 90, their own noted issue); offset XYZ added
 /// (auto-captured on target pick so the part does not snap, like
-/// copy constraints); target updated first / re-marked every
-/// update / deleted-self-cycle guarded like copy constraints;
+/// copy constraints); v60: Bend IK applies in both passes
+/// (MICB order), deleted/self targets guarded;
 /// authored keyframes never written. Only body parts with a bend
 /// part evaluate. Values BEND_IK_TARGET / BEND_IK_INFLUENCE are
 /// MICB's names (MICB/HCl projects load working; stock ignores
@@ -1129,6 +1229,8 @@ function look_at_desired_euler(own, target, ref)
 /// wrap-aware Euler interpolation toward the desired facing.
 function tl_update_look_at_constraint()
 {
+	if (app.constraint_pass = 1)
+		return 0 // v60: MICB two-pass, look-at applies in pass 2
 	var looktarget = value[e_value.LOOK_AT_TARGET];
 	if (looktarget = null || looktarget = id || !instance_exists(looktarget))
 		return 0
@@ -1390,14 +1492,17 @@ function driver_map_value(owner, slot, src)
 /// consumed by bend inheritance. Later slots override earlier
 /// ones on the same dest. Self-source reads authored values
 /// (own Scale -> own Position, no feedback loop); other sources
-/// read evaluated finals (chaining). Targets updated first /
-/// re-marked every update / cycle stack as copy constraints;
-/// deleted targets ignored; keyframes never written.
+/// read evaluated finals (chaining). v60: drivers apply in
+/// pass 2 only, sources evaluate first unless a cycle
+/// back-edge reads their pass 1 finals; deleted targets
+/// ignored; keyframes never written.
 function tl_driver_apply(pos, rot, sca)
 {
 	driver_bend_x = value[e_value.BEND_ANGLE_X]
 	driver_bend_y = value[e_value.BEND_ANGLE_Y]
 	driver_bend_z = value[e_value.BEND_ANGLE_Z]
+	if (app.constraint_pass = 1)
+		return [pos, rot, sca] // v60: authored pass, drivers in pass 2
 	for (var slot = 0; slot < 5; slot++)
 	{
 		var base = driver_base(slot);
@@ -1470,6 +1575,8 @@ function tl_limit_clamp_value(group, axis, val)
 /// @desc Clamp a vec3 channel group (Scale uses this directly).
 function tl_limit_apply_group(vec, group)
 {
+	if (app.constraint_pass = 1)
+		return vec // v60: authored pass, limit in pass 2
 	if (!tl_limit_group_enabled(group))
 		return vec
 	var out = vec3(vec[X], vec[Y], vec[Z]);
@@ -1494,6 +1601,8 @@ function tl_limit_apply_group(vec, group)
 /// so chained drivers read the clamped result.
 function tl_limit_apply_pos_rot()
 {
+	if (app.constraint_pass = 1)
+		return 0 // v60: authored pass, limit in pass 2
 	if (tl_limit_group_enabled(0))
 	{
 		var worldpos = point3D(matrix[MAT_X], matrix[MAT_Y], matrix[MAT_Z]);
@@ -1538,6 +1647,8 @@ function tl_limit_apply_pos_rot()
 /// the value rendering and lock_bend children read.
 function tl_limit_apply_bend()
 {
+	if (app.constraint_pass = 1)
+		return 0 // v60: authored pass, limit in pass 2
 	if (!tl_limit_group_enabled(3))
 		return 0
 	for (var i = X; i <= Z; i++)

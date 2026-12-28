@@ -83,7 +83,9 @@ function app_startup_interface_views()
 	view_control_modal = false
 view_control_modal_plane_pending = -1 // v19
 	copy_constraint_evaluating = [] // v19, v52: shared stack, read as app.*
-	constraint_cycle_backedge = false // v55: a cycle read a previous matrix, settle again
+	constraint_cycle_backedge = false // v60: a cycle back-edge read the pass 1 matrix
+	constraint_pass = 0 // v60: 0 idle, 1 authored/Bend IK, 2 constraints (MICB two-pass)
+	constraint_pass1_evaluated = [] // v60: timelines evaluated in pass 1
 	bake_transform_evaluating = false // v52: suppress audio/particle triggers while sampling
 	view_control_modal_mode = ""
 	view_control_modal_axis = -1

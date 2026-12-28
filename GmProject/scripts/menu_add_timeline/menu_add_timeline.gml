@@ -15,10 +15,11 @@ function menu_add_timeline(tl, root, level, menu)
 	// while the Body Bend IK targets that controller (the
 	// MICB/HCl/Vexel rig), and Copy Rotation/Scale/Bend,
 	// Drivers and Look-at may form cycles too. Evaluation in
-	// tl_update_matrix uses a fixed order, the shared
-	// evaluating stack (a back-edge reads the previous matrix
-	// instead of recursing) and bounded settle passes, so a
-	// cycle cannot crash or spin. Self is still hidden by
+	// tl_update_matrix uses MICB-style two passes (v60):
+	// authored + Bend IK first, constraints second, with the
+	// shared evaluating stack as a safety net. A cycle
+	// back-edge reads the pass 1 matrix instead of recursing,
+	// so a cycle cannot crash, spin or amplify. Self is still hidden by
 	// menu_include_tl_edit above except where a picker
 	// explicitly includes it (Drivers).
 	

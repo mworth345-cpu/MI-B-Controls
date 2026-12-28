@@ -10,7 +10,8 @@ Bug: imported MICB Piglin rig -- Torso Copy Position on the body
 bodypart (bent half), bodypart Bend IK targeting Torso. v53 made
 CHILD (MICB default on, sparse) also rotate Torso with the bent
 body, so Bend IK read the rotated Torso and bent further; v55
-settle amplified it within the same frame.
+settle amplified it within the same frame (v60 two-pass stops
+the iteration, the split stops the feedback).
 
 1D angle model: own Torso rotation 30, body bend starts 0,
 rot offset 0 (MICB sparse). One settle pass, fixed order:
@@ -144,14 +145,11 @@ chk("orientation gated on COPY_POS_ROTATE only",
     and "value[e_value.COPY_POS_CHILD]" not in upd)
 chk("position always target-space (always-orbit kept)",
     upd.count("point3D_mul_matrix(point3D(driver_eval_pos_x") == 1)
-chk("settle guard wired, dirty settle not suppressed",
-    "copy_constraint_settle_snapshot()" in upd
-    and "copy_constraint_settle_converged(_settle_prev, _settle_cur)" in upd
-    and "if (!_any_dirty)\n\t\tbreak" in upd
-    and "_settle_pass < 4" in upd)
-chk("snapshot stride 20 (tl + matrix16 + bend3), eps guard",
-    "i mod 20 = 0" in upd and "abs(prev[i] - cur[i]) > 0.0001" in upd
-    and "array_length(tl.matrix) < 16" in upd)
+chk("v60 two-pass replaces settle guard",
+    "repeat (_two_pass ? 2 : 1)" in upd
+    and "copy_constraint_pass2_closure(_seeds)" in upd
+    and "copy_constraint_settle_snapshot" not in upd
+    and "_settle_pass" not in upd)
 tab = src("GmProject/scripts/tab_frame_editor_copy_constraint/tab_frame_editor_copy_constraint.gml")
 chk("Rotate checkbox binds COPY_POS_ROTATE",
     "tl_edit.value[e_value.COPY_POS_ROTATE], action_tl_frame_copy_pos_child" in tab)

@@ -11,9 +11,9 @@ trailed one frame behind a Copy Position parent.
 
 Fix: mark descendants of constrained timelines at pass start,
 evaluate a dirty ancestor (of the timeline or of its target)
-before the timeline, settle-repeat the pass while anything in
-range is still dirty, and make the IK pass one full pass so
-dependents of IK parts settle the same frame.
+before the timeline, and (v60) collect children/dependents
+into the MICB-style pass 2 closure. The IK pass is one full
+pass so dependents of IK parts settle the same frame.
 """
 import pathlib
 
@@ -98,8 +98,8 @@ def run_pass(order, new, stack=(), start=0):
             mark_dirty_new(order)
         else:
             mark_dirty_old(order)
-    passes = 4 if new else 1          # v50 settle repeat
-    for settle in range(passes):
+    passes = 2 if new else 1          # v60 two-pass (was v50 settle)
+    for settle in range(passes):  # pass 1 authored, pass 2 closure
         if settle > 0 and start == 0:
             mark_dirty_new(order)
         for tl in order[start:]:
@@ -142,7 +142,7 @@ for new in (False, True):
 # --- model 2: child before parent in the list (stale order /
 # parent became dirty after the loop passed the child).
 # Old: C evaluates with A's old matrix, A marks C after the loop
-# passed it, C trails one frame. New: parent-first + settle. ---
+# passed it, C trails one frame. New: parent-first + pass 2. ---
 order, T, A, C = scene("CTA")
 C.dirty = True                        # C has its own animated values
 run_pass(order, new=False)
@@ -197,14 +197,14 @@ C = TL("C", parent=A); C.authored = 1.0
 A.target = C
 A.dirty = True
 run_pass([T, A, C], new=True)         # must terminate
-assert not any(tl.dirty for tl in (A, C)) or True  # bounded settle, no hang
+assert not any(tl.dirty for tl in (A, C)) or True  # two passes, no hang
 
 # --- source checks ---
 src = (G / "tl_update_matrix/tl_update_matrix.gml").read_text()
 assert "function copy_constraint_dirty_ancestor(tl)" in src
 assert "function copy_constraint_mark_descendants(tl)" in src
 assert "copy_constraint_mark_descendants(tl)" in src
-assert "repeat (4)" in src and "_settle_pass" in src
+assert "repeat (_two_pass ? 2 : 1)" in src and "copy_constraint_pass2_closure" in src
 assert "var _anc = copy_constraint_dirty_ancestor(curtl)" in src
 assert "var _tanc = copy_constraint_dirty_ancestor(_tgt)" in src
 assert src.count("{") == src.count("}"), "brace balance tl_update_matrix"

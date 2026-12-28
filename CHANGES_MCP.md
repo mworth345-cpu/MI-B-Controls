@@ -1786,3 +1786,34 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   captured section value, not the stale microani_arr).
 - Proof: tools/v59_mirror_icon_fade_sim.py ALL PASS; v58 and
   v33 sims updated, ALL PASS. Not GUI-verified, not compiled.
+
+## v60 MICB-style two-pass constraint evaluation (code only)
+- Brooks chose MICB cycle behaviour without MICB lag, so rigs
+  stay practically the same. Constraint evaluation is now
+  exactly two passes. Pass 1 builds authored matrices and
+  applies Bend IK only, like MICB. Copy Position, Rotation,
+  Scale and Bend, Drivers, Look-at and Limit apply in pass 2.
+- Pass 2 collection expands MICB constrained plus tree
+  children to the full dependent closure: descendants, part_of
+  parts, every dependent, and anything still dirty from
+  pass 1. Acyclic chains and children evaluate target-first
+  or parent-first in pass 2, so they settle this frame in any
+  list order. Pass 2 is skipped when nothing constrained or
+  still dirty was touched.
+- Inside a cycle, evaluation keeps list order and a back-edge
+  reads the pass 1 matrix, like MICB. The v55 settle iteration
+  and v56 convergence snapshot are removed, so a feedback
+  cycle cannot amplify or jitter by iterating. The shared
+  evaluating stack stays as a crash safety net, and all
+  constraint cycles remain allowed in the picker and setters.
+- Piglin rig: pass 1 Torso authored rotation bends the Body
+  through Bend IK, pass 2 Torso copy-positions onto the bent
+  Body with authored orientation. Bend stays put either list
+  order. A copy cycle gives the MICB list-order result.
+- Proof: tools/v60_micb_two_pass_sim.py ALL PASS; v50, v55
+  and v56 sims updated for two-pass, ALL PASS; copy transform,
+  copy rotation, offset capture, undo, Bend IK, limit, copy
+  bend/scale, v26, v52, v53, v54, MICB import, bake and
+  motion path sims ALL PASS. Full sweep: 50 sims pass, 10
+  fail the same obsolete assertions at HEAD. Not
+  GUI-verified, not compiled.

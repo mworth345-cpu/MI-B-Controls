@@ -3,7 +3,7 @@
 
 function action_tl_frame_copy_pos_target(target)
 {
-	// v55: cycles allowed, evaluation settles them safely.
+	// v55: cycles allowed, MICB two-pass evaluation handles them safely.
 	// v23: capture offset first so the object stays in its
 	// current transform when the target is set (MICB behaviour);
 	// target + offsets are one undo entry.
