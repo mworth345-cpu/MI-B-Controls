@@ -64,18 +64,23 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		if (!curtl.update_matrix)
 			continue
 
+		// v52: the evaluating stack lives on app. Unqualified it
+		// was per-instance: recursing with (target) checked that
+		// timeline's own empty stack, so an imported A->B->A cycle
+		// (picker blocks creating one, files can bring one) recursed
+		// until stack overflow. app.* is the one shared stack.
 		// v50: parent first. A child must never evaluate with
 		// its parent's old matrix: if an ancestor is still
 		// dirty (it sits later in the list, or only became
 		// dirty mid-pass), evaluate the highest dirty ancestor
 		// first. Its pass marks and updates the children after
 		// it, so re-check the flag before evaluating curtl.
-		if (!array_contains(copy_constraint_evaluating, curtl))
+		if (!array_contains(app.copy_constraint_evaluating, curtl))
 		{
 			var _anc = copy_constraint_dirty_ancestor(curtl);
-			if (_anc != null && !array_contains(copy_constraint_evaluating, _anc))
+			if (_anc != null && !array_contains(app.copy_constraint_evaluating, _anc))
 			{
-				array_add(copy_constraint_evaluating, curtl)
+				array_add(app.copy_constraint_evaluating, curtl)
 				with (_anc)
 					tl_update_matrix(false, false, false)
 				copy_constraint_evaluating_pop()
@@ -88,7 +93,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		// the list (MICB read last frame's matrix = one-frame lag /
 		// random-looking results). Cycle guard: a target already
 		// being evaluated up-stack is left as-is, never recursed.
-		if (!array_contains(copy_constraint_evaluating, curtl))
+		if (!array_contains(app.copy_constraint_evaluating, curtl))
 		{
 			var _targets = [];
 			_targets[0] = curtl.value[e_value.POS_TARGET]
@@ -117,9 +122,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 					if (_tanc != null)
 						_tgt = _tanc
 				}
-				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(copy_constraint_evaluating, _tgt))
+				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(app.copy_constraint_evaluating, _tgt))
 				{
-					array_add(copy_constraint_evaluating, curtl)
+					array_add(app.copy_constraint_evaluating, curtl)
 					with (_tgt)
 						tl_update_matrix(false, false, false)
 					copy_constraint_evaluating_pop()
@@ -1128,9 +1133,9 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 function copy_constraint_evaluating_pop()
 {
 	var out = [];
-	for (var i = 0; i < array_length(copy_constraint_evaluating) - 1; i++)
-		out[array_length(out)] = copy_constraint_evaluating[i]
-	copy_constraint_evaluating = out
+	for (var i = 0; i < array_length(app.copy_constraint_evaluating) - 1; i++)
+		out[array_length(out)] = app.copy_constraint_evaluating[i]
+	app.copy_constraint_evaluating = out
 }
 
 /// driver_base(slot) / driver_map_base(slot) / driver_shown_mask(tl)

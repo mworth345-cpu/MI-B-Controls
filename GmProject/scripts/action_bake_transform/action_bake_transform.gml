@@ -50,7 +50,17 @@ function bake_value_restore(vid, stored)
 
 function bake_transform_evaluate(frame, with_paths = false)
 {
+	// v52: sampling sweeps the marker across the timeline.
+	// tl_update_values fires particle spawners and plays/stops
+	// audio when the marker advances past keyframes, so a
+	// motion-path resample (or a Bake) burst/cleared particles
+	// and disturbed playing sounds. Pin marker_previous to the
+	// sample frame and raise a flag tl_update_values checks,
+	// so evaluation is side-effect free. Callers restore the
+	// marker and set marker_previous to it afterwards.
+	app.bake_transform_evaluating = true
 	timeline_marker = frame
+	app.timeline_marker_previous = frame
 	with (obj_timeline)
 		tl_update_values()
 	with (obj_timeline)
@@ -66,6 +76,7 @@ function bake_transform_evaluate(frame, with_paths = false)
 		with (app)
 			tl_update_matrix(true)
 	}
+	app.bake_transform_evaluating = false
 }
 
 /// bake_constraint_dropdown(kind, active, show_button)
@@ -195,6 +206,7 @@ function bake_transform(remove_constraint, kind = "all")
 	var tl = tl_edit;
 	var marker_save = timeline_marker;
 	var finals = [];
+	var snapshots = []; // v52: authored values at each baked frame
 	var prev_rot = point3D(tl.value[e_value.ROT_X], tl.value[e_value.ROT_Y], tl.value[e_value.ROT_Z]);
 	for (var i = 0; i < array_length(frames); i++)
 	{
@@ -246,6 +258,14 @@ function bake_transform(remove_constraint, kind = "all")
 			for (var a = X; a <= Z; a++)
 				f_bend[a] += angle_difference_fix(tl.value_inherit[e_value.BEND_ANGLE_X + a], (a = X ? tl.bend_pre_copy_x : (a = Y ? tl.bend_pre_copy_y : tl.bend_pre_copy_z)))
 		finals[array_length(finals)] = [f_pos, f_rot, f_sca, f_bend]
+		// v52: snapshot every authored value at THIS frame.
+		// Phase 2 creates keyframes via tl_keyframe_add, which
+		// copies the live value[] (the restored marker's values)
+		// into the new keyframe, so channels Bake does not write
+		// (alpha, colour, texture, visibility, unchecked
+		// transform channels) silently took the marker's values
+		// and altered the animation between baked frames.
+		snapshots[array_length(snapshots)] = array_copy_1d(tl.value)
 	}
 	// Restore marker and live evaluation
 	bake_transform_evaluate(marker_save, use_paths)
@@ -326,6 +346,21 @@ function bake_transform(remove_constraint, kind = "all")
 				kf = tl_keyframe_add(frames[i])
 			was_created = true
 			created++
+			// v52: replace the marker-value copy tl_keyframe_add
+			// made with this frame's snapshot (see phase 1), so
+			// unwritten channels keep their animated values at
+			// this frame. Baked/removed values overwrite below.
+			// SOUND_OBJ is the one refcounted value tl_keyframe_add
+			// increments, so rebalance it when it changes.
+			if (kf.value[e_value.SOUND_OBJ] != snapshots[i][e_value.SOUND_OBJ])
+			{
+				if (kf.value[e_value.SOUND_OBJ] != null)
+					kf.value[e_value.SOUND_OBJ].count--
+				if (snapshots[i][e_value.SOUND_OBJ] != null)
+					snapshots[i][e_value.SOUND_OBJ].count++
+			}
+			for (var v = 0; v < e_value.amount; v++)
+				kf.value[v] = snapshots[i][v]
 		}
 		var old_values = [];
 		var new_values = [];

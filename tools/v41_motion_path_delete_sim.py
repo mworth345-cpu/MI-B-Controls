@@ -29,9 +29,9 @@ assert v.index('timeline_length <= 0') < v.index('timeline_length > 0)\n\t{\n\t\
 assert 'e_value.MOTION_PATH] && timeline_length > 0 && motion_path_cache_tl = tl_edit' in v
 # explicit count + position sum in signature
 for s in ['var _kf_total = 0;', 'var _pos_sum = 0;',
-          '_kf_total += ds_list_size(keyframe_list);',
-          '_pos_sum += _kf.position;',
-          '"|" + string(_kf_total) + "|" + string(_pos_sum) + "|"']:
+          '_kf_total += ds_list_size(_rtl.keyframe_list);',
+          '_pos_sum += _rtl.keyframe_list[|_src].position;',
+          '"|" + string(array_length(_mp_rel)) + "|" + string(_kf_total) + "|" + string(_pos_sum) + "|"']:
     assert s in v, s
 # delete path forces resample
 r = (root/'GmProject/scripts/tl_keyframes_remove/tl_keyframes_remove.gml').read_text()

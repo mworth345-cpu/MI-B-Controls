@@ -1596,3 +1596,53 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v51_motion_path_number_scale_sim.py ALL
   PASS; v45 and motion_paths sims ALL PASS. Not
   GUI-verified, not compiled.
+
+## v52 final-version audit fixes 1-4 (code only)
+- Brooks asked for any bugs found while scoping the code
+  before calling it the final version, then said code fixes
+  1-4 and skip 5 (forced-compatibility save overwriting the
+  original as format 34: left as is at his call).
+- 1. Constraint cycle crash: the copy_constraint_evaluating
+  stack was per-instance, so recursing with (target) checked
+  that timeline's own empty stack and an imported A->B->A
+  cycle (the picker blocks creating one, files can bring
+  one) recursed until stack overflow. The stack now lives
+  on app and every read/write in tl_update_matrix,
+  including the pop helper, is app-qualified.
+- 2. Bake altered unwritten channels: keyframes Bake
+  created copied the live value[] (the restored marker's
+  values), so alpha, colour, texture, visibility and
+  unchecked transform channels took the marker's values
+  and changed the animation between baked frames. Phase 1
+  now snapshots all authored values at each baked frame
+  and phase 2 applies the snapshot to created keyframes
+  before writing baked/removed values, rebalancing the
+  SOUND_OBJ refcount when it changes.
+- 3. Motion path went stale: the cache signature summed
+  only POS/ROT/BEND/SCA_X, so easing/transition edits,
+  Copy/Driver/IK/Look-at/Limit settings, SCA_Y/Z and
+  reparenting never resampled. The signature now hashes
+  every motion-relevant value (defaults and keyframes) of
+  the timelines that can move the object (itself,
+  ancestors, part_of, constraint/driver/IK/path targets
+  from live values, defaults and keyframes, path points,
+  inherit-pose source tree), plus parent identity and
+  inherit flags. Unrelated timelines are skipped.
+- 4. Sampling disturbed particles/audio: the marker sweep
+  in bake_transform_evaluate fired particle spawners,
+  cleared particles and played/stopped audio. It now pins
+  timeline_marker_previous to the sample frame and raises
+  bake_transform_evaluating, which tl_update_values checks
+  before the audio and particle triggers, so motion-path
+  resampling and Bake are side-effect free.
+- Proof: tools/v52_audit_fixes_sim.py ALL PASS (cycle
+  model old overflow vs new ok, bake alpha model, hash
+  change per edit type, trigger model, source checks,
+  brace balance); v36/v41 sims updated for the new
+  signature and ALL PASS; motion paths, v30, v39, v40,
+  v43, v44, v45, v49, v50, v51 and v26 sims ALL PASS.
+  per_constraint_bake and v25_bake_dropdown sims still
+  fail on the pre-existing obsolete per-copy Bake
+  dropdown assertions (removed in v29, noted in the
+  audit), unrelated to this change. Not GUI-verified,
+  not compiled.

@@ -431,7 +431,7 @@ function tl_update_values()
 	tl_update_values_ease(e_value.VISIBLE)
 	
 	// Play sounds
-	if (type = e_tl_type.AUDIO && !hide && app.timeline_marker > app.timeline_marker_previous && app.timeline_playing)
+	if (type = e_tl_type.AUDIO && !hide && !app.bake_transform_evaluating && app.timeline_marker > app.timeline_marker_previous && app.timeline_playing) // v52: no audio side effects while sampling
 	{
 		// Play new sound
 		if (keyframe_current)
@@ -463,7 +463,7 @@ function tl_update_values()
 	}
 	
 	// Update particle spawners
-	if (type = e_temp_type.PARTICLE_SPAWNER && app.timeline_marker > app.timeline_marker_previous && keyframe_prev != keyframe_current)
+	if (type = e_temp_type.PARTICLE_SPAWNER && !app.bake_transform_evaluating && app.timeline_marker > app.timeline_marker_previous && keyframe_prev != keyframe_current) // v52: no particle fire/clear while sampling
 	{
 		// Fire particles
 		if (!temp.pc_spawn_constant && value[e_value.SPAWN] && !value[e_value.FREEZE])

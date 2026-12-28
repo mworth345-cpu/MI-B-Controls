@@ -29,7 +29,7 @@ assert 'floor(timeline_marker) - _mp_rf' not in v
 assert 'abs(motion_path_cache_frames[_i] - timeline_marker) > _mp_rf_draw' in v
 # signature includes bent + bend/scale/keyframe-frame
 assert 'string(_mp_bent)' in v
-for s in ['BEND_ANGLE_X])) _sum','SCA_X])) _sum','_kf.position']:
+for s in ['[0, e_value.BEND_ANGLE_Z]','motion_path_sig_mix(_hash, _vals[_vid])','_rtl.keyframe_list[|_src].position']:
     assert s in v, s
 # settings hold, never interpolate
 interp = (root/'GmProject/scripts/tl_value_interpolate/tl_value_interpolate.gml').read_text()

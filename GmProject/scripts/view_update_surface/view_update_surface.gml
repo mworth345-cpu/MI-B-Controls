@@ -116,39 +116,107 @@ function view_update_surface(view, cam)
 		var _mp_start = 0;
 		var _mp_end = timeline_length;
 		var _sig = string(tl_edit) + "|" + string(_mp_end) + "|" + string(_mp_custom) + string(_mp_bent) + string(_mp_ox) + string(_mp_oy) + string(_mp_oz) + string(_mp_keyed_only);
-		var _sum = 0;
-		// v41 (Brooks): explicit keyframe count + position sum in
-		// the signature. The count used to exist only inside the
-		// weighted _sum, where a deleted keyframe's value terms
-		// could in principle cancel the count term and leave the
-		// signature unchanged (stale path). Separate fields make
-		// any keyframe delete/add/move always resample.
-		var _kf_total = 0;
-		var _pos_sum = 0;
-		with (obj_timeline)
+		// v52 (Brooks, final-version audit): the signature used
+		// to sum only POS/ROT/BEND/SCA_X keyframe values of every
+		// timeline, so easing/transition edits, Copy/Driver/IK/
+		// Look-at/Limit settings, SCA_Y/Z and reparenting never
+		// resampled and the path went stale until an unrelated
+		// edit. Now: collect the timelines that can move this
+		// object (itself, ancestors, part_of, and every
+		// constraint/driver/IK/path target named in live values,
+		// defaults or any keyframe, to a fixpoint, plus the
+		// inherit-pose source tree), then hash every
+		// motion-relevant value of their defaults and keyframes:
+		// POS/ROT/SCA/BEND, PATH/IK, and the contiguous
+		// ROT_TARGET..LOOK_AT_OFFSET_Z block (Copy Transform,
+		// transition/easing, Copy Bend, Bend IK, Drivers, Limit,
+		// Look-at). Parent identity and inherit flags are hashed
+		// too, so reparenting resamples. Unrelated timelines are
+		// skipped, which also keeps the per-frame cost down.
+		var _mp_rel = [tl_edit];
+		var _mp_target_vids = [e_value.PATH_OBJ, e_value.IK_TARGET, e_value.IK_TARGET_ANGLE, e_value.POS_TARGET, e_value.ROT_TARGET, e_value.SCALE_TARGET, e_value.BEND_TARGET, e_value.BEND_IK_TARGET, e_value.LOOK_AT_TARGET, e_value.DRIVER1_TARGET, e_value.DRIVER2_TARGET, e_value.DRIVER3_TARGET, e_value.DRIVER4_TARGET, e_value.DRIVER5_TARGET];
+		var _mp_rel_changed = true;
+		while (_mp_rel_changed)
 		{
-			_kf_total += ds_list_size(keyframe_list);
-			_sum += ds_list_size(keyframe_list) * 1000003;
-			for (var _k = 0; _k < ds_list_size(keyframe_list); _k++)
+			_mp_rel_changed = false
+			for (var _ri = 0; _ri < array_length(_mp_rel); _ri++)
 			{
-				var _kf = keyframe_list[|_k];
-				if (is_real(_kf.value[e_value.POS_X])) _sum += _kf.value[e_value.POS_X] * (_k + 1);
-				if (is_real(_kf.value[e_value.POS_Y])) _sum += _kf.value[e_value.POS_Y] * (_k + 2);
-				if (is_real(_kf.value[e_value.POS_Z])) _sum += _kf.value[e_value.POS_Z] * (_k + 3);
-				if (is_real(_kf.value[e_value.ROT_X])) _sum += _kf.value[e_value.ROT_X] * 0.001 * (_k + 1);
-				if (is_real(_kf.value[e_value.ROT_Y])) _sum += _kf.value[e_value.ROT_Y] * 0.001 * (_k + 2);
-				if (is_real(_kf.value[e_value.ROT_Z])) _sum += _kf.value[e_value.ROT_Z] * 0.001 * (_k + 3);
-				// v36: bend/scale/keyframe-frame edits must invalidate too
-				// (bent-half path was stale after bend edits, then jumped).
-				if (is_real(_kf.value[e_value.BEND_ANGLE_X])) _sum += _kf.value[e_value.BEND_ANGLE_X] * 0.01 * (_k + 1);
-				if (is_real(_kf.value[e_value.BEND_ANGLE_Y])) _sum += _kf.value[e_value.BEND_ANGLE_Y] * 0.01 * (_k + 2);
-				if (is_real(_kf.value[e_value.BEND_ANGLE_Z])) _sum += _kf.value[e_value.BEND_ANGLE_Z] * 0.01 * (_k + 3);
-				if (is_real(_kf.value[e_value.SCA_X])) _sum += _kf.value[e_value.SCA_X] * 10 * (_k + 1);
-				_sum += _kf.position * 0.0001 * (_k + 1);
-				_pos_sum += _kf.position;
+				var _rtl = _mp_rel[_ri];
+				var _cands = [_rtl.parent, _rtl.part_of];
+				// Follow path: the path table is built from the
+				// path point children, so they are relevant too.
+				if (_rtl.type = e_tl_type.PATH)
+				{
+					var _pstack = [_rtl];
+					for (var _psi = 0; _psi < array_length(_pstack); _psi++)
+						for (var _pt = 0; _pt < ds_list_size(_pstack[_psi].tree_list); _pt++)
+						{
+							_cands[array_length(_cands)] = _pstack[_psi].tree_list[|_pt]
+							_pstack[array_length(_pstack)] = _pstack[_psi].tree_list[|_pt]
+						}
+				}
+				// Inherit-pose source: matching parts under the
+				// model root's parent.
+				if (_rtl.part_of != null && instance_exists(_rtl.part_of) && _rtl.part_of.parent != null && _rtl.part_of.parent != app)
+				{
+					var _stack = [_rtl.part_of.parent];
+					for (var _si2 = 0; _si2 < array_length(_stack); _si2++)
+					{
+						var _node = _stack[_si2];
+						_cands[array_length(_cands)] = _node
+						for (var _ct = 0; _ct < ds_list_size(_node.tree_list); _ct++)
+							_stack[array_length(_stack)] = _node.tree_list[|_ct]
+					}
+				}
+				for (var _tv = 0; _tv < array_length(_mp_target_vids); _tv++)
+				{
+					var _tvid = _mp_target_vids[_tv];
+					_cands[array_length(_cands)] = _rtl.value[_tvid]
+					_cands[array_length(_cands)] = _rtl.value_default[_tvid]
+					for (var _tk2 = 0; _tk2 < ds_list_size(_rtl.keyframe_list); _tk2++)
+						_cands[array_length(_cands)] = _rtl.keyframe_list[|_tk2].value[_tvid]
+				}
+				for (var _ci = 0; _ci < array_length(_cands); _ci++)
+				{
+					var _cand = _cands[_ci];
+					if (_cand != null && _cand != app && instance_exists(_cand) && !array_contains(_mp_rel, _cand))
+					{
+						_mp_rel[array_length(_mp_rel)] = _cand
+						_mp_rel_changed = true
+					}
+				}
 			}
 		}
-		_sig += "|" + string(_kf_total) + "|" + string(_pos_sum) + "|" + string_format(_sum, 1, 4);
+		var _hash = 5381;
+		// v41 (Brooks): explicit keyframe count + position sum in
+		// the signature, so any keyframe delete/add/move always
+		// resamples even if the hash terms happened to cancel.
+		var _kf_total = 0;
+		var _pos_sum = 0;
+		var _mp_ranges = [[0, e_value.BEND_ANGLE_Z], [e_value.PATH_OBJ, e_value.IK_ANGLE_OFFSET], [e_value.ROT_TARGET, e_value.LOOK_AT_OFFSET_Z]];
+		for (var _ri = 0; _ri < array_length(_mp_rel); _ri++)
+		{
+			var _rtl = _mp_rel[_ri];
+			_hash = motion_path_sig_mix(_hash, real(_rtl))
+			_hash = motion_path_sig_mix(_hash, (_rtl.parent != null && _rtl.parent != app) ? real(_rtl.parent) : -1)
+			_hash = motion_path_sig_mix(_hash, _rtl.inherit_position + _rtl.inherit_rotation * 2 + _rtl.inherit_scale * 4 + _rtl.inherit_bend * 8 + _rtl.inherit_pose * 16 + _rtl.inherit_rot_point * 32 + _rtl.lock_bend * 64 + _rtl.scale_resize * 128)
+			_kf_total += ds_list_size(_rtl.keyframe_list);
+			// src -1 = value_default (constraint settings can live
+			// there with no keyframes), then each keyframe.
+			for (var _src = -1; _src < ds_list_size(_rtl.keyframe_list); _src++)
+			{
+				var _vals = (_src < 0 ? _rtl.value_default : _rtl.keyframe_list[|_src].value);
+				if (_src >= 0)
+				{
+					_hash = motion_path_sig_mix(_hash, _rtl.keyframe_list[|_src].position)
+					_pos_sum += _rtl.keyframe_list[|_src].position;
+				}
+				for (var _rg = 0; _rg < array_length(_mp_ranges); _rg++)
+					for (var _vid = _mp_ranges[_rg][0]; _vid <= _mp_ranges[_rg][1]; _vid++)
+						_hash = motion_path_sig_mix(_hash, _vals[_vid])
+			}
+		}
+		_sig += "|" + string(array_length(_mp_rel)) + "|" + string(_kf_total) + "|" + string(_pos_sum) + "|" + string(_hash);
 		if (_sig != motion_path_cache_sig)
 		{
 			var _marker_save = timeline_marker;
@@ -615,4 +683,27 @@ function motion_path_origin_point(tl, custom, bent_half, ox, oy, oz)
 		mat = matrix_multiply(copy_bend_matrix_cached(tl, bendangle), mat)
 	}
 	return point3D_mul_matrix(point3D(ox, oy, oz), mat)
+}
+
+/// motion_path_sig_mix(hash, val)
+/// @desc v52: rolling hash for the motion-path cache signature.
+/// Numbers (incl. bools and target instance ids) are quantized
+/// and mixed mod 2^31-1 so small edits cannot cancel out in a
+/// plain sum; strings (transition names) hash per character;
+/// null mixes a fixed sentinel distinct from 0.
+function motion_path_sig_mix(hash, val)
+{
+	if (is_string(val))
+	{
+		for (var i = 1; i <= string_length(val); i++)
+			hash = motion_path_sig_mix(hash, ord(string_char_at(val, i)))
+		return hash
+	}
+	var term = -987654321;
+	if (is_real(val))
+		term = round(val * 4096)
+	term = term - floor(term / 2147483647) * 2147483647
+	hash = hash * 33 + term
+	hash = hash - floor(hash / 2147483647) * 2147483647
+	return hash
 }
