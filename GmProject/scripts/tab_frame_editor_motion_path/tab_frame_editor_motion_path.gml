@@ -1,7 +1,12 @@
 /// tab_frame_editor_motion_path()
-/// @desc v29 (Brooks): motion path per object in properties.
-/// Toggle on top; dropdown (colour, frame numbers, within-range,
-/// custom origin cursor) hidden when toggle off.
+/// @desc v30 (Brooks): motion path per object in object properties
+/// (Appearance section). Toggle on top; dropdown (colour, frame
+/// numbers, within-range, custom origin cursor) hidden when off.
+/// Label keys need the "v28" prefix (language file nests them under
+/// "v28/", flattened to v28<name>); unprefixed names showed
+/// "<No text found ...>". Each control has its own action script:
+/// the colour picker is asynchronous, so the v29 shared global
+/// value-id was overwritten before the pick landed.
 function tab_frame_editor_motion_path()
 {
 	if (!tl_edit.value_type[e_value_type.TRANSFORM_POS])
@@ -12,9 +17,8 @@ function tab_frame_editor_motion_path()
 	if (!collapse_map[?"motionpath"])
 		return 0
 	tab_collapse_start()
-	motion_path_edit_vid = e_value.MOTION_PATH
 	tab_control_switch()
-	draw_switch("motionpathon", dx, dy, tl_edit.value[e_value.MOTION_PATH], action_tl_frame_motion_path)
+	draw_switch("v28motionpathon", dx, dy, tl_edit.value[e_value.MOTION_PATH], action_tl_frame_motion_path_on)
 	tab_next()
 	if (!tl_edit.value[e_value.MOTION_PATH])
 	{
@@ -22,54 +26,41 @@ function tab_frame_editor_motion_path()
 		return 0
 	}
 	// Dropdown settings (only when on)
-	motion_path_edit_vid = e_value.MOTION_PATH_COLOR
 	tab_control_color()
-	draw_button_color("motionpathcolor", dx, dy, dw, tl_edit.value[e_value.MOTION_PATH_COLOR], make_color_rgb(45, 212, 191), false, action_tl_frame_motion_path)
+	draw_button_color("v28motionpathcolor", dx, dy, dw, tl_edit.value[e_value.MOTION_PATH_COLOR], make_color_rgb(45, 212, 191), false, action_tl_frame_motion_path_color)
 	tab_next()
-	motion_path_edit_vid = e_value.MOTION_PATH_FRAME_NUMBERS
 	tab_control_switch()
-	draw_switch("motionpathframenumbers", dx, dy, tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS], action_tl_frame_motion_path, "v28motionpathframenumbers")
+	draw_switch("v28motionpathframenumbers", dx, dy, tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS], action_tl_frame_motion_path_frame_numbers)
 	tab_next()
-	motion_path_edit_vid = e_value.MOTION_PATH_RANGE
 	tab_control_switch()
-	draw_switch("motionpathrange", dx, dy, tl_edit.value[e_value.MOTION_PATH_RANGE], action_tl_frame_motion_path, "v28motionpathrange")
+	draw_switch("v28motionpathrange", dx, dy, tl_edit.value[e_value.MOTION_PATH_RANGE], action_tl_frame_motion_path_range)
 	tab_next()
 	if (tl_edit.value[e_value.MOTION_PATH_RANGE])
 	{
-		if (tab.constraints.motion_path_tbx_init != true)
-		{
-			tab.constraints.tbx_motion_path_range = new_textbox_integer()
-			tab.constraints.motion_path_tbx_init = true
-		}
-		motion_path_edit_vid = e_value.MOTION_PATH_RANGE_FRAMES
 		tab_control_dragger()
-		draw_dragger("motionpathrangeframes", dx, dy, dragger_width, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES], 1, 1, 10000, 24, 1, tab.constraints.tbx_motion_path_range, action_tl_frame_motion_path, null, true, false)
+		draw_dragger("v28motionpathrangeframes", dx, dy, dragger_width, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES], 1, 1, 10000, 24, 1, tab.appearance.tbx_motion_path_range, action_tl_frame_motion_path_range_frames, null, true, false)
 		tab_next()
 	}
-	motion_path_edit_vid = e_value.MOTION_PATH_CUSTOM_ORIGIN
 	tab_control_switch()
-	draw_switch("motionpathcustomorigin", dx, dy, tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN], action_tl_frame_motion_path, "v28motionpathcustomorigin")
+	draw_switch("v28motionpathcustomorigin", dx, dy, tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN], action_tl_frame_motion_path_custom_origin)
 	tab_next()
 	if (tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN])
 	{
-		motion_path_edit_vid = e_value.MOTION_PATH_ORIGIN_BENT_HALF
 		tab_control_switch()
-		draw_switch("motionpathoriginbenthalf", dx, dy, tl_edit.value[e_value.MOTION_PATH_ORIGIN_BENT_HALF], action_tl_frame_motion_path, "v28motionpathoriginbenthalf")
+		draw_switch("v28motionpathoriginbenthalf", dx, dy, tl_edit.value[e_value.MOTION_PATH_ORIGIN_BENT_HALF], action_tl_frame_motion_path_origin_bent_half)
 		tab_next()
-		if (tab.constraints.motion_path_origin_tbx_init != true)
-		{
-			for (var i = 0; i < 3; i++)
-				tab.constraints.tbx_motion_path_origin[i] = new_textbox_ndecimals()
-			tab.constraints.motion_path_origin_tbx_init = true
-		}
-		for (var j = X; j <= Z; j++)
-		{
-			axis_edit = j
-			motion_path_edit_vid = e_value.MOTION_PATH_ORIGIN_X + j
-			tab_control_dragger()
-			draw_dragger("motionpathorigin" + string(j), dx, dy, dragger_width, tl_edit.value[e_value.MOTION_PATH_ORIGIN_X + j], 0.1, -no_limit, no_limit, 0, snap_min, tab.constraints.tbx_motion_path_origin[j], action_tl_frame_motion_path, null, true, false)
-			tab_next()
-		}
+		axis_edit = X
+		tab_control_dragger()
+		draw_dragger("v28motionpathorigin0", dx, dy, dragger_width, tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], 0.1, -no_limit, no_limit, 0, snap_min, tab.appearance.tbx_motion_path_origin[0], action_tl_frame_motion_path_origin_x, null, true, false)
+		tab_next()
+		axis_edit = Y
+		tab_control_dragger()
+		draw_dragger("v28motionpathorigin1", dx, dy, dragger_width, tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], 0.1, -no_limit, no_limit, 0, snap_min, tab.appearance.tbx_motion_path_origin[1], action_tl_frame_motion_path_origin_y, null, true, false)
+		tab_next()
+		axis_edit = Z
+		tab_control_dragger()
+		draw_dragger("v28motionpathorigin2", dx, dy, dragger_width, tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z], 0.1, -no_limit, no_limit, 0, snap_min, tab.appearance.tbx_motion_path_origin[2], action_tl_frame_motion_path_origin_z, null, true, false)
+		tab_next()
 	}
 	tab_collapse_end()
 }

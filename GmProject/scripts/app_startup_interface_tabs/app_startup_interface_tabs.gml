@@ -430,6 +430,11 @@ function app_startup_interface_tabs()
 			tbx_glint_strength = new_textbox_integer()
 			tbx_glint_strength.suffix = "%"
 			tbx_depth = new_textbox_ninteger()
+			// v30 motion path (Appearance)
+			tbx_motion_path_range = new_textbox_integer()
+			tbx_motion_path_origin[0] = new_textbox_ndecimals()
+			tbx_motion_path_origin[1] = new_textbox_ndecimals()
+			tbx_motion_path_origin[2] = new_textbox_ndecimals()
 		}
 		
 		// Audio

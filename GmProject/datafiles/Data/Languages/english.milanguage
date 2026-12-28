@@ -3878,6 +3878,10 @@
 		"motionpathrangeframes": "Range frames",
 		"motionpathcustomorigin": "Custom origin (3D cursor)",
 		"motionpathoriginbenthalf": "Parent origin as bent half",
-		"motionpathorigin": "Origin offset"
+		"motionpathon": "Show motion path",
+		"motionpathorigin": "Origin offset",
+		"motionpathorigin0": "Origin X",
+		"motionpathorigin1": "Origin Y",
+		"motionpathorigin2": "Origin Z"
 	}
 }

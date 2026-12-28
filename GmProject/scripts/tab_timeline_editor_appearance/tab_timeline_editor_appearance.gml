@@ -155,4 +155,9 @@ function tab_timeline_editor_appearance()
 		draw_checkbox("timelineeditorrendershadows", dx, dy, tl_edit.shadows, action_tl_shadows)
 		tab_next()
 	}
+	
+	// Motion path per-object (v30, Brooks: in object properties Appearance)
+	tab_set_collumns(false)
+	dy += 8
+	tab_frame_editor_motion_path()
 }

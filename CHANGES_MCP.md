@@ -1169,3 +1169,17 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Graph crash guards (undefined groups in fullscreen, undefined bezier ease values).
 - Motion path per-object in properties (not Settings): dropdown hidden when off, colour, frame numbers, within-range of marker, custom origin 3D cursor (ring in path colour, click-drag + offset draggers, bent-half toggle).
 - Z-up toggle hidden, forced on so Blender transforms apply.
+
+## v30 motion path fixes (code only, not compiled)
+- Motion path moved to object properties Appearance section
+  (tab_timeline_editor_appearance), out of Constraints.
+- Labels fixed: language keys nest under "v28/" (flattened to
+  v28<name>); UI used unprefixed names -> "<No text found>".
+  Added motionpathon + motionpathorigin0/1/2 keys.
+- Colour bug fixed: colour picker/context menu call actions
+  asynchronously; v29 generic setter read a global value-id that
+  later-drawn controls overwrote, so picking a colour toggled
+  custom origin and wrote the colour int into Origin Z. Each
+  motion-path control now has a dedicated action script.
+- Proof: tools/v30_motion_path_sim.py ALL PASS; v29 + motion
+  path sims ALL PASS. Not GUI-verified.
