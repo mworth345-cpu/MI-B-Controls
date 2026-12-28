@@ -319,12 +319,22 @@ namespace CppProject
 		msg.setWindowTitle(title);
 		msg.setFixedWidth(300);
 		msg.setStyleSheet("QLabel{padding: 15px;}");
-		msg.addButton(button1, QMessageBox::ButtonRole::AcceptRole);
-		msg.addButton(button2, QMessageBox::ButtonRole::DestructiveRole);
-		msg.addButton(button3, QMessageBox::ButtonRole::RejectRole);
+		// An empty button label is skipped, so callers can show a
+		// two-button dialog (e.g. OK / Cancel) with button2 = "".
+		QPushButton* btn1 = button1.IsEmpty() ? nullptr : msg.addButton(button1, QMessageBox::ButtonRole::AcceptRole);
+		QPushButton* btn2 = button2.IsEmpty() ? nullptr : msg.addButton(button2, QMessageBox::ButtonRole::DestructiveRole);
+		QPushButton* btn3 = button3.IsEmpty() ? nullptr : msg.addButton(button3, QMessageBox::ButtonRole::RejectRole);
 		App->ExecDialog(&msg);
 
-		return msg.result();
+		// Return the pressed button's index; closing the dialog
+		// (X / Esc, no button clicked) acts as button3.
+		if (btn1 && msg.clickedButton() == btn1)
+			return 0;
+		if (btn2 && msg.clickedButton() == btn2)
+			return 1;
+		if (btn3 && msg.clickedButton() == btn3)
+			return 2;
+		return 2;
 	}
 
 	struct QMessageBoxNoEsc : public QMessageBox

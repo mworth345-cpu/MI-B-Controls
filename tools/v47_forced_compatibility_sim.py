@@ -4,7 +4,8 @@
 Stock project_load_start refused any format > project_format (34)
 with a modal "made using a newer version" error, so HCl (35) and
 Vexel (45) projects would not open at all. Now they open anyway
-with a warning toast: unknown value names are already ignored by
+after an OK/Cancel warning dialog (v48; OK proceeds, Cancel
+aborts the import): unknown value names are already ignored by
 project_load_values, and every load_format check in the JSON load
 path is a >= / < threshold, so a newer file takes the newest
 known path. Saving still writes format 34, dropping newer data.
@@ -43,10 +44,10 @@ assert "if (load_format > project_format)" in src
 assert 'error("erroropenprojectnewer")' not in src       # modal refusal gone
 newer_block = src[src.index("if (load_format > project_format)"):
                   src.index("else if (load_format < e_project.FORMAT_110_PRE_1)")]
-assert "return null" not in newer_block                  # no longer aborts
-assert "ds_map_destroy(map)" not in newer_block
-assert 'toast_new(e_toast.WARNING, text_get("alertforcedcompatibility"' in newer_block
-assert "string(load_format)" in newer_block and "string(project_format)" in newer_block
+# v48: OK proceeds, Cancel aborts (return null, map destroyed)
+assert 'show_message_ext("Mine-imator", text_get("alertforcedcompatibility"), "OK", "", text_get("questioncancel"))' in newer_block
+assert "if (res != 0)" in newer_block
+assert "return null" in newer_block and "ds_map_destroy(map)" in newer_block
 # too-old refusal untouched, map still returned for newer files
 assert 'error("errorfilecorrupted")' in src
 assert src.rstrip().endswith("return map\n}")
@@ -75,7 +76,7 @@ lang = json.loads((ROOT / "GmProject/datafiles/Data/Languages/english.milanguage
 text = lang["alert/"]["forcedcompatibility"]
 assert "newer version of Mine-imator" in text
 assert "Forced compatibility is enabled" in text
-assert "may break" in text and "%1" in text and "%2" in text
+assert text == "This file was made with a newer version of Mine-imator. Forced compatibility is enabled .( some things may break.)"
 # flatten rule (alert/ + forcedcompatibility -> alertforcedcompatibility)
 # matches existing pairs, e.g. alert/newassets -> alertnewassets
 assert "newassets" in lang["alert/"]

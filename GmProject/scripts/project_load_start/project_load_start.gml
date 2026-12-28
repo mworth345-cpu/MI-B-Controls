@@ -33,7 +33,17 @@ function project_load_start(fn)
 	if (load_format > project_format)
 	{
 		log("Newer project format, forced compatibility enabled", load_format, "this build", project_format)
-		toast_new(e_toast.WARNING, text_get("alertforcedcompatibility", string(load_format), string(project_format)))
+		// OK proceeds with the import, Cancel (or closing the
+		// dialog) cancels it: every caller treats a null map as
+		// "do not load", and nothing has been reset yet, so the
+		// current project is left untouched.
+		var res = show_message_ext("Mine-imator", text_get("alertforcedcompatibility"), "OK", "", text_get("questioncancel"));
+		if (res != 0)
+		{
+			log("Forced compatibility cancelled by user", load_format)
+			ds_map_destroy(map)
+			return null
+		}
 	}
 	
 	// Check format too old

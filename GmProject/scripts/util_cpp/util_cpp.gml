@@ -342,7 +342,9 @@ function shader_submit_mat4_array(index, arr)
 }
 
 /// CppSeparate IntType show_message_ext(StringType, StringType, StringType, StringType, StringType)
-/// Shows 3 buttons with custom text, returns the ID of the button pressed. Pressing X will act as button3.
+/// Shows up to 3 buttons with custom text (an empty label is skipped, so
+/// button2 = "" gives a two-button dialog), returns the index of the
+/// button pressed (0/1/2). Pressing X will act as button3.
 function show_message_ext(title, text, button1, button2, button3)
 {
 	return question(text) ? 0 : 1;

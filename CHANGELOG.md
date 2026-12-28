@@ -1,4 +1,4 @@
-# Changelog — MI B-Controls
+# Changelog: MI B-Controls
 
 Blender-style controls for Mine-imator. Place, move and rotate objects
 intuitively, so technical details fade and you focus on the creative part.
@@ -6,24 +6,24 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
-## v38 — first public compiled release (2026-12-28)
+## v38: first public compiled release (2026-12-28)
 
 Download `MI-B-Controls-Windows-v38.zip` from the GitHub release, unzip it
 anywhere, and run `Mine-imator.exe`. No installer. Your existing
-Mine-imator install is untouched — this is a separate folder.
+Mine-imator install is untouched, this is a separate folder.
 
 ### New since the last shared builds
 
-- **Motion paths (per object)** — in Object properties → Appearance, not
+- **Motion paths (per object)**: in Object properties → Appearance, not
   Settings. Toggle it on and a dropdown appears (hidden while off) with:
   - path colour picker
   - **Show frame numbers** on the path, like Blender, with filters:
-    - *Frame numbers with tag* — All, or only numbers at keyframes with a
+    - *Frame numbers with tag*: All, or only numbers at keyframes with a
       chosen colour tag (numbers draw in the tag colour)
-    - *Only show keyed frames* — numbers only on keyed frames
-  - **Within range of marker** — show only the part of the path within a
+    - *Only show keyed frames*: numbers only on keyed frames
+  - **Within range of marker**: show only the part of the path within a
     set number of frames of the timeline marker
-  - **Custom motion path origin** — a 3D cursor ring in the path colour
+  - **Custom motion path origin**: a 3D cursor ring in the path colour
     that becomes the path's origin instead of the object's origin. Drag it
     in the viewport or set Origin X/Y/Z in the panel; it can parent to the
     **bent half** of a limb, so a leg's path follows the lower leg.
@@ -33,7 +33,7 @@ Mine-imator install is untouched — this is a separate folder.
   - **Freeze motion path while dragging** (Settings → Controls, on by
     default): the path holds still while you drag and updates when you let
     go, so dragging stays at full FPS. Turn it off for a live-updating path.
-- **Keyframe colour tags** — right-click a keyframe (or several selected
+- **Keyframe colour tags**: right-click a keyframe (or several selected
   keyframes) → *Keyframe colour tag...* → None / red / yellow / green /
   blue / purple. Tagged keyframes draw in that colour on the timeline,
   save/load and copy/paste with the keyframe, and work with the motion
@@ -42,7 +42,7 @@ Mine-imator install is untouched — this is a separate folder.
   only while hovering other icons).
 - **Z-up is always on** for Blender transforms; its toggle is hidden
   (turning it off never applied to the Blender controls anyway).
-- Copy constraint panels no longer have their own Bake dropdowns — the
+- Copy constraint panels no longer have their own Bake dropdowns, the
   general **Bake to keyframes** covers them, and it hides itself when no
   copy target is selected.
 - **Removed:** the experimental graph editor (too laggy) and the timeline
@@ -51,9 +51,9 @@ Mine-imator install is untouched — this is a separate folder.
 
 ### Full feature list
 
-#### 1. Blender-style controls — the big one
+#### 1. Blender-style controls: the big one
 - **G** move, **R** rotate, **S** scale, **B** bend. Press a key, move the
-  mouse, click to confirm. Right-click or Esc cancels exactly — no
+  mouse, click to confirm. Right-click or Esc cancels exactly, no
   leftover change.
 - **GG** place mode slides the object along the ground/surface. **RR**
   free rotate and **BB** free bend (trackball style).
@@ -63,7 +63,7 @@ Mine-imator install is untouched — this is a separate folder.
   clears position / rotation / scale.
 - **Shift+B** box-selects several objects at once (option: mostly-covered
   objects select their parent).
-- Mouse direction always matches object direction — no inverted movement,
+- Mouse direction always matches object direction, no inverted movement,
   from any camera angle.
 - Controls keep working with overlays hidden, for a clean viewport.
   Separate move / rotate / scale / bend tools, Z-up by default.
@@ -74,16 +74,16 @@ Mine-imator install is untouched — this is a separate folder.
 - **Individual** = each object around itself. **Median** = around the
   group centre. **Active** = around the last selected object.
 - Orientation and pivot keep working even when the Blender modal tools
-  are turned off — the normal gizmos follow them too.
+  are turned off, the normal gizmos follow them too.
 - Bend always uses Individual, like bending a limb at its joint.
 
 #### 3. Copy Transform constraints
-- One object follows another — live, every frame. **Copy Position,
+- One object follows another, live, every frame. **Copy Position,
   Rotation, Scale or Bend** from a target, each in its own dropdown.
 - Pick axes with the X / Y / Z buttons, set Offset and Blend %. Picking a
-  target keeps your object exactly where it is — the offset fills in for
+  target keeps your object exactly where it is, the offset fills in for
   you, no jumping.
-- **Rotate** orbits the position around the target only — it never fights
+- **Rotate** orbits the position around the target only, it never fights
   your object's own rotation keys, Copy Rotation, Drivers or Bend IK, so
   rigs stay intact. **Bent half** follows the bent half of a limb.
 - Cycle protection: an object can't copy itself, its own children, or
@@ -93,7 +93,7 @@ Mine-imator install is untouched — this is a separate folder.
   in MICB import and work here. Unchanged constraints are skipped when
   evaluating, so big rigs stay responsive.
 
-#### 4. Bake to keyframes — export anywhere
+#### 4. Bake to keyframes: export anywhere
 - Baking writes a live constraint result as normal keyframes, over a
   frame range you choose. Range and Step decide how many keyframes you
   get.
@@ -106,7 +106,7 @@ Mine-imator install is untouched — this is a separate folder.
 #### 5. Drivers
 - One value drives another, like in Blender. Example: an object's Scale
   drives its Position, so it rises as it grows.
-- Press **+** to add a driver — up to 5. Pick the Source, the Source
+- Press **+** to add a driver, up to 5. Pick the Source, the Source
   value, and what it Sets. Remove clears a slot; numbering stays tidy.
 - Ratio sets strength (negative mirrors). Offset shifts only the driven
   channel. **Map a range** remaps input values to an output range first.
@@ -114,14 +114,14 @@ Mine-imator install is untouched — this is a separate folder.
   protection.
 
 #### 6. Bend IK, Look-at and Path
-- **Bend IK** turns a target's rotation into bend — useful for hands and
+- **Bend IK** turns a target's rotation into bend: useful for hands and
   feet. Influence and Offset controls, offset auto-captured so nothing
   jumps.
 - **Look-at** faces a target automatically, with Blend and Offset.
 - The built-in IK and Follow Path constraints are bakeable too.
 
 #### 7. Limit constraint
-- Set a minimum and maximum that nothing can pass — for Position,
+- Set a minimum and maximum that nothing can pass, for Position,
   Rotation, Scale or Bend, per axis, each in its own dropdown.
 - Limits apply last, on top of everything: even if a Copy Transform or a
   Driver tries to push past, the limit blocks it.
@@ -130,7 +130,7 @@ Mine-imator install is untouched — this is a separate folder.
 - See "New since the last shared builds" above.
 
 #### 9. UI scale and interface
-- UI scaling from 70% to 125%, so panels fit smaller screens — 80% fits
+- UI scaling from 70% to 125%, so panels fit smaller screens, 80% fits
   a 1366×768 laptop screen comfortably.
 - Advanced mode only, dark theme by default, no startup popups, no
   shortcut-bar clutter.
@@ -144,7 +144,7 @@ Mine-imator install is untouched — this is a separate folder.
   angle.
 - Guides are customisable: on/off, opacity (25 / 50 / 75 / 100%),
   length, and which transforms show them (G / R / S / GG).
-- Gizmos are customisable per tool — move, rotate, scale and bend gizmos
+- Gizmos are customisable per tool: move, rotate, scale and bend gizmos
   can show for the active tool, always, or hidden. Optional trackball
   rotation ring (off by default).
 - With overlays off, gizmos and guides hide but the controls still work.
@@ -158,26 +158,26 @@ Mine-imator install is untouched — this is a separate folder.
   cached and can freeze while dragging (see above).
 
 #### 12. Extra toggles (Settings → Controls)
-- **Chaotic pivot rotation** (off by default) — restores the old
+- **Chaotic pivot rotation** (off by default): restores the old
   double-rotation behaviour, for deliberate randomness.
 - Invert free rotation, box-select parent option, trackball gizmo toggle,
   freeze-motion-path-while-dragging toggle.
 - Unstable or confusing toggles are hidden rather than removed, so
   nothing breaks underneath.
 
-#### 13. MCP bridge — AI control (optional)
+#### 13. MCP bridge: AI control (optional)
 - An optional bridge lets an AI assistant help inside the editor: create
   objects and characters, set keyframes, move the camera, take
   screenshots.
 - **Off by default.** Settings → Program → MCP bridge. Turn it off when
-  finished — while it is on, anything that can write to its folder can
+  finished, while it is on, anything that can write to its folder can
   control the project. There is no password/token.
 
 ### Compatibility and honest caveats
 - Project format 34 (stock Mine-imator 2.x). Projects saved by builds
   using higher formats (e.g. HCl 35, Vexel 45) won't open here.
 - Constraint/tag/motion-path values use extra value names stock
-  Mine-imator ignores on load — **Bake to keyframes** before sharing a
+  Mine-imator ignores on load, **Bake to keyframes** before sharing a
   project with stock/other builds if the motion must survive there.
 - The custom motion-path origin drags in the view plane (it isn't a
   separate selectable timeline object); the object itself still moves
