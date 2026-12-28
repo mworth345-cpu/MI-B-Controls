@@ -1817,3 +1817,18 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   motion path sims ALL PASS. Full sweep: 50 sims pass, 10
   fail the same obsolete assertions at HEAD. Not
   GUI-verified, not compiled.
+
+## v61 constraint picker blocks self/children (code only)
+- Brooks showed MICB: the Copy Position target picker cannot
+  select the object itself or its children, but it can select
+  a constraint target that forms a cycle. Ours allowed self
+  and children since v55 removed all picker blocking.
+- Copy Position, Rotation, Scale and Bend, Bend IK and
+  Look-at pickers now prune the edited object and its whole
+  subtree (tree descendants and part_of parts, also in the
+  flattened search list). The six target setters repeat the
+  guard, so a stale menu or Ctrl-scroll cannot bypass it.
+  Constraint cycles between separate objects stay allowed,
+  and Drivers keep self allowed for self-drivers.
+- Proof: tools/v61_picker_self_children_sim.py ALL PASS;
+  v55 and v60 sims ALL PASS. Not GUI-verified, not compiled.

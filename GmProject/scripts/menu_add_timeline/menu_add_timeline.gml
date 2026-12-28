@@ -10,6 +10,18 @@ function menu_add_timeline(tl, root, level, menu)
 	if (tl = tl_edit && !menu.menu_include_tl_edit)
 		return 0
 	
+	// v61 (Brooks, MICB behaviour): a constraint target picker
+	// cannot select the object itself or its children (tree
+	// descendants and part_of parts). Pruning here also stops
+	// the recursion into that subtree. Constraint cycles
+	// between separate objects stay allowed (v55/v60 below),
+	// so a controller can still Copy Position a Body whose
+	// Bend IK targets the controller. Drivers keep self
+	// allowed (self-drivers), so only copy/Bend IK/look-at
+	// pickers (menu_copy_constraint) are pruned.
+	if (tl != null && menu.menu_copy_constraint && constraint_target_is_self_or_child(tl_edit, tl))
+		return 0
+	
 	// v55 (Brooks): constraint cycles are allowed for every
 	// constraint type. A controller may Copy Position the Body
 	// while the Body Bend IK targets that controller (the
@@ -19,9 +31,8 @@ function menu_add_timeline(tl, root, level, menu)
 	// authored + Bend IK first, constraints second, with the
 	// shared evaluating stack as a safety net. A cycle
 	// back-edge reads the pass 1 matrix instead of recursing,
-	// so a cycle cannot crash, spin or amplify. Self is still hidden by
-	// menu_include_tl_edit above except where a picker
-	// explicitly includes it (Drivers).
+	// so a cycle cannot crash, spin or amplify. Self and
+	// children are hidden by the v61 prune above, like MICB.
 	
 	if (tl = null)
 		list_item_add(text_get("timelinenone"), tl)
@@ -66,6 +77,43 @@ function menu_add_timeline(tl, root, level, menu)
 	
 	for (var t = 0; t < ds_list_size(tl.tree_list); t++)
 		menu_add_timeline(tl.tree_list[|t], (tl = app) ? tl.tree_list[|t] : root, level + 1, menu)
+}
+
+/// constraint_target_is_self_or_child(owner, candidate)
+/// @desc v61 (Brooks, MICB behaviour): true when candidate is
+/// owner itself, a tree descendant of owner, or a part_of part
+/// of owner or of a descendant. Walks candidate's parent and
+/// part_of chains upward, so it works in the flattened search
+/// list too and for parts that are not tree children. It does
+/// not follow constraint targets, so constraint cycles between
+/// separate objects stay allowed. Bounded by a visited set.
+function constraint_target_is_self_or_child(owner, candidate)
+{
+	if (owner = null || candidate = null)
+		return false
+	
+	var queue = [];
+	var visited = [];
+	array_add(queue, candidate)
+	
+	for (var head = 0; head < array_length(queue); head++)
+	{
+		var node = queue[head];
+		if (node = null || node = app || !instance_exists(node))
+			continue
+		if (node = owner)
+			return true
+		if (array_contains(visited, node))
+			continue
+		array_add(visited, node)
+		
+		if (node.parent != null && node.parent != app)
+			array_add(queue, node.parent)
+		if (node.part_of != null)
+			array_add(queue, node.part_of)
+	}
+	
+	return false
 }
 
 /// copy_constraint_target_creates_cycle(owner, candidate)

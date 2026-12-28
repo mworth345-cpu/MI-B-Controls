@@ -3,6 +3,9 @@
 
 function action_tl_frame_copy_scale_target(target)
 {
+	// v61 (Brooks, MICB): no self/children targets; cycles allowed.
+	if (constraint_target_is_self_or_child(tl_edit, target))
+		return 0
 	// v55: cycles allowed, MICB two-pass evaluation handles them safely.
 	// v23: capture offset first so the object stays in its
 	// current transform when the target is set (MICB behaviour);
