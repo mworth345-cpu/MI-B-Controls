@@ -148,6 +148,36 @@ function view_update_surface(view, cam)
 			timeline_marker_previous = _marker_save;
 			motion_path_cache_tl = tl_edit;
 			motion_path_cache_sig = _sig;
+			motion_path_cache_tag_sig = "" // v40: frames changed, remap tags below
+		}
+		// v40 (Brooks): KEYFRAME_TAG per cached frame, for the
+		// frame-number tag filter. Refreshed only when tags/count
+		// change and WITHOUT resampling the scene (two-pointer
+		// merge, cached frames and keyframes both ascending), so
+		// retagging a keyframe never causes the v36 stutter.
+		var _tag_sum = ds_list_size(tl_edit.keyframe_list) * 1000003;
+		for (var _tk = 0; _tk < ds_list_size(tl_edit.keyframe_list); _tk++)
+		{
+			var _ttag = tl_edit.keyframe_list[|_tk].value[e_value.KEYFRAME_TAG];
+			if (is_real(_ttag)) _tag_sum += _ttag * (_tk + 1);
+		}
+		var _tag_sig = string(tl_edit) + "|" + string(array_length(motion_path_cache_frames)) + "|" + string_format(_tag_sum, 1, 4);
+		if (_tag_sig != motion_path_cache_tag_sig && motion_path_cache_tl = tl_edit)
+		{
+			motion_path_cache_tags = array_create(array_length(motion_path_cache_frames), 0);
+			var _tki = 0;
+			var _tkcount = ds_list_size(tl_edit.keyframe_list);
+			for (var _ti = 0; _ti < array_length(motion_path_cache_frames); _ti++)
+			{
+				while (_tki < _tkcount && tl_edit.keyframe_list[|_tki].position < motion_path_cache_frames[_ti])
+					_tki++
+				if (_tki < _tkcount && tl_edit.keyframe_list[|_tki].position = motion_path_cache_frames[_ti])
+				{
+					var _ftag = tl_edit.keyframe_list[|_tki].value[e_value.KEYFRAME_TAG];
+					if (is_real(_ftag)) motion_path_cache_tags[_ti] = _ftag;
+				}
+			}
+			motion_path_cache_tag_sig = _tag_sig;
 		}
 	}
 
@@ -294,6 +324,7 @@ function view_update_surface(view, cam)
 				{
 					var _prev = null;
 					var _mp_rf_draw = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
+					var _mp_tag_filter = tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBER_TAG]; // v40: 0 = all numbers
 					for (var _i = 0; _i < array_length(motion_path_cache_points); _i++)
 					{
 						// v36: within-range is a draw filter over the
@@ -316,7 +347,22 @@ function view_update_surface(view, cam)
 						var _cur = (motion_path_cache_frames[_i] = round(timeline_marker));
 						draw_circle_ext(_px, _py, (_cur ? 5 : 2.5) * view_overlay_scale_x, false, 24, _cur ? c_white : tl_edit.value[e_value.MOTION_PATH_COLOR], 0.95);
 						if (tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS])
-							draw_label(string(motion_path_cache_frames[_i]), _px + 4, _py - 4, fa_left, fa_bottom, tl_edit.value[e_value.MOTION_PATH_COLOR], 1, font_caption)
+						{
+							// v40 (Brooks): tag filter -- a picked tag
+							// shows only numbers at keyframes with
+							// that colour tag (sampled non-keyed
+							// points have tag 0, so they drop out).
+							// Numbers at tagged keyframes draw in
+							// the tag colour; untagged keep path colour.
+							var _ptag = (_i < array_length(motion_path_cache_tags) ? motion_path_cache_tags[_i] : 0);
+							if (_mp_tag_filter = 0 || _ptag = _mp_tag_filter)
+							{
+								var _numcol = tl_edit.value[e_value.MOTION_PATH_COLOR];
+								if (is_real(_ptag) && _ptag >= 1 && _ptag <= array_length(setting_theme.accent_list))
+									_numcol = setting_theme.accent_list[_ptag - 1];
+								draw_label(string(motion_path_cache_frames[_i]), _px + 4, _py - 4, fa_left, fa_bottom, _numcol, 1, font_caption)
+							}
+						}
 						_prev = [_px, _py];
 					}
 				}

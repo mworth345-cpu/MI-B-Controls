@@ -3872,6 +3872,9 @@
 		"motionpathorigin": "Origin offset",
 		"motionpathorigin0": "Origin X",
 		"motionpathorigin1": "Origin Y",
-		"motionpathorigin2": "Origin Z"
+		"motionpathorigin2": "Origin Z",
+		"motionpathframenumbertag": "Frame numbers with tag",
+		"motionpathframenumbertagall": "All frame numbers",
+		"motionpathframenumbertagallshort": "All"
 	}
 }

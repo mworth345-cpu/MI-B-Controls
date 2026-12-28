@@ -42,7 +42,7 @@ for name in ['MOTION_PATH_KEYED_ONLY', 'KEYFRAME_TAG']:
     assert f'\t\t{name},\n' in enums, name
     assert f'"{name}"' in lst, name
 assert enums.index('MOTION_PATH_ORIGIN_Z') < enums.index('MOTION_PATH_KEYED_ONLY') < enums.index('KEYFRAME_TAG')
-assert enums.index('\t\tamount', enums.index('KEYFRAME_TAG')) > enums.index('KEYFRAME_TAG')  # last value before amount
+assert enums.index('KEYFRAME_TAG') < enums.index('MOTION_PATH_FRAME_NUMBER_TAG')  # v40 appended after
 assert lst.index('"MOTION_PATH_ORIGIN_Z"') < lst.index('"MOTION_PATH_KEYED_ONLY"') < lst.index('"KEYFRAME_TAG"')
 interp = rd('GmProject/scripts/tl_value_interpolate/tl_value_interpolate.gml')
 assert 'case e_value.MOTION_PATH_KEYED_ONLY:' in interp  # holds, no drift

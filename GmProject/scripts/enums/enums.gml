@@ -495,6 +495,7 @@ function enums()
 		MOTION_PATH_ORIGIN_Z,
 		MOTION_PATH_KEYED_ONLY,
 		KEYFRAME_TAG,
+		MOTION_PATH_FRAME_NUMBER_TAG, // v40: frame-number tag filter (0 = all)
 		amount
 	} // Update app_startup_lists() when adding values
 	

@@ -1283,6 +1283,7 @@
     {"id":{"name":"action_tl_frame_motion_path_range","path":"scripts/action_tl_frame_motion_path_range/action_tl_frame_motion_path_range.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_motion_path_range_frames","path":"scripts/action_tl_frame_motion_path_range_frames/action_tl_frame_motion_path_range_frames.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_motion_path_keyed_only","path":"scripts/action_tl_frame_motion_path_keyed_only/action_tl_frame_motion_path_keyed_only.yy",},"order":0,},
+    {"id":{"name":"action_tl_frame_motion_path_frame_number_tag","path":"scripts/action_tl_frame_motion_path_frame_number_tag/action_tl_frame_motion_path_frame_number_tag.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_motion_path_custom_origin","path":"scripts/action_tl_frame_motion_path_custom_origin/action_tl_frame_motion_path_custom_origin.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_motion_path_origin_bent_half","path":"scripts/action_tl_frame_motion_path_origin_bent_half/action_tl_frame_motion_path_origin_bent_half.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_motion_path_origin_x","path":"scripts/action_tl_frame_motion_path_origin_x/action_tl_frame_motion_path_origin_x.yy",},"order":0,},

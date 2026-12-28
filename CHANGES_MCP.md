@@ -1328,3 +1328,24 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   Timeline diamonds (and audio waveforms) draw in the tag
   colour, including while selected (shape still shows
   selection); untagged keyframes unchanged.
+
+## v40 motion path: frame numbers filter by colour tag (code only)
+- Brooks: "add a filter option for the number framing of the
+  motion path that uses the color tag". Under Show frame numbers
+  (hidden while numbers are off): "Frame numbers with tag" picker,
+  All + the same 5 tag swatches as Keyframe settings
+  (red/yellow/green/blue/purple).
+- New value MOTION_PATH_FRAME_NUMBER_TAG appended at end of
+  e_value (save name registered, holds/no interpolation, default
+  0 = all numbers, stock ignores it). A picked tag stores that
+  KEYFRAME_TAG value; only frame numbers at keyframes with that
+  tag draw (sampled non-keyed points have no tag and drop out --
+  pair with Only show keyed frames for exact keyed numbers).
+  Numbers at tagged keyframes draw in the tag colour, untagged
+  keep the path colour.
+- Tag per cached frame is kept in motion_path_cache_tags and
+  remapped by a two-pointer merge only when tags/count change,
+  without resampling the scene, so retagging never causes the
+  v36 stutter. Picking a filter is draw-time only (no resample).
+- Proof: tools/v40_motion_path_tag_filter_sim.py ALL PASS;
+  v39 sim updated for the appended value. Not GUI-verified.

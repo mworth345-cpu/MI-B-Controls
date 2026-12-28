@@ -368,7 +368,8 @@ function app_startup_lists()
 		"MOTION_PATH_ORIGIN_Y",
 		"MOTION_PATH_ORIGIN_Z",
 		"MOTION_PATH_KEYED_ONLY",
-		"KEYFRAME_TAG"
+		"KEYFRAME_TAG",
+		"MOTION_PATH_FRAME_NUMBER_TAG"
 	)
 	
 	// Camera values
