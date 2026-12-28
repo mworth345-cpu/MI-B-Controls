@@ -1530,3 +1530,30 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Also removed every em dash from CHANGELOG.md and this file
   at Brooks's request (looks AI-written), replaced with
   colons or commas. Wording otherwise unchanged.
+
+## v49 duplicate scales the object: remap references to copies (code only)
+- Brooks: duplicating something scales it.
+- Root cause: tl_duplicate copied keyframe values raw, so a
+  Copy Scale, driver, path or IK target inside the duplicated
+  tree still pointed at the ORIGINAL timeline. A self-driver
+  read the original's evaluated scale and applied its offset
+  again, and a duplicated rig kept following the original
+  root's scale. Also, timeline-reference defaults are live
+  instances, not save ids, so passing them through
+  tl_value_find_save_id returned null and the duplicate lost
+  default targets entirely, changing its scale at once when
+  the constraint lived only in the defaults.
+- Fix: defaults keep the live timeline instance, and after
+  the whole tree is duplicated the root call remaps every
+  reference in the copy tree (defaults, live values and
+  keyframes: PATH_OBJ, ATTRACTOR, IK targets, Copy
+  Position/Rotation/Scale/Bend, Bend IK, Look-at and driver
+  targets) to the matching copy via the .copy pointers.
+  References to timelines outside the duplicated tree keep
+  pointing at the original. Copy pointers are cleared for
+  every timeline at the start of action_tl_duplicate, so a
+  stale copy from an earlier duplicate is never remapped to.
+- Proof: tools/v49_duplicate_scale_sim.py ALL PASS (default
+  target loss, self-driver double offset and rig independence
+  models, source checks, brace balance); v36 and v41 sims
+  ALL PASS. Not GUI-verified, not compiled.
