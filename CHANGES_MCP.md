@@ -1557,3 +1557,29 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   target loss, self-driver double offset and rig independence
   models, source checks, brace balance); v36 and v41 sims
   ALL PASS. Not GUI-verified, not compiled.
+
+## v50 Copy Position children trail one frame (code only)
+- Brooks: using Copy Position delays the parenting of its
+  children, and asked why.
+- Why: constraint dirty marking ran once at pass start, and
+  children were only marked when their parent evaluated. A
+  child, or a dependent of a child, that the loop had already
+  passed, or whose parent only became dirty mid-pass (IK runs
+  after the main pass, constraint chains), evaluated with the
+  parent's old matrix and was not revisited until the next
+  frame, so children trailed one frame behind the parent.
+- Fix in tl_update_matrix: descendants of a constrained
+  timeline that will update are marked at pass start; a dirty
+  ancestor of the timeline, or of its constraint target, is
+  evaluated first (parent first, cycle guarded); and the pass
+  settle-repeats while anything in range is still dirty
+  (bounded at 4, inherit-pose and path delays clear their
+  flag so they cannot keep it alive). tl_update_ik now does
+  one full pass instead of a partial pass per part starting
+  at the part, so a Copy Position object following an IK
+  part, and its children, settle in the same frame.
+- Proof: tools/v50_copy_pos_children_sim.py ALL PASS (normal
+  order, child before parent, dependent of a child, IK target,
+  cycle bounded, source checks, brace balance); copy
+  transform, v26 copy opt, copy rotation, motion paths, v36
+  and v44 sims ALL PASS. Not GUI-verified, not compiled.

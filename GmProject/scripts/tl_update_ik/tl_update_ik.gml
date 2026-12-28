@@ -15,15 +15,20 @@ function tl_update_ik(parts)
 			do_ik(parts[i])
 		
 		for (var i = 0; i < array_length(parts); i++)
+			if (parts[i].update_matrix)
+				update = true
+
+		// v50: one full pass instead of a partial pass per part
+		// (which started at the part and never revisited
+		// timelines before it). IK moves parts after the main
+		// pass, so a Copy Position object following an IK part,
+		// and its children, trailed one frame behind. A full
+		// pass re-runs constraint dirty marking, so dependents
+		// and their children settle in the same frame.
+		if (update)
 		{
-			with (parts[i])
-			{
-				if (update_matrix)
-				{
-					update = true
-					tl_update_matrix(false, false)
-				}
-			}
+			with (app)
+				tl_update_matrix(false, false)
 		}
 		
 		if (!update)

@@ -31,7 +31,26 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// also covers Limit-only timelines (no target to watch).
 	if (start = 0)
 		copy_constraint_mark_dirty()
-	
+
+	// v50 (Brooks): children of a Copy Position object trailed
+	// one frame behind it. Dirty marking for constraints ran
+	// once at pass start and children were only marked when
+	// their parent evaluated, so a child (or a dependent of a
+	// child) that the loop had already passed, or whose parent
+	// only became dirty mid-pass (IK, a constraint chain),
+	// evaluated with the parent's old matrix and was not
+	// revisited until the next frame. Settle loop: repeat the
+	// pass while anything in range is still dirty (marked
+	// after the loop passed it), bounded so cycles cannot
+	// spin. Inherit-pose and path timelines clear their flag
+	// when delayed, so they never keep this loop alive.
+	var _settle_pass = 0;
+	repeat (4)
+	{
+	_settle_pass++
+	if (_settle_pass > 1 && start = 0)
+		copy_constraint_mark_dirty()
+
 	for (var i = start; i < tlamount; i++)
 	{
 		curtl = app.project_timeline_list[|i]
@@ -44,6 +63,26 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		
 		if (!curtl.update_matrix)
 			continue
+
+		// v50: parent first. A child must never evaluate with
+		// its parent's old matrix: if an ancestor is still
+		// dirty (it sits later in the list, or only became
+		// dirty mid-pass), evaluate the highest dirty ancestor
+		// first. Its pass marks and updates the children after
+		// it, so re-check the flag before evaluating curtl.
+		if (!array_contains(copy_constraint_evaluating, curtl))
+		{
+			var _anc = copy_constraint_dirty_ancestor(curtl);
+			if (_anc != null && !array_contains(copy_constraint_evaluating, _anc))
+			{
+				array_add(copy_constraint_evaluating, curtl)
+				with (_anc)
+					tl_update_matrix(false, false, false)
+				copy_constraint_evaluating_pop()
+				if (!curtl.update_matrix)
+					continue
+			}
+		}
 
 		// v19: update constraint targets first if they sit later in
 		// the list (MICB read last frame's matrix = one-frame lag /
@@ -66,6 +105,18 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			for (var _ti = 0; _ti < 11; _ti++)
 			{
 				var _tgt = _targets[_ti];
+				// v50: a target whose ancestor is dirty will move
+				// when that ancestor evaluates, even if the target
+				// itself is not marked yet (child of a Copy
+				// Position object). Update the highest dirty
+				// ancestor first, which updates the target after
+				// it, instead of reading the target's old matrix.
+				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && !_tgt.update_matrix)
+				{
+					var _tanc = copy_constraint_dirty_ancestor(_tgt);
+					if (_tanc != null)
+						_tgt = _tanc
+				}
 				if (_tgt != null && _tgt != curtl && instance_exists(_tgt) && _tgt.update_matrix && !array_contains(copy_constraint_evaluating, _tgt))
 				{
 					array_add(copy_constraint_evaluating, curtl)
@@ -532,7 +583,21 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			update_matrix = false
 		}
 	}
-	
+
+	// v50 settle: anything still dirty was marked after the
+	// loop passed it (child of a constrained object, dependent
+	// of a mid-pass update). Repeat so it settles this frame.
+	var _any_dirty = false;
+	for (var _si = start; _si < tlamount; _si++)
+		if (app.project_timeline_list[|_si].update_matrix)
+		{
+			_any_dirty = true
+			break
+		}
+	if (!_any_dirty)
+		break
+	}
+
 	update_matrix = false
 	
 	if (updateik)
@@ -659,6 +724,37 @@ function tl_update_copy_constraints()
 }
 
 
+/// copy_constraint_dirty_ancestor(tl)
+/// @desc v50: highest dirty ancestor of tl, or null. A timeline
+/// with a dirty ancestor will move when that ancestor
+/// evaluates, even if its own flag is still clean (children
+/// are only marked when their parent evaluates).
+function copy_constraint_dirty_ancestor(tl)
+{
+	var found = null;
+	var par = tl.parent;
+	while (par != null && par != app && instance_exists(par))
+	{
+		if (par.update_matrix)
+			found = par
+		par = par.parent
+	}
+	return found
+}
+
+/// copy_constraint_mark_descendants(tl)
+/// @desc v50: mark every descendant of tl dirty. Children of a
+/// constrained object move with it, so they belong in the same
+/// pass from the start, not only after the parent evaluates.
+function copy_constraint_mark_descendants(tl)
+{
+	for (var t = 0; t < ds_list_size(tl.tree_list); t++)
+	{
+		tl.tree_list[|t].update_matrix = true
+		copy_constraint_mark_descendants(tl.tree_list[|t])
+	}
+}
+
 /// copy_constraint_mark_dirty()
 /// @desc v26: mark constrained timelines whose target (or a
 /// target ancestor) will update this pass, to a fixpoint for
@@ -705,6 +801,15 @@ function copy_constraint_mark_dirty()
 					break
 			}
 		}
+	}
+	// v50: children of a constrained timeline that will update
+	// this pass move with it, so mark them now (same pass, no
+	// one-frame trail behind the parent).
+	for (var i = 0; i < amount; i++)
+	{
+		var tl = app.project_timeline_list[|i];
+		if (tl.update_matrix && (tl.value[e_value.POS_TARGET] != null || tl.value[e_value.ROT_TARGET] != null || tl.value[e_value.SCALE_TARGET] != null || tl.value[e_value.BEND_TARGET] != null || tl.value[e_value.BEND_IK_TARGET] != null || tl.value[e_value.LOOK_AT_TARGET] != null))
+			copy_constraint_mark_descendants(tl)
 	}
 }
 
