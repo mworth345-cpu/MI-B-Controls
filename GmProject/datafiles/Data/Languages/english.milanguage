@@ -322,6 +322,7 @@
 		"download": "Download",
 		"view": "View",
 		"rendersaved": "Render settings saved successfully!",
+		"forcedcompatibility": "This was made with a newer version of Mine-imator (format %1, this build uses %2). Forced compatibility is enabled, so it will open anyway, but newer features may break or be lost when saving.",
 		"close": "Close"
 	},
 	"error/": {

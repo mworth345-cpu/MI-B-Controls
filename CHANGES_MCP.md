@@ -1468,3 +1468,35 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   PASS (old oscillation vs new monotonic model, hit-test
   coords, source checks); v44/v45/motion-paths/v30 sims ALL
   PASS. Not GUI-verified.
+
+## v47 forced compatibility: newer project formats open (code only)
+- Brooks: after the v38 release notes said HCl 35 / Vexel 45
+  projects won't open (our format is 34), he asked for forced
+  compatibility with a warning that it was made with a newer
+  version and may break.
+- project_load_start no longer refuses load_format >
+  project_format with the modal erroropenprojectnewer. It logs
+  and shows a WARNING toast (alert/forcedcompatibility):
+  "This was made with a newer version of Mine-imator (format
+  %1, this build uses %2). Forced compatibility is enabled, so
+  it will open anyway, but newer features may break or be lost
+  when saving." Then loading continues.
+- Why it can work: unknown keyframe value names are already
+  ignored (project_load_values index >= 0 check) and every
+  load_format check in the JSON load path is a >= / < threshold,
+  so 35/45 take the newest known branch. load_format keeps the
+  file's real format (not clamped). Too-old (< FORMAT_110_PRE_1)
+  and corrupted files still refuse as before.
+- Same gate covers .miobject/.miparticles/.miframes and render
+  import (all go through project_load_start), so those newer
+  files force-open with the same warning too.
+- Caveats: unknown timeline/template types or values with
+  unexpected shapes from HCl/Vexel extras can still break or
+  crash -- that is what the warning says. Saving writes format
+  34, so newer data is dropped on save; keep the original file
+  if it must go back to HCl/Vexel. The v38 CHANGELOG line
+  "won't open here" needs updating at the next release.
+- Proof: tools/v47_forced_compatibility_sim.py ALL PASS (old
+  vs new gate model 34/35/45/99/33/23, source checks, unknown
+  values ignored, language key, save format). Not GUI-verified
+  -- no HCl/Vexel project file on hand to test with.
