@@ -1151,3 +1151,14 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/graph_editor_sim.py ALL PASS; v25 bake +
   header orientation sims ALL PASS. NOT compiled, not
   GUI-verified -- Brooks's editor check is the finish line.
+
+## v28 motion paths (2026-12-28, Brooks)
+- Blender-like motion path: Settings -> Controls "Motion paths"
+  toggle (off by default, saved). Teal line through the selected
+  object's world positions over the whole timeline, dots on
+  sampled frames, current frame highlighted white. Sampling
+  reuses bake_transform_evaluate (constraints/IK/path included),
+  max ~121 samples, cached by signature (selection/length/
+  keyframe POS/ROT values) so redraws do not re-evaluate;
+  marker restored after sampling. Overlay only (hidden with
+  gizmos off). Proof: tools/motion_paths_sim.py ALL PASS.

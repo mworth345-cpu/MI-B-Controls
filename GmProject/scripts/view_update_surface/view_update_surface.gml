@@ -42,6 +42,57 @@ function view_update_surface(view, cam)
 	else
 		render_low()
 	
+
+	// v28 motion paths (Brooks, Blender-like): sample selected
+	// object world positions over the whole timeline. Cached --
+	// resampling re-evaluates the scene per sample (bake pattern),
+	// so it only runs when the signature changes (selection,
+	// length, keyframe count or any POS/ROT keyframe value).
+	// Max ~121 samples regardless of length. Marker restored.
+	if (setting_motion_paths && tl_edit != null && instance_exists(tl_edit) && timeline_length > 0)
+	{
+		var _sig = string(tl_edit) + "|" + string(timeline_length);
+		var _sum = 0;
+		with (obj_timeline)
+		{
+			_sum += ds_list_size(keyframe_list) * 1000003;
+			for (var _k = 0; _k < ds_list_size(keyframe_list); _k++)
+			{
+				var _kf = keyframe_list[|_k];
+				if (is_real(_kf.value[e_value.POS_X])) _sum += _kf.value[e_value.POS_X] * (_k + 1);
+				if (is_real(_kf.value[e_value.POS_Y])) _sum += _kf.value[e_value.POS_Y] * (_k + 2);
+				if (is_real(_kf.value[e_value.POS_Z])) _sum += _kf.value[e_value.POS_Z] * (_k + 3);
+				if (is_real(_kf.value[e_value.ROT_X])) _sum += _kf.value[e_value.ROT_X] * 0.001 * (_k + 1);
+				if (is_real(_kf.value[e_value.ROT_Y])) _sum += _kf.value[e_value.ROT_Y] * 0.001 * (_k + 2);
+				if (is_real(_kf.value[e_value.ROT_Z])) _sum += _kf.value[e_value.ROT_Z] * 0.001 * (_k + 3);
+			}
+		}
+		_sig += "|" + string_format(_sum, 1, 4);
+		if (_sig != motion_path_cache_sig)
+		{
+			var _marker_save = timeline_marker;
+			var _step = max(1, ceil(timeline_length / 120));
+			motion_path_cache_points = [];
+			motion_path_cache_frames = [];
+			for (var _fr = 0; _fr <= timeline_length; _fr += _step)
+			{
+				bake_transform_evaluate(_fr, true);
+				motion_path_cache_points[array_length(motion_path_cache_points)] = point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
+				motion_path_cache_frames[array_length(motion_path_cache_frames)] = _fr;
+			}
+			if (motion_path_cache_frames[array_length(motion_path_cache_frames) - 1] != timeline_length)
+			{
+				bake_transform_evaluate(timeline_length, true);
+				motion_path_cache_points[array_length(motion_path_cache_points)] = point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
+				motion_path_cache_frames[array_length(motion_path_cache_frames)] = timeline_length;
+			}
+			bake_transform_evaluate(_marker_save, true);
+			timeline_marker_previous = _marker_save;
+			motion_path_cache_tl = tl_edit;
+			motion_path_cache_sig = _sig;
+		}
+	}
+
 	// v18 (Brooks): Blender tools work with the overlay disabled.
 	// Modal begin/update/release, box select, gizmos and axis guides
 	// all lived inside if (view.gizmos), so with overlays off G/R/S
@@ -178,6 +229,30 @@ function view_update_surface(view, cam)
 					}
 				}
 				
+
+				// v28 motion path draw: teal line + frame dots,
+				// current-frame sample highlighted. Overlay only.
+				if (view.gizmos && setting_motion_paths && tl_edit != null && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 1)
+				{
+					var _prev = null;
+					for (var _i = 0; _i < array_length(motion_path_cache_points); _i++)
+					{
+						var _coord = point3D_project(motion_path_cache_points[_i], view_proj_matrix, content_width, content_height);
+						if (point3D_project_error)
+						{
+							_prev = null;
+							continue;
+						}
+						var _px = (_coord[X] + 1) * view_overlay_scale_x;
+						var _py = (_coord[Y] + 1) * view_overlay_scale_y;
+						if (_prev != null)
+							draw_line_ext(_prev[0], _prev[1], _px, _py, c_accent, 0.85);
+						var _cur = (motion_path_cache_frames[_i] = round(timeline_marker));
+						draw_circle_ext(_px, _py, (_cur ? 5 : 2.5) * view_overlay_scale_x, false, 24, _cur ? c_white : c_accent, 0.95);
+						_prev = [_px, _py];
+					}
+				}
+
 				// v12 axis guide lines (Brooks): modal G/R/S red/green/blue
 				// through pivot along orientation axes, 50% transparent;
 				// locked axis brighter (0.9) + thicker (3 lines).

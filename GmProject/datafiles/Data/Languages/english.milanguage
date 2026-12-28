@@ -3869,6 +3869,8 @@
 		"graphnormalizetip": "Normalize: fit each channel curve to the full height",
 		"graphfittip": "Fit timeline to view",
 		"graphfullscreentip": "Expand graph (hide channels)",
-		"graphhelptip": "Drag points to edit values. Interpolation icons in the timeline header set the selected keyframe transition."
+		"graphhelptip": "Drag points to edit values. Interpolation icons in the timeline header set the selected keyframe transition.",
+		"motionpaths": "Motion paths",
+		"motionpathstip": "Blender-like motion path: teal line through the selected object positions over the whole timeline, dots on sampled frames. Off by default; first draw samples the animation."
 	}
 }

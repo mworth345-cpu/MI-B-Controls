@@ -64,6 +64,10 @@ function app_startup_interface_views()
 	// resolution scale <100%; see that script for why primitives need it.
 	view_overlay_scale_x = 1
 	view_overlay_scale_y = 1
+	motion_path_cache_tl = null // v28 motion paths cache
+	motion_path_cache_points = []
+	motion_path_cache_frames = []
+	motion_path_cache_sig = ""
 	view_control_edit = null
 	view_control_edit_view = null
 	view_control_vec = vec2(0, 0)
