@@ -12,11 +12,13 @@ Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
 - Modelbench CB vertex edited models now render with their vertex
   offsets, including under bend, like in MICB.
-- Copy Position Rotate is now its own setting, separate from the MICB
-  child behaviour. Imported MICB, HCl and Vexel rigs work as authored:
-  the controller follows the bent body without its orientation being
-  overwritten. Position still moves and orbits with the target whether
-  Rotate is on or off.
+- Copy Position Rotate works like MICB again. Rotate on: the position
+  is evaluated in target space, so the object moves and orbits with a
+  turning target and its orientation is never overwritten. Rotate off:
+  only the position is copied, so the object still moves with the
+  target but does not orbit or rotate with it. Imported MICB, HCl and
+  Vexel rigs work as authored, and toggling Rotate recaptures the
+  offset so nothing jumps.
 - Constraint evaluation now works like MICB: a first pass with authored
   values and Bend IK, then a second pass that applies the constraints.
   Cycles read the first pass result instead of looping, so rigs behave
@@ -199,14 +201,14 @@ Mine-imator install is untouched, this is a separate folder.
 - Pick axes with the X / Y / Z buttons, set Offset and Blend %. Picking a
   target keeps your object exactly where it is, the offset fills in for
   you, no jumping.
-- **Rotate** orbits the position around the target and rotates the object
-  with it, composed with your object's own rotation keys so they still
-  work. With Rotate off the position still moves and orbits with the
-  target, the object just does not turn. Copy Rotation with its own
-  target stays in charge of orientation.
+- **Rotate** works like MICB: on, the position orbits around the target
+  as it turns and your object's orientation is left alone; off, only
+  the position is copied, so the object moves with the target without
+  orbiting or rotating. Copy Rotation is the one that turns the object.
   **Bent half** follows the bent half of a limb.
-- Cycle protection: an object can't copy itself, its own children, or
-  form a loop. Everything is keyframable (targets can change
+- An object can't copy itself or its own children, like MICB, but
+  constraint cycles between separate objects are allowed and evaluate
+  the MICB way. Everything is keyframable (targets can change
   mid-animation) and Ctrl+Z undoes.
 - Uses the same value names as MICB, so Copy constraints and Bend IK made
   in MICB import and work here. Unchanged constraints are skipped when

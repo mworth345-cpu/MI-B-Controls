@@ -1844,3 +1844,29 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v62_modal_toggle_above_dropdown_sim.py and
   tools/v57_gizmo_guide_dropdown_sim.py ALL PASS. Not
   GUI-verified, not compiled.
+
+## v63 Copy Position Rotate is MICB child again (code only)
+- Brooks on the Piglin rig in v40.4: Rotate disabled yet the
+  Torso still rotated, only supposed to copy position; Rotate
+  enabled broke the rig and scaled it.
+- Root causes: v54 made Rotate-off orbit in target space
+  anyway, and v53 made Rotate-on overwrite orientation with
+  target x offset x own, which Bend IK read in pass 2 and bent
+  the Body twice. MICB Rotate is COPY_POS_CHILD and never
+  touches orientation.
+- Rotate on: position in target space, moves and orbits with
+  the target, orientation untouched. Rotate off: translation
+  delta only, moves with the target, no orbit, no rotation.
+  Capture formulas match each state, so toggling or picking a
+  target is snap-free. CHILD is written in sync with Rotate,
+  Rotate defaults on like MICB, and load migration syncs the
+  pair (MICB sparse imports checked; v56-v62 Rotate-off files
+  with CHILD forced on turn back on so rigs keep their
+  authored position; unchecking now writes CHILD off and
+  sticks). Bake and Remove clears both. Copy Rotation remains
+  the orientation constraint.
+- Proof: tools/v63_copy_pos_rotate_micb_sim.py ALL PASS;
+  v53, v54, v56 and copy offset capture sims updated for the
+  restored semantics, ALL PASS; copy transform, copy
+  rotation, MICB import, bake, undo, v55 and v60 sims ALL
+  PASS. Not GUI-verified, not compiled.

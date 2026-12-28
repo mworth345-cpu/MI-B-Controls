@@ -27,7 +27,7 @@ function tab_frame_editor_copy_constraint()
 	{
 		tab_frame_editor_copy_channel("frameeditorcopypos", e_value.POS_TARGET, e_value.COPY_POS_X, action_tl_frame_copy_pos_target, action_tl_frame_copy_pos)
 		tab_control_checkbox()
-		draw_checkbox("frameeditorcopyposchild", dx, dy, tl_edit.value[e_value.COPY_POS_ROTATE], action_tl_frame_copy_pos_child) // v56: Rotate value, not COPY_POS_CHILD
+		draw_checkbox("frameeditorcopyposchild", dx, dy, tl_edit.value[e_value.COPY_POS_ROTATE], action_tl_frame_copy_pos_child) // v63: Rotate = MICB COPY_POS_CHILD, kept in sync
 		draw_checkbox("frameeditorcopyposbend", dx + dw/2, dy, tl_edit.value[e_value.COPY_POS_BEND], action_tl_frame_copy_pos_bend)
 		tab_next()
 		tab_frame_editor_copy_offsets("frameeditorcopyposoffset", e_value.COPY_POS_OFFSET_X, action_tl_frame_copy_pos_offset, tab.constraints.tbx_copy_pos_offset, false)

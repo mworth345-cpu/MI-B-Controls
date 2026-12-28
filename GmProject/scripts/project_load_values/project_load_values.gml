@@ -29,23 +29,20 @@ function project_load_values(map, arr)
 		key = ds_map_find_next(map, key)
 	}
 	
-	// v56 migration: COPY_POS_ROTATE split from COPY_POS_CHILD.
-	// In v53/v54 the Rotate checkbox WAS COPY_POS_CHILD, and
-	// turning it on (or picking a target with it on) captured
-	// a non-zero COPY_ROT_OFFSET_*. So a pre-v56 file with a
-	// Copy Position target, no Copy Rotation target (Rotate
-	// only applied then), CHILD on and a captured rot offset
-	// was rotating: keep it rotating. A sparse MICB rig has
-	// rot offset 0 (absent) and stays off, orientation
-	// untouched, as in MICB. CHILD off was Rotate off in
-	// v53/v54, so it must not resurrect. Files saved by v56+
-	// always carry COPY_POS_ROTATE (project_save_values), so
-	// an explicit off there is never overridden here.
-	// Derived both ways: a keyframe with CHILD off must also
-	// override a Rotate-on inherited from migrated defaults.
-	if (!ds_map_exists(map, "COPY_POS_ROTATE")
-		&& arr[@ e_value.POS_TARGET] != null
-		&& arr[@ e_value.ROT_TARGET] = null
-		&& (arr[@ e_value.COPY_ROT_OFFSET_X] != 0 || arr[@ e_value.COPY_ROT_OFFSET_Y] != 0 || arr[@ e_value.COPY_ROT_OFFSET_Z] != 0))
+	// v63 migration: Rotate is MICB COPY_POS_CHILD (on =
+	// target-space orbit, orientation untouched; off =
+	// translation-only copy). Keep the two values in sync
+	// so MICB reads the same state we evaluate. A MICB file
+	// carries CHILD (or neither, both default on) and no
+	// ROTATE: Rotate takes CHILD. A v56-v62 file saved
+	// Rotate off with CHILD forced on, and its position
+	// orbited: Rotate turns back on so the rig keeps its
+	// authored position instead of jumping to the delta
+	// formula with a target-space offset. Unchecking Rotate
+	// now writes CHILD off too, so an explicit off sticks.
+	if (ds_map_exists(map, "COPY_POS_CHILD") && !ds_map_exists(map, "COPY_POS_ROTATE"))
 		arr[@ e_value.COPY_POS_ROTATE] = arr[@ e_value.COPY_POS_CHILD] ? 1 : 0
+	else if (!arr[@ e_value.COPY_POS_ROTATE] && arr[@ e_value.COPY_POS_CHILD])
+		arr[@ e_value.COPY_POS_ROTATE] = 1
+	arr[@ e_value.COPY_POS_CHILD] = arr[@ e_value.COPY_POS_ROTATE] ? 1 : 0
 }

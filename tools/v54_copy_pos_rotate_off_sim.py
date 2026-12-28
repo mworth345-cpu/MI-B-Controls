@@ -42,20 +42,18 @@ chk("capture exact, toggle snap-free",
     all(abs(back[i] - cur[i]) < 1e-9 for i in range(3)))
 
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-chk("no delta formula left",
-    "driver_eval_pos_x + postarget.matrix[MAT_X]" not in upd)
+chk("v63 delta formula back for Rotate off",
+    "driver_eval_pos_x + postarget.matrix[MAT_X]" in upd)
 chk("position always target-space",
     upd.count("point3D_mul_matrix(point3D(driver_eval_pos_x") == 1)
 chk("position not gated on Rotate",
     "if (value[e_value.COPY_POS_CHILD])\n\t\t{\n\t\t\t// Child" not in upd)
-chk("orientation still gated on Rotate (v56 COPY_POS_ROTATE)",
-    "if (value[e_value.COPY_POS_ROTATE] && rottarget = null)" in upd
-    and "value[e_value.COPY_POS_CHILD]" not in upd)
-chk("capture always child formula",
-    "child_override no longer changes it" in upd
-    and "child = child_override" not in upd)
-chk("bent half applies to position always",
-    "value[e_value.COPY_POS_BEND]" in upd.split("var desired")[0][-600:])
+chk("v63 orbit gated on Rotate, no orientation overwrite",
+    "if (value[e_value.COPY_POS_ROTATE])" in upd and "ownrot3" not in upd)
+chk("v63 capture formula follows rotate state",
+    "child_override = null ? own.value[e_value.COPY_POS_ROTATE]" in upd)
+chk("v63 bent half applies in orbit branch",
+    "value[e_value.COPY_POS_BEND]" in upd.split("desired = point3D_mul_matrix")[0][-600:])
 tog = src("GmProject/scripts/action_tl_frame_copy_pos_child/"
           "action_tl_frame_copy_pos_child.gml")
 chk("toggle recaptures offset", "copy_constraint_capture_offset(e_value.POS_TARGET" in tog)

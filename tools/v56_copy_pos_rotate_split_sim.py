@@ -125,8 +125,8 @@ chk("COPY_POS_ROTATE appended last, indices stable",
     and enames[-2] == "MOTION_PATH_FRAME_NUMBER_TAG")
 
 deflt = src("GmProject/scripts/tl_value_default/tl_value_default.gml")
-chk("default COPY_POS_ROTATE = 0, CHILD still 1",
-    "case e_value.COPY_POS_ROTATE: return 0" in deflt
+chk("v63 default COPY_POS_ROTATE = 1 like CHILD",
+    "case e_value.COPY_POS_ROTATE: return 1" in deflt
     and "case e_value.COPY_POS_CHILD:" in deflt)
 chk("bool + interpolate-hold + ease refresh registered",
     "vid = e_value.COPY_POS_ROTATE" in src("GmProject/scripts/tl_value_is_bool/tl_value_is_bool.gml")
@@ -140,9 +140,8 @@ chk("MCP set/get generic via name list (no allowlist to extend)",
 
 # --- evaluation / UI / actions ---
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-chk("orientation gated on COPY_POS_ROTATE only",
-    "if (value[e_value.COPY_POS_ROTATE] && rottarget = null)" in upd
-    and "value[e_value.COPY_POS_CHILD]" not in upd)
+chk("v63 orbit gated on COPY_POS_ROTATE, no orientation overwrite",
+    "if (value[e_value.COPY_POS_ROTATE])" in upd and "ownrot3" not in upd)
 chk("position always target-space (always-orbit kept)",
     upd.count("point3D_mul_matrix(point3D(driver_eval_pos_x") == 1)
 chk("v60 two-pass replaces settle guard",
@@ -154,14 +153,14 @@ tab = src("GmProject/scripts/tab_frame_editor_copy_constraint/tab_frame_editor_c
 chk("Rotate checkbox binds COPY_POS_ROTATE",
     "tl_edit.value[e_value.COPY_POS_ROTATE], action_tl_frame_copy_pos_child" in tab)
 tog = src("GmProject/scripts/action_tl_frame_copy_pos_child/action_tl_frame_copy_pos_child.gml")
-chk("toggle writes ROTATE + CHILD true, captures rot offset on",
+chk("v63 toggle writes ROTATE + CHILD in sync, captures for new state",
     "tl_value_set(e_value.COPY_POS_ROTATE, _rotate, false)" in tog
-    and "tl_value_set(e_value.COPY_POS_CHILD, true, false)" in tog
-    and "if (_rotate && tl_edit.value[e_value.ROT_TARGET] = null)" in tog)
+    and "tl_value_set(e_value.COPY_POS_CHILD, _rotate, false)" in tog
+    and "POS_TARGET], _rotate)" in tog)
 tgt = src("GmProject/scripts/action_tl_frame_copy_pos_target/action_tl_frame_copy_pos_target.gml")
-chk("target pick captures rot offset only when Rotate on",
-    "tl_edit.value[e_value.COPY_POS_ROTATE] && tl_edit.value[e_value.ROT_TARGET] = null" in tgt
-    and "tl_value_set(e_value.COPY_POS_CHILD, true, false)" in tgt)
+chk("v63 target pick syncs CHILD to Rotate, no rot capture",
+    "tl_value_set(e_value.COPY_POS_CHILD, tl_edit.value[e_value.COPY_POS_ROTATE], false)" in tgt
+    and "_roff" not in tgt)
 
 # --- save/load/bake/motion-path ---
 load = src("GmProject/scripts/project_load_values/project_load_values.gml")

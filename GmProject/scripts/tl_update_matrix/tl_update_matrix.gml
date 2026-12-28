@@ -784,28 +784,34 @@ function tl_update_copy_constraints()
 	var pblend = clamp(value[e_value.COPY_POS_BLEND], 0, 1);
 	if (postarget != null && pblend > 0 && (value[e_value.COPY_POS_X] || value[e_value.COPY_POS_Y] || value[e_value.COPY_POS_Z]))
 	{
-		// v54 (Brooks): position always follows in target space,
-		// Rotate on or off, so a turning target still moves
-		// (orbits) the object. Rotate only decides whether the
-		// object's own orientation turns with the target (the
-		// v53 block below); off keeps the authored orientation.
-		// v56: Rotate is COPY_POS_ROTATE (default off), split
-		// from COPY_POS_CHILD, which keeps its MICB meaning
-		// (target-space position, orientation untouched) and
-		// no longer gates anything here. An imported MICB rig
-		// (CHILD on, sparse) therefore orbits without turning,
-		// instead of feeding its own bend back through a
-		// Bend IK cycle and amplifying it (v60 two-pass also
-		// stops any feedback iteration).
-		// Before, Rotate off was a plain translation delta, so a
-		// target rotating in place left the object sitting still.
-		var tmat2 = array_copy_1d(postarget.matrix);
-		if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
+		// v63 (Brooks, MICB): Rotate is MICB COPY_POS_CHILD.
+		// ON: position is evaluated in target space, so the
+		// object moves and orbits with a turning target, and
+		// its orientation is never touched (MICB child mode;
+		// the Piglin Torso controller relies on this, its
+		// authored rotation drives Bend IK). OFF: only the
+		// position is copied, as a plain translation delta
+		// (MICB not-child), so the object still moves with
+		// the target but does not orbit or rotate with it.
+		// v53 made Rotate overwrite orientation and v54 made
+		// Rotate-off orbit anyway; Brooks reported both:
+		// disabled yet rotating, enabled breaking the rig
+		// and scaling it (orientation fed back through
+		// Bend IK in pass 2 and bent the Body twice).
+		// Orientation follow is Copy Rotation's job.
+		var desired;
+		if (value[e_value.COPY_POS_ROTATE])
 		{
-			var bendangle2 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
-			tmat2 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle2), tmat2)
+			var tmat2 = array_copy_1d(postarget.matrix);
+			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
+			{
+				var bendangle2 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
+				tmat2 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle2), tmat2)
+			}
+			desired = point3D_mul_matrix(point3D(driver_eval_pos_x + value[e_value.COPY_POS_OFFSET_X], driver_eval_pos_y + value[e_value.COPY_POS_OFFSET_Y], driver_eval_pos_z + value[e_value.COPY_POS_OFFSET_Z]), tmat2); // v26: post-driver base (MICB authored POS; Drivers compose, not overwritten)
 		}
-		var desired = point3D_mul_matrix(point3D(driver_eval_pos_x + value[e_value.COPY_POS_OFFSET_X], driver_eval_pos_y + value[e_value.COPY_POS_OFFSET_Y], driver_eval_pos_z + value[e_value.COPY_POS_OFFSET_Z]), tmat2); // v26: post-driver base (MICB authored POS; Drivers compose, not overwritten)
+		else
+			desired = point3D(driver_eval_pos_x + postarget.matrix[MAT_X] + value[e_value.COPY_POS_OFFSET_X], driver_eval_pos_y + postarget.matrix[MAT_Y] + value[e_value.COPY_POS_OFFSET_Y], driver_eval_pos_z + postarget.matrix[MAT_Z] + value[e_value.COPY_POS_OFFSET_Z]);
 		if (value[e_value.COPY_POS_X])
 			matrix[MAT_X] = lerp(matrix[MAT_X], desired[X], pblend)
 		if (value[e_value.COPY_POS_Y])
@@ -814,44 +820,8 @@ function tl_update_copy_constraints()
 			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
 		// MICB isolation (checked vs Swooplezzz source): Copy
 		// Rotation first, then Copy Position writes
-		// matrix[MAT_X/Y/Z] translation -- Drivers (pre-matrix)
-		// and Bend IK (translation zeroed) untouched.
-		// Look-at/Limit after by design.
-		// v53 (Brooks): Rotate ON rotates the object with the
-		// target again. v25 did this but overwrote the object's
-		// own rotation, which broke rigs that rotate the object
-		// themselves, so v26 reverted to orbit-only and the
-		// toggle looked dead. Now the desired orientation is
-		// target * captured offset * own rotation: the target
-		// turning turns the object, and own rotation keys (and
-		// rotation Drivers, via driver_eval_rot_*) still rotate
-		// it relative to that. Offset is captured on target
-		// pick / toggle-on (copy_constraint_capture_offset with
-		// rotate_own) so nothing snaps. Copy Rotation with its
-		// own target stays in charge of orientation instead.
-		if (value[e_value.COPY_POS_ROTATE] && rottarget = null)
-		{
-			var tmat3 = array_copy_1d(postarget.matrix);
-			matrix_remove_scale(tmat3)
-			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
-			{
-				var bendangle3 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
-				tmat3 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle3), tmat3)
-			}
-			// multiply(a, b) applies a first, then b, so this is
-			// own rotation, then offset, then target orientation.
-			var ownrot3 = matrix_create(vec3(0), vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z), vec3(1));
-			tmat3 = matrix_multiply(ownrot3, matrix_multiply(copy_rot_offset_matrix_cached(), tmat3))
-			var ownmat3 = array_copy_1d(matrix);
-			matrix_remove_scale(ownmat3)
-			var owneuler3 = view_control_rotate_euler_from_own(ownmat3, vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z));
-			var deseuler3 = view_control_rotate_euler_from_own(tmat3, owneuler3);
-			var finaleuler3 = vec3(0);
-			for (var i3 = X; i3 <= Z; i3++)
-				finaleuler3[i3] = owneuler3[i3] + angle_difference_fix(deseuler3[i3], owneuler3[i3]) * pblend
-			matrix_remove_rotation(matrix)
-			matrix = matrix_multiply(copy_euler_matrix_cached(finaleuler3), matrix)
-		}
+		// matrix[MAT_X/Y/Z] translation only -- Drivers
+		// (pre-matrix) and Bend IK untouched either way.
 	}
 
 }
@@ -1266,7 +1236,7 @@ function tl_update_look_at_constraint()
 /// desired == authored). Returns a vec3 offset, or null when
 /// target is null (clearing a target leaves offsets untouched).
 /// Runs in app context; reads tl_edit (the edited timeline).
-function copy_constraint_capture_offset(target_value, target, child_override = null, rotate_own = false)
+function copy_constraint_capture_offset(target_value, target, child_override = null)
 {
 	if (target = null || !instance_exists(target))
 		return null
@@ -1278,12 +1248,18 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 	{
 		// desired world pos = current world pos (matrix translation)
 		var cur = point3D(own.matrix[MAT_X], own.matrix[MAT_Y], own.matrix[MAT_Z]);
-		// v54: position is always in target space (Rotate only
-		// gates orientation), so capture is always the child
-		// formula and child_override no longer changes it. That
-		// keeps toggling Rotate snap-free in both directions.
-		// desired = (POS + offset) in target space, so
-		// offset = inverse(target matrix) * current - POS.
+		// v63: capture matches the Rotate state being set
+		// (child_override from the toggle, else the current
+		// value), so toggling Rotate or picking a target is
+		// snap-free in both directions. Rotate on (MICB
+		// child): desired = (POS + offset) in target space,
+		// so offset = inverse(target matrix) * current - POS.
+		// Rotate off (MICB not-child): desired = POS +
+		// target translation + offset, so offset = current
+		// - POS - target translation.
+		var _rotate = (child_override = null ? own.value[e_value.COPY_POS_ROTATE] : child_override);
+		if (!_rotate)
+			return point3D(cur[X] - own.driver_eval_pos_x - target.matrix[MAT_X], cur[Y] - own.driver_eval_pos_y - target.matrix[MAT_Y], cur[Z] - own.driver_eval_pos_z - target.matrix[MAT_Z])
 		var tmat = array_copy_1d(target.matrix);
 		if (target.type = e_tl_type.BODYPART && own.value[e_value.COPY_POS_BEND] && target.model_part != null && target.model_part.bend_part != null)
 		{
@@ -1302,7 +1278,7 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 		// here in multiply order as multiply(current, inverse).
 		var tmatr = array_copy_1d(target.matrix);
 		matrix_remove_scale(tmatr)
-		if (target.type = e_tl_type.BODYPART && own.value[rotate_own ? e_value.COPY_POS_BEND : e_value.COPY_ROT_BEND] && target.model_part != null && target.model_part.bend_part != null) // v56: Rotate capture matches Rotate evaluation (COPY_POS_BEND)
+		if (target.type = e_tl_type.BODYPART && own.value[e_value.COPY_ROT_BEND] && target.model_part != null && target.model_part.bend_part != null)
 		{
 			var bendangler = vec3(target.value_inherit[e_value.BEND_ANGLE_X], target.value_inherit[e_value.BEND_ANGLE_Y], target.value_inherit[e_value.BEND_ANGLE_Z]);
 			tmatr = matrix_multiply(model_part_get_bend_matrix(target.model_part, bendangler, point3D(0, 0, 0)), tmatr)
@@ -1310,16 +1286,6 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 		var ownmat = array_copy_1d(own.matrix);
 		matrix_remove_scale(ownmat)
 		var offmat = matrix_multiply(ownmat, matrix_inverse(tmatr));
-		if (rotate_own)
-		{
-			// v53 Rotate: evaluation is own rotation, then
-			// offset, then target, so the captured offset must
-			// also undo the current own rotation, otherwise
-			// toggling Rotate on would snap by that rotation
-			// and own keys would double-apply.
-			var ownrot = matrix_create(vec3(0), vec3(own.driver_eval_rot_x, own.driver_eval_rot_y, own.driver_eval_rot_z), vec3(1));
-			offmat = matrix_multiply(matrix_inverse(ownrot), offmat)
-		}
 		return view_control_rotate_euler_from_own(offmat, vec3(0))
 	}
 	if (target_value = e_value.SCALE_TARGET)
