@@ -1349,3 +1349,22 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   v36 stutter. Picking a filter is draw-time only (no resample).
 - Proof: tools/v40_motion_path_tag_filter_sim.py ALL PASS;
   v39 sim updated for the appended value. Not GUI-verified.
+
+## v41 motion path: stale path after deleting keyframes (code only)
+- Brooks: "when I delete the keyframe the motion path is still
+  their even if their keyframes are deleted".
+- Root cause: deleting every keyframe makes timeline_length 0,
+  so the sampling block (gated on timeline_length > 0) never ran
+  and the cache was never cleared; the draw block had no length
+  check, so the old trajectory drew forever. The keyframe count
+  also existed only inside the weighted signature sum, where a
+  deleted keyframe's value terms could cancel the count term.
+- Fix: cache cleared when timeline_length <= 0 (points/frames/
+  tags/tl/sigs), draw gate also checks timeline_length > 0,
+  explicit keyframe-count + position-sum signature fields (any
+  delete/add/move always resamples), and tl_keyframes_remove
+  forces a resample (covers delete/cut/paste; undo/MCP delete
+  are covered by the signature/clear in view_update_surface).
+- Proof: tools/v41_motion_path_delete_sim.py ALL PASS;
+  motion-paths sim updated for the new draw gate; v30/v36/v37/
+  v38/v39/v40 sims ALL PASS. Not GUI-verified.

@@ -13,7 +13,7 @@ assert samples(40)==list(range(41))  # short anim: every frame
 # cache: resample only on signature change, marker restored, bake evaluate reused
 for s in ['_sig != motion_path_cache_sig','bake_transform_evaluate(_fr, true)',
           'bake_transform_evaluate(_marker_save, true)','timeline_marker_previous = _marker_save',
-          'MOTION_PATH] && timeline_length','tl_edit.value[e_value.MOTION_PATH] && motion_path_cache_tl',
+          'MOTION_PATH] && timeline_length','tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0 && motion_path_cache_tl',
           'motion_path_cache_tl = tl_edit','MOTION_PATH_COLOR','draw_circle_ext']:
     assert s in v, s
 assert 'array_push' not in v  # CppGen-safe append pattern only

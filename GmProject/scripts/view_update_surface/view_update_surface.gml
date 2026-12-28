@@ -49,6 +49,25 @@ function view_update_surface(view, cam)
 	// so it only runs when the signature changes (selection,
 	// length, keyframe count or any POS/ROT keyframe value).
 	// Max ~121 samples regardless of length. Marker restored.
+	if (tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length <= 0)
+	{
+		// v41 (Brooks): deleting every keyframe makes
+		// timeline_length 0, so the sampling block below never
+		// runs -- and the cache was never cleared, so the draw
+		// block kept drawing the old trajectory forever (stale
+		// path with no keyframes left). Clear it here; the draw
+		// gate also checks timeline_length as a belt. Adding a
+		// keyframe again resamples from the empty signature.
+		if (array_length(motion_path_cache_points) > 0 || motion_path_cache_sig != "")
+		{
+			motion_path_cache_points = [];
+			motion_path_cache_frames = [];
+			motion_path_cache_tags = [];
+			motion_path_cache_tl = null;
+			motion_path_cache_sig = "";
+			motion_path_cache_tag_sig = "";
+		}
+	}
 	if (tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0)
 	{
 		// v36 (Brooks): capture settings ONCE at the marker and use
@@ -72,8 +91,17 @@ function view_update_surface(view, cam)
 		var _mp_end = timeline_length;
 		var _sig = string(tl_edit) + "|" + string(_mp_end) + "|" + string(_mp_custom) + string(_mp_bent) + string(_mp_ox) + string(_mp_oy) + string(_mp_oz) + string(_mp_keyed_only);
 		var _sum = 0;
+		// v41 (Brooks): explicit keyframe count + position sum in
+		// the signature. The count used to exist only inside the
+		// weighted _sum, where a deleted keyframe's value terms
+		// could in principle cancel the count term and leave the
+		// signature unchanged (stale path). Separate fields make
+		// any keyframe delete/add/move always resample.
+		var _kf_total = 0;
+		var _pos_sum = 0;
 		with (obj_timeline)
 		{
+			_kf_total += ds_list_size(keyframe_list);
 			_sum += ds_list_size(keyframe_list) * 1000003;
 			for (var _k = 0; _k < ds_list_size(keyframe_list); _k++)
 			{
@@ -91,9 +119,10 @@ function view_update_surface(view, cam)
 				if (is_real(_kf.value[e_value.BEND_ANGLE_Z])) _sum += _kf.value[e_value.BEND_ANGLE_Z] * 0.01 * (_k + 3);
 				if (is_real(_kf.value[e_value.SCA_X])) _sum += _kf.value[e_value.SCA_X] * 10 * (_k + 1);
 				_sum += _kf.position * 0.0001 * (_k + 1);
+				_pos_sum += _kf.position;
 			}
 		}
-		_sig += "|" + string_format(_sum, 1, 4);
+		_sig += "|" + string(_kf_total) + "|" + string(_pos_sum) + "|" + string_format(_sum, 1, 4);
 		if (_sig != motion_path_cache_sig)
 		{
 			var _marker_save = timeline_marker;
@@ -320,7 +349,7 @@ function view_update_surface(view, cam)
 
 				// v28 motion path draw: teal line + frame dots,
 				// current-frame sample highlighted. Overlay only.
-				if (view.gizmos && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 0)
+				if (view.gizmos && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0 && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 0)
 				{
 					var _prev = null;
 					var _mp_rf_draw = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
