@@ -155,7 +155,17 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.EASE_IN_X:
 		case e_value.EASE_IN_Y:
 		case e_value.EASE_OUT_X:
-		case e_value.EASE_OUT_Y: return val1 // No interpolation
+		case e_value.MOTION_PATH:
+		case e_value.MOTION_PATH_COLOR:
+		case e_value.MOTION_PATH_FRAME_NUMBERS:
+		case e_value.MOTION_PATH_RANGE:
+		case e_value.MOTION_PATH_RANGE_FRAMES:
+		case e_value.MOTION_PATH_CUSTOM_ORIGIN:
+		case e_value.MOTION_PATH_ORIGIN_BENT_HALF:
+		case e_value.MOTION_PATH_ORIGIN_X:
+		case e_value.MOTION_PATH_ORIGIN_Y:
+		case e_value.MOTION_PATH_ORIGIN_Z:
+		case e_value.EASE_OUT_Y: return val1 // No interpolation (v36: motion-path settings hold, never drift between keyframes)
 	}
 	
 	return val1 + p * (val2 - val1)

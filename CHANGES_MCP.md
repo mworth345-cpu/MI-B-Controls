@@ -1253,3 +1253,22 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   draw the stock/HCl transition icons (transition_texture_small_map
   24x24) scaled to UI size, full alpha, accent when active.
 - Proof: tools/v35_interp_icons_sim.py ALL PASS. Not GUI-verified.
+
+## v36 motion path bent-half + stutter (code only)
+- Bent half: MOTION_PATH_ORIGIN_BENT_HALF was never read outside the
+  UI. New motion_path_origin_point() pre-multiplies the bend matrix
+  (copy_bend_matrix_cached, same as Copy Position/Rotation bent-half)
+  for body parts with a bend part; used by path samples and the
+  custom-origin cursor ring.
+- Stutter/random: sample loop read tl_edit.value[...] per sample
+  frame and motion-path settings interpolated between keyframes, so
+  the origin drifted (path moved randomly) and the cache signature
+  changed every frame while scrubbing, forcing a full ~121-frame
+  resample per render. Settings now captured once at the marker,
+  motion-path values hold (no interpolation, toggles are bool),
+  within-range is a draw filter over the full-timeline cache (marker
+  movement never invalidates), and bend/scale/keyframe-frame edits
+  invalidate the signature.
+- Proof: tools/v36_motion_path_bent_sim.py ALL PASS; motion_paths +
+  v30 sims ALL PASS (v29 sim check 2 obsolete since v35 icons).
+  Not GUI-verified.

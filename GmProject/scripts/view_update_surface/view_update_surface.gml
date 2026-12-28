@@ -51,11 +51,23 @@ function view_update_surface(view, cam)
 	// Max ~121 samples regardless of length. Marker restored.
 	if (tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0)
 	{
-		var _mp_range = tl_edit.value[e_value.MOTION_PATH_RANGE];
-		var _mp_rf = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
-		var _mp_start = _mp_range ? max(0, floor(timeline_marker) - _mp_rf) : 0;
-		var _mp_end = _mp_range ? min(timeline_length, ceil(timeline_marker) + _mp_rf) : timeline_length;
-		var _sig = string(tl_edit) + "|" + string(_mp_start) + "|" + string(_mp_end) + "|" + string(tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN]) + string(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X]) + string(tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y]) + string(tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]);
+		// v36 (Brooks): capture settings ONCE at the marker and use
+		// them for every sample. Reading tl_edit.value[...] inside
+		// the sample loop read each sample frame's interpolated
+		// value: origin offset drifted between keyframes (path
+		// moved randomly) and the signature changed every frame
+		// while scrubbing/playing, forcing a full ~121-frame
+		// scene resample per render (stutter). Range mode now
+		// samples the whole timeline once and filters at draw
+		// time, so marker movement never invalidates the cache.
+		var _mp_custom = tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN];
+		var _mp_bent = tl_edit.value[e_value.MOTION_PATH_ORIGIN_BENT_HALF];
+		var _mp_ox = tl_edit.value[e_value.MOTION_PATH_ORIGIN_X];
+		var _mp_oy = tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y];
+		var _mp_oz = tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z];
+		var _mp_start = 0;
+		var _mp_end = timeline_length;
+		var _sig = string(tl_edit) + "|" + string(_mp_end) + "|" + string(_mp_custom) + string(_mp_bent) + string(_mp_ox) + string(_mp_oy) + string(_mp_oz);
 		var _sum = 0;
 		with (obj_timeline)
 		{
@@ -69,6 +81,13 @@ function view_update_surface(view, cam)
 				if (is_real(_kf.value[e_value.ROT_X])) _sum += _kf.value[e_value.ROT_X] * 0.001 * (_k + 1);
 				if (is_real(_kf.value[e_value.ROT_Y])) _sum += _kf.value[e_value.ROT_Y] * 0.001 * (_k + 2);
 				if (is_real(_kf.value[e_value.ROT_Z])) _sum += _kf.value[e_value.ROT_Z] * 0.001 * (_k + 3);
+				// v36: bend/scale/keyframe-frame edits must invalidate too
+				// (bent-half path was stale after bend edits, then jumped).
+				if (is_real(_kf.value[e_value.BEND_ANGLE_X])) _sum += _kf.value[e_value.BEND_ANGLE_X] * 0.01 * (_k + 1);
+				if (is_real(_kf.value[e_value.BEND_ANGLE_Y])) _sum += _kf.value[e_value.BEND_ANGLE_Y] * 0.01 * (_k + 2);
+				if (is_real(_kf.value[e_value.BEND_ANGLE_Z])) _sum += _kf.value[e_value.BEND_ANGLE_Z] * 0.01 * (_k + 3);
+				if (is_real(_kf.value[e_value.SCA_X])) _sum += _kf.value[e_value.SCA_X] * 10 * (_k + 1);
+				_sum += _kf.position * 0.0001 * (_k + 1);
 			}
 		}
 		_sig += "|" + string_format(_sum, 1, 4);
@@ -81,13 +100,13 @@ function view_update_surface(view, cam)
 			for (var _fr = _mp_start; _fr <= _mp_end; _fr += _step)
 			{
 				bake_transform_evaluate(_fr, true);
-				motion_path_cache_points[array_length(motion_path_cache_points)] = tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN] ? point3D_mul_matrix(point3D(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]), tl_edit.matrix) : point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
+				motion_path_cache_points[array_length(motion_path_cache_points)] = motion_path_origin_point(tl_edit, _mp_custom, _mp_bent, _mp_ox, _mp_oy, _mp_oz);
 				motion_path_cache_frames[array_length(motion_path_cache_frames)] = _fr;
 			}
 			if (array_length(motion_path_cache_frames) = 0 || motion_path_cache_frames[array_length(motion_path_cache_frames) - 1] != _mp_end)
 			{
 				bake_transform_evaluate(_mp_end, true);
-				motion_path_cache_points[array_length(motion_path_cache_points)] = tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN] ? point3D_mul_matrix(point3D(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]), tl_edit.matrix) : point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
+				motion_path_cache_points[array_length(motion_path_cache_points)] = motion_path_origin_point(tl_edit, _mp_custom, _mp_bent, _mp_ox, _mp_oy, _mp_oz);
 				motion_path_cache_frames[array_length(motion_path_cache_frames)] = _mp_end;
 			}
 			bake_transform_evaluate(_marker_save, true);
@@ -239,8 +258,16 @@ function view_update_surface(view, cam)
 				if (view.gizmos && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 1)
 				{
 					var _prev = null;
+					var _mp_rf_draw = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
 					for (var _i = 0; _i < array_length(motion_path_cache_points); _i++)
 					{
+						// v36: within-range is a draw filter over the
+						// full-timeline cache (no resample on scrub).
+						if (tl_edit.value[e_value.MOTION_PATH_RANGE] && abs(motion_path_cache_frames[_i] - timeline_marker) > _mp_rf_draw)
+						{
+							_prev = null;
+							continue;
+						}
 						var _coord = point3D_project(motion_path_cache_points[_i], view_proj_matrix, content_width, content_height);
 						if (point3D_project_error)
 						{
@@ -265,7 +292,7 @@ function view_update_surface(view, cam)
 				// object itself moves with Blender G/R/S as usual.
 				if (view.gizmos && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN])
 				{
-					var _op = point3D_mul_matrix(point3D(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]), tl_edit.matrix);
+					var _op = motion_path_origin_point(tl_edit, true, tl_edit.value[e_value.MOTION_PATH_ORIGIN_BENT_HALF], tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]);
 					var _oc = point3D_project(_op, view_proj_matrix, content_width, content_height);
 					if (!point3D_project_error)
 					{
@@ -380,4 +407,25 @@ function view_update_surface(view, cam)
 	view.surface = render_done()
 	render_lights = true
 	render_particles = true
+}
+
+/// motion_path_origin_point(tl, custom, bent_half, ox, oy, oz)
+/// @desc v36 (Brooks): world point the motion path traces.
+/// Custom origin offset is transformed by the object matrix; with
+/// bent-half on (body part with a bend part) the bend matrix is
+/// pre-multiplied exactly like Copy Position/Rotation bent-half
+/// (tl_update_matrix), so the cursor/path parent to the bent
+/// (lower) half. Before v36 MOTION_PATH_ORIGIN_BENT_HALF was
+/// never read outside the UI, so the toggle did nothing.
+function motion_path_origin_point(tl, custom, bent_half, ox, oy, oz)
+{
+	if (!custom)
+		return point3D(tl.world_pos[X], tl.world_pos[Y], tl.world_pos[Z])
+	var mat = tl.matrix;
+	if (bent_half && tl.type = e_tl_type.BODYPART && tl.model_part != null && tl.model_part.bend_part != null)
+	{
+		var bendangle = vec3(tl.value_inherit[e_value.BEND_ANGLE_X], tl.value_inherit[e_value.BEND_ANGLE_Y], tl.value_inherit[e_value.BEND_ANGLE_Z]);
+		mat = matrix_multiply(copy_bend_matrix_cached(tl, bendangle), mat)
+	}
+	return point3D_mul_matrix(point3D(ox, oy, oz), mat)
 }
