@@ -186,8 +186,9 @@ function tab_timeline()
 	draw_button_icon("timelinenextkeyframe", buttonsx, buttonsy, 24, 24, false, icons.KEYFRAME_NEXT, action_tl_keyframe_next, timeline_playing, "tooltiptlnextkeyframe")
 	buttonsx += 24 + 6
 
-	// v29: interpolation icons visible (custom-drawn curves; stock
-	// transition sprites drew invisible at square size) + constant.
+	// v35: interpolation icons are the stock/HCl transition icons
+	// (transition_texture_small_map, 24x24) drawn scaled to the UI
+	// size at full alpha -- Brooks disliked the v29 custom glyphs.
 	// Left click sets transition; right click opens ease options
 	// (stock menu_transitions: ease-in/out/in-out variants).
 	draw_divide_vertical(buttonsx, buttonsy + 2, 20)
@@ -200,16 +201,11 @@ function tab_timeline()
 		var _ix = buttonsx; var _iy = buttonsy;
 		if (draw_button_icon("timelineinterp" + graph_labels[gi], _ix, _iy, 24, 24, gactive, null, null, tl_edit = null, "transition" + (gi < 2 ? graph_trans[gi] : "easequad")))
 			action_tl_frame_transition(graph_trans[gi])
-		// curve glyph on top, always visible
-		var _col = gactive ? c_accent : c_text_secondary;
-		for (var _s = 0; _s < 12; _s++)
-		{
-			var _t1 = _s / 12; var _t2 = (_s + 1) / 12;
-			var _e1 = (gi = 0 || gi = 5) ? 0 : ease(graph_trans[gi], _t1);
-			var _e2 = (gi = 0 || gi = 5) ? 0 : ease(graph_trans[gi], _t2);
-			if (gi = 5) { _e1 = (_t1 < 0.5 ? 0.25 : 0.75); _e2 = (_t2 < 0.5 ? 0.25 : 0.75) }
-			draw_line_ext(_ix + 4 + _t1 * 16, _iy + 19 - _e1 * 14, _ix + 4 + _t2 * 16, _iy + 19 - _e2 * 14, _col, 1)
-		}
+		// stock transition icon on top, always visible (small map
+		// sprite is 24x24, top-left origin; scale to UI size)
+		var _col = gactive ? c_accent : c_text_main;
+		var _iscale = ui_px(24) / 24;
+		draw_image(transition_texture_small_map[?graph_trans[gi]], 0, _ix, _iy, _iscale, _iscale, _col, (tl_edit = null ? 0.35 : 1))
 		if (tl_edit != null && app_mouse_box(_ix, _iy, 24, 24) && mouse_right_pressed)
 		{
 			// v34: per-icon ease grid like HCl video (right-click

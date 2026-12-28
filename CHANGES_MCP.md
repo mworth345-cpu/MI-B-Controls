@@ -1241,3 +1241,15 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   + source checks); v22 sim hover-fade assertion updated to match
   (v22 sim still fails earlier on a pre-existing missing
   action_copy_transform script, unrelated). Not GUI-verified.
+
+## v34 per-icon right-click ease grid (code only)
+- Right-clicking a timeline interpolation icon opens only that
+  family (ease-in/out/in-out variants; constant/linear show Other),
+  like HCl. MICB/MISU have no such feature; implemented clean.
+- Proof: tools/v34_interp_menu_sim.py ALL PASS. Not GUI-verified.
+
+## v35 stock interpolation icons (code only)
+- Brooks disliked the v29 custom-drawn glyphs: timeline icons now
+  draw the stock/HCl transition icons (transition_texture_small_map
+  24x24) scaled to UI size, full alpha, accent when active.
+- Proof: tools/v35_interp_icons_sim.py ALL PASS. Not GUI-verified.
