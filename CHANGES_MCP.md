@@ -1226,3 +1226,18 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v32_graph_nav_sim.py ALL PASS; v31 sim updated for
   goal-based channel scroll, ALL PASS; graph sim ALL PASS.
   Not GUI-verified.
+
+## v33 mirror button always visible (code only, not compiled)
+- Brooks: mirror-values button only appeared when hovering the other
+  icons. Root cause: it faded with microani_arr[HOVER] read after
+  tab_frame_editor_buttons(), by which point microani_arr holds the
+  last cluster button drawn (copy), so its alpha was copy's hover
+  value -- invisible (but still clickable) unless hovering copy. The
+  cluster itself works because it captures the section hover alpha on
+  entry, before drawing any button.
+- Fix: mirror drawn at full alpha, always visible. Position, icon,
+  tooltip and action unchanged.
+- Proof: tools/v33_mirror_button_sim.py ALL PASS (old-behaviour model
+  + source checks); v22 sim hover-fade assertion updated to match
+  (v22 sim still fails earlier on a pre-existing missing
+  action_copy_transform script, unrelated). Not GUI-verified.
