@@ -1405,3 +1405,25 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   within-range gate); v39/v40/motion-paths/v36 sims updated for
   the merged sample list; v41/v42 sims ALL PASS.
   Not GUI-verified.
+
+## v44 motion path: FPS drop while dragging (code only)
+- Brooks: FPS dropped moving a leg with the (bent-half) motion
+  path on. Root cause: dragging changes the keyframe POS/ROT/
+  BEND value every frame, so the cache signature changed every
+  frame and the path resampled ~121 frames per render -- each
+  sample is bake_transform_evaluate (every timeline's values +
+  two full matrix passes), ~121 scene evaluations per displayed
+  frame.
+- Fix: while a transform interaction is active (gizmo drag
+  "rendercontrol", G/R/S/B modal, GG place, motion-path cursor
+  drag, panel dragger *drag, dragging keyframes in the
+  timeline) and a cache for the object exists, keep drawing the
+  cached path and skip sampling + the signature loop. The
+  signature stays stale, so the first frame after release/
+  confirm resamples exactly once; cancelling a modal restores
+  the old values, the signature matches and nothing resamples.
+  First enable / selection change (no cache for the object)
+  still samples immediately. Caveat: the path is frozen during
+  the drag and snaps to the new trajectory on release.
+- Proof: tools/v44_motion_path_drag_fps_sim.py ALL PASS;
+  motion-paths/v36/v41/v43 sims ALL PASS. Not GUI-verified.

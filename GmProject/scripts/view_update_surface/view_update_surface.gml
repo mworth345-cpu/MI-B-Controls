@@ -69,7 +69,24 @@ function view_update_surface(view, cam)
 			motion_path_cache_tag_sig = "";
 		}
 	}
-	if (tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0)
+	// v44 (Brooks): FPS dropped moving a leg with the (bent-half)
+	// motion path on. Root cause: dragging changes the keyframe
+	// POS/ROT/BEND value every frame, so the signature changed
+	// every frame and the cache resampled ~121 frames per render
+	// -- each sample is bake_transform_evaluate (every timeline's
+	// values + two full matrix passes), i.e. ~121 scene
+	// evaluations per displayed frame. While a transform
+	// interaction is active (gizmo drag, G/R/S/B modal, GG place,
+	// motion-path cursor drag, panel dragger, dragging keyframes
+	// in the timeline) keep drawing the cached path and skip the
+	// signature loop too; the signature is left stale, so the
+	// first frame after release/confirm resamples exactly once.
+	// Cancelling a modal restores the old values, the signature
+	// matches again and no resample happens at all. Only defer
+	// when a cache for this object exists -- first enable (or a
+	// selection change) still samples immediately.
+	var _mp_defer = (view_control_modal || place_gg || motion_path_cursor_drag || window_busy = "rendercontrol" || window_busy = "timelinemovekeyframes" || string_copy(window_busy, max(1, string_length(window_busy) - 3), 4) = "drag") && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 0;
+	if (!_mp_defer && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0)
 	{
 		// v36 (Brooks): capture settings ONCE at the marker and use
 		// them for every sample. Reading tl_edit.value[...] inside
