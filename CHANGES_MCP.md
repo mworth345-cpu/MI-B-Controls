@@ -1368,3 +1368,19 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v41_motion_path_delete_sim.py ALL PASS;
   motion-paths sim updated for the new draw gate; v30/v36/v37/
   v38/v39/v40 sims ALL PASS. Not GUI-verified.
+
+## v42 keyframe colour tag: right-click menu (code only)
+- Brooks: right-click a keyframe (or multiple) to set its colour
+  tag; no need for it in Keyframe settings.
+- Timeline context menu gains "Keyframe colour tag..." after
+  Transition (disabled with no keyframes selected), submenu with
+  None + the same 5 tags (red/yellow/green/blue/purple, swatches,
+  current tag ticked), applying to selected keyframes, one undo.
+- Picker row removed from Keyframe settings (Visible kept) and
+  its language label removed.
+- Right-clicking an unselected keyframe selects just it first
+  (menu acts on it); right-clicking inside a multi-selection
+  keeps the whole selection.
+- Proof: tools/v42_keyframe_tag_context_menu_sim.py ALL PASS;
+  v39 sim updated for the move; v40/v41 sims ALL PASS.
+  Not GUI-verified.

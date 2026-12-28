@@ -1291,6 +1291,13 @@ function tab_timeline()
 	// Context menu
 	if (window_busy = "" && mouseintl)
 	{
+		// v42 (Brooks): right-clicking an unselected keyframe
+		// selects just it first, so the menu (colour tag,
+		// transition, cut/copy/delete) acts on it; right-clicking
+		// inside a multi-selection keeps the whole selection.
+		if (mouse_right_pressed && mousekf && !mousekf.selected)
+			action_tl_keyframe_select_single(mousekf.timeline, mousekf)
+		
 		if (keyboard_check(vk_shift) && timeline_settings_keyframes)
 		{
 			if (app_mouse_box(content_x, content_y, content_width, content_height) && mouse_right_released)

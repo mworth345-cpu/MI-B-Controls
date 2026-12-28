@@ -160,6 +160,12 @@ function list_init_context_menu(name)
 			list_item_last.context_menu_height = 438
 			list_item_last.context_menu_name = "timelinelkeyframetransitions"
 			
+			// Keyframe colour tag (v42 Brooks: right-click menu,
+			// not Keyframe settings)
+			list_item_add(text_get("contextmenutlkeyframescolortag"), null, "", null, icons.TAG, icons.CHEVRON_RIGHT_TINY, null)
+			list_item_last.disabled = !timeline_settings_keyframes
+			list_item_last.context_menu_name = "timelinekeyframetag"
+			
 			// Keyframes
 			list_item_add(text_get("contextmenutlkeyframescut"), null, text_control_name(keybinds[e_keybind.KEYFRAMES_CUT].keybind), null, icons.CUT_KEYFRAME, null, action_tl_keyframes_cut, true)
 			list_item_last.disabled = !timeline_settings_keyframes
@@ -203,6 +209,26 @@ function list_init_context_menu(name)
 			}
 			else
 				list_item_last.disabled = true
+			
+			break
+		}
+		
+		// Keyframe colour tag (v42 Brooks): none + the same 5 tags
+		// (red/yellow/green/blue/purple accents); applies to the
+		// selected keyframe(s) via action_tl_frame_keyframe_tag.
+		case "timelinekeyframetag":
+		{
+			var tag_accents = [0, 2, 3, 6, 7];
+			var curtag = (tl_edit = null ? -1 : tl_edit.value[e_value.KEYFRAME_TAG]);
+			list_item_add(text_get("contextmenucolornone"), 0, "", null, icons.CLOSE, null, action_tl_frame_keyframe_tag, true)
+			list_item_last.toggled = (curtag = 0)
+			
+			for (var i = 0; i < 5; i++)
+			{
+				list_item_add(text_get("contextmenucolor" + string(tag_accents[i])), tag_accents[i] + 1, "", spr_16, null, null, action_tl_frame_keyframe_tag)
+				list_item_last.thumbnail_blend = setting_theme.accent_list[tag_accents[i]]
+				list_item_last.toggled = (curtag = tag_accents[i] + 1)
+			}
 			
 			break
 		}

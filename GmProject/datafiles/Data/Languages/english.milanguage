@@ -175,7 +175,8 @@
 				},
 				"walk": "Create walk cycle",
 				"run": "Create run cycle",
-				"transition": "Transition..."
+				"transition": "Transition...",
+				"colortag": "Keyframe colour tag..."
 			},
 			"marker/": {
 				"add": "Add marker",
@@ -3632,8 +3633,7 @@
 		"easeout": "Ease out",
 		"easeoutx": "X",
 		"easeouty": "Y",
-		"visible": "Visible",
-		"colortag": "Colour tag"
+		"visible": "Visible"
 	},
 	"transition/": {
 		"menu/": {

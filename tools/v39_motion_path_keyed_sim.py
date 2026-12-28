@@ -76,12 +76,12 @@ assert 'abs(motion_path_cache_frames[_i] - timeline_marker) > _mp_rf_draw' in v 
 assert 'array_length(motion_path_cache_points) > 0)' in v  # single keyed dot draws
 
 # ---- keyframe colour tags: picker + timeline draw ----
+# v42: picker moved from Keyframe settings to right-click menu
 kfe = rd('GmProject/scripts/tab_frame_editor_keyframe/tab_frame_editor_keyframe.gml')
-assert 'var tag_accents = [0, 2, 3, 6, 7];' in kfe         # 5 tags: red/yellow/green/blue/purple
-assert 'for (var ti = -1; ti < 5; ti++)' in kfe            # none + 5 swatches
-assert 'action_tl_frame_keyframe_tag(tagval)' in kfe
-assert 'text_get("frameeditorcolortag")' in kfe
-assert '"colortag": "Colour tag"' in lang
+assert 'KEYFRAME_TAG' not in kfe                           # gone from keyframe settings
+cm = rd('GmProject/scripts/list_init_context_menu/list_init_context_menu.gml')
+assert 'var tag_accents = [0, 2, 3, 6, 7];' in cm          # 5 tags: red/yellow/green/blue/purple
+assert '"colortag": "Keyframe colour tag..."' in lang
 tl = rd('GmProject/scripts/tab_timeline/tab_timeline.gml')
 assert 'kftag = kf.value[e_value.KEYFRAME_TAG]' in tl
 assert 'kfcolor = setting_theme.accent_list[kftag - 1]' in tl
