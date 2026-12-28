@@ -1832,3 +1832,15 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   and Drivers keep self allowed for self-drivers.
 - Proof: tools/v61_picker_self_children_sim.py ALL PASS;
   v55 and v60 sims ALL PASS. Not GUI-verified, not compiled.
+
+## v62 modal toggle above gizmo dropdown (code only)
+- Brooks asked for the Blender-style modal controls toggle
+  directly above the Gizmos and guides dropdown. It was
+  higher in Settings, Controls, with other switches and the
+  motion path number scale between it and the dropdown.
+- The toggle now sits immediately above the dropdown. The
+  dropdown still hides while Blender modal controls are off,
+  and Restore controls stays below it.
+- Proof: tools/v62_modal_toggle_above_dropdown_sim.py and
+  tools/v57_gizmo_guide_dropdown_sim.py ALL PASS. Not
+  GUI-verified, not compiled.

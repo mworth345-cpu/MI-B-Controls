@@ -152,11 +152,6 @@ function tab_settings_controls()
 	draw_dragger("settingsslowmodifier", dx, dy, dragger_width, setting_slow_modifier, 0.01, 0, no_limit, 0.25, 0, tab.controls.tbx_slow_modifier, action_setting_slow_modifier)
 	tab_next()
 
-	// Modal controls (Blender-style)
-	tab_control_switch()
-	draw_switch("settingsblendermodalcontrols", dx, dy, setting_blender_modal_controls, action_setting_blender_modal_controls, "settingsblendermodalcontrolstip")
-	tab_next()
-
 	// v23: Transform orientation + Pivot buttons removed from
 	// Settings (Brooks) -- viewport header Global/Individual is
 	// the only place, so the two cannot get mixed up.
@@ -193,6 +188,12 @@ function tab_settings_controls()
 	// v12: "Hide gizmos during modal" toggle hidden at Brooks's request
 	// (unnecessary instability). Feature/code/dependencies remain,
 	// setting forced off on load; just not visible/toggleable.
+
+	// v62 (Brooks): Blender-style modal controls toggle sits
+	// directly above the gizmos/guides dropdown it enables.
+	tab_control_switch()
+	draw_switch("settingsblendermodalcontrols", dx, dy, setting_blender_modal_controls, action_setting_blender_modal_controls, "settingsblendermodalcontrolstip")
+	tab_next()
 
 	// v57 (Brooks): gizmo appearance + axis guides live in a
 	// collapsible dropdown, hidden entirely while Blender modal
