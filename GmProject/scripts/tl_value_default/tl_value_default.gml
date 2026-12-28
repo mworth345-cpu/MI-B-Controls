@@ -219,7 +219,7 @@ function tl_value_default(valueid)
 		case e_value.LOOK_AT_OFFSET_Z:
 		case e_value.BEND_IK_OFFSET_X:
 		case e_value.BEND_IK_OFFSET_Y:
-		case e_value.BEND_IK_OFFSET_Z:
+		case e_value.BEND_IK_OFFSET_Z: return 0
 		case e_value.LIMIT_POS_MIN_X:
 		case e_value.LIMIT_POS_MIN_Y:
 		case e_value.LIMIT_POS_MIN_Z: return -1000
