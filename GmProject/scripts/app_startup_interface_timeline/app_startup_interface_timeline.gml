@@ -73,6 +73,15 @@ function app_startup_interface_timeline()
 	timeline_marker_edit = null
 	timeline_marker_edit_offset = 0
 	
+	// v28 graph editor state
+	timeline_graph_show = false
+	timeline_graph_normalize = false
+	timeline_graph_fullscreen = false
+	timeline_graph_channel = array_create(12, true)
+	timeline_graph_drag_kf = null
+	timeline_graph_drag_vid = null
+	timeline_graph_drag_ci = -1
+
 	timeline_search = ""
 	timeline_rename = null
 	

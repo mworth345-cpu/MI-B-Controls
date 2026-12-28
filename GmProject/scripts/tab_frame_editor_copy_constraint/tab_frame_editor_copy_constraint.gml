@@ -83,10 +83,19 @@ function tab_frame_editor_copy_constraint()
 	// Checkboxes 2 per row and full-width stacked buttons: the old
 	// 4-across checkboxes and half-width "Bake & Remove Constraint"
 	// button overflowed the panel width.
+	// v28 (Brooks): general Bake hides when nothing is selected --
+	// no Copy position/rotation/scale/bend target, no Bake section
+	// (same rule as the per-constraint Bake dropdowns since v25).
+	var bake_any_copy = (tl_edit.value[e_value.POS_TARGET] != null || tl_edit.value[e_value.ROT_TARGET] != null || tl_edit.value[e_value.SCALE_TARGET] != null || tl_edit.value[e_value.BEND_TARGET] != null);
+	if (!bake_any_copy)
+	{
+		tab_collapse_end()
+		return 0
+	}
 	tab_control_switch()
 	draw_button_collapse("baketransform", collapse_map[?"baketransform"], null, true, "v22baketransform", "v22bakehelptip")
 	tab_next()
-	
+
 	if (collapse_map[?"baketransform"])
 	{
 		tab_collapse_start()

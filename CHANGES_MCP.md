@@ -1131,3 +1131,23 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   matrix, and static body-part parent offset matrix (keyed,
   trig skipped while unchanged). Proof:
   tools/v26_copy_opt_sim.py ALL PASS.
+
+## v28-wip Graph editor + Bake hide (2026-12-28, Brooks, code only)
+- HCl-style graph editor: Graph toggle + interpolation icons
+  (instant/linear/ease-in/ease-out/ease-in-out quad, stock
+  transition names) in the timeline header; body becomes
+  Channels panel (selected timeline, Position/Rotation/Scale/
+  Bend, X pink/Y green/Z blue, eye toggles) + curves sampled
+  through stock ease()/bezier, teal playhead, frame ruler,
+  normalize/fit/fullscreen(expand)/help icons top-right.
+  Dragging a point writes that keyframe's normal value --
+  already stock/Vexel-exportable, no custom curve data saved;
+  Bake only needed for constraint results. New script
+  tab_timeline_graph registered in yyp, v28 language block,
+  state in app_startup_interface_timeline.
+- Fix (Brooks): general Bake dropdown in Copy Transform hid
+  only per-constraint; it now also hides when no Copy
+  position/rotation/scale/bend target is selected.
+- Proof: tools/graph_editor_sim.py ALL PASS; v25 bake +
+  header orientation sims ALL PASS. NOT compiled, not
+  GUI-verified -- Brooks's editor check is the finish line.

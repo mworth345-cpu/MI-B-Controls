@@ -184,7 +184,26 @@ function tab_timeline()
 	
 	// Next keyframe
 	draw_button_icon("timelinenextkeyframe", buttonsx, buttonsy, 24, 24, false, icons.KEYFRAME_NEXT, action_tl_keyframe_next, timeline_playing, "tooltiptlnextkeyframe")
-	buttonsx += 16 + 6
+	buttonsx += 24 + 6
+
+	// v28: interpolation icons in the timeline header (HCl-style).
+	// Click sets the selected keyframe transition (normal stock
+	// transition names, exportable). Active icon = current.
+	draw_divide_vertical(buttonsx, buttonsy + 2, 20)
+	buttonsx += 6
+	var graph_trans = ["instant", "linear", "easeinquad", "easeoutquad", "easeinoutquad"];
+	for (var gi = 0; gi < 5; gi++)
+	{
+		var gactive = (tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.TRANSITION] = graph_trans[gi]);
+		if (draw_button_icon("timelineinterp" + graph_trans[gi], buttonsx, buttonsy, 24, 24, gactive, null, null, tl_edit = null, "transition" + (gi < 2 ? graph_trans[gi] : "easequad"), transition_texture_small_map[?graph_trans[gi]]))
+			action_tl_frame_transition(graph_trans[gi])
+		buttonsx += 24 + 2
+	}
+	buttonsx += 4
+	// v28: Graph toggle
+	if (draw_button_label("v28graph", buttonsx, buttonsy - 4, null, null, timeline_graph_show ? e_button.PRIMARY : e_button.SECONDARY))
+		timeline_graph_show = !timeline_graph_show
+	buttonsx += ui_px(72)
 	
 	timeline_settings_w = (buttonsx - buttonsxstart)
 	
@@ -259,6 +278,13 @@ function tab_timeline()
 	
 	timeline_settings_right_w = (buttonsx - buttonsxstart)
 	content_mouseon = app_mouse_box(barx, bary, barw, barh, "place") && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
+
+	// v28: graph editor replaces the keyframe body (header stays)
+	if (timeline_graph_show)
+	{
+		tab_timeline_graph(content_x, content_y + headerh, content_width, content_height - headerh)
+		return 0
+	}
 	
 	// Empty
 	if (project_file != "" && !instance_exists(obj_timeline) && content_height > 100 && (ds_list_size(timeline_marker_list) = 0))
