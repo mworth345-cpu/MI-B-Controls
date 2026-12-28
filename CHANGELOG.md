@@ -6,6 +6,24 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40: final version (2026-12-28)
+
+Download `MI-B-Controls-Windows-v40.zip` from the GitHub release, unzip it
+anywhere, and run `Mine-imator.exe`. No installer. Your existing
+Mine-imator install is untouched, this is a separate folder.
+
+### New in v40
+
+- Duplicating a rig no longer scales it: constraint and driver targets
+  inside the duplicated tree now point at the copies, not the original.
+- Children of a Copy Position object no longer trail one frame behind.
+- Motion path frame number size can be changed in Settings, Controls.
+- Fixes from a full code audit: imported constraint cycles (A copies B,
+  B copies A) no longer crash, Bake no longer changes channels it does
+  not write, the motion path updates after easing and constraint edits,
+  and motion path sampling no longer disturbs particles or audio.
+- Everything from v39 and v38 below is included.
+
 ## v39 (2026-12-28)
 
 Download `MI-B-Controls-Windows-v39.zip` from the GitHub release, unzip it
