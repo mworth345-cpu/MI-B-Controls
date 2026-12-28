@@ -6,6 +6,24 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40.3 (2026-12-28)
+
+Download `MI-B-Controls-Windows-v40.3.zip` from the GitHub release, unzip
+it anywhere, and run `Mine-imator.exe`. No installer.
+
+### New in v40.3
+
+- Constraint cycles are now allowed for all constraints: Copy Position,
+  Copy Rotation, Copy Scale, Copy Bend, Bend IK, Look-at and Drivers can
+  point back at each other. For example, a Torso controller can Copy
+  Position the Body while the Body uses Bend IK targeting the Torso, so
+  the controller follows the bent torso like in MICB, HCl and Vexel.
+  Evaluation uses a fixed order and settles in the same frame, so cycles
+  do not crash, jitter or trail one frame behind. Extra settle passes
+  only run when a cycle is actually hit, so scenes without cycles keep
+  the same speed.
+- Everything from v40.2, v40.1, v40, v39 and v38 below is included.
+
 ## v40.2 (2026-12-28)
 
 Download `MI-B-Controls-Windows-v40.2.zip` from the GitHub release, unzip
