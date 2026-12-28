@@ -83,6 +83,10 @@ function app_startup_interface_views()
 	view_control_modal = false
 view_control_modal_plane_pending = -1 // v19
 	copy_constraint_evaluating = [] // v19, v52: shared stack, read as app.*
+	copy_eval_counter = 0 // v68: evaluation/change sequence for constraint cycles
+	copy_constrained_list = [] // v68: cached constrained timelines
+	copy_target_map = null // v68: timelines used as constraint targets
+	copy_mark_call = 0 // v68: descendant-mark stamp
 	bake_transform_evaluating = false // v52: suppress audio/particle triggers while sampling
 	view_control_modal_mode = ""
 	view_control_modal_axis = -1

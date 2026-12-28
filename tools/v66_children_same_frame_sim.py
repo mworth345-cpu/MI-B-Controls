@@ -171,8 +171,8 @@ assert "function copy_constraint_mark_descendants(tl)" in src
 assert "var _anc = copy_constraint_dirty_ancestor(curtl)" in src
 assert "var _tanc = copy_constraint_dirty_ancestor(_tgt)" in src
 assert "repeat (4)" in src and "_settle_pass" in src
-assert "array_add(constrained, tl)" in src
-assert "descendants_marked" in src
+assert "array_add(app.copy_constrained_list, tl)" in src  # v68 cached list
+assert "copy_desc_marked_call" in src  # v68 stamp, was descendants_marked array
 # v39 semantics untouched, scrapped system stays scrapped
 assert "Non-child: desired = POS + target world + offset" in src
 for token in ["COPY_POS_ROTATE", "constraint_pass", "matrix_pass1",

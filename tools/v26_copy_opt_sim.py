@@ -59,7 +59,7 @@ chk("ancestor dirty marks", "A" in mark(tls))
 tls = {"A": (None, ["B"], False), "B": (None, [], False), "X": (None, [], True)}
 chk("unrelated dirty skipped", mark(tls) == {"X"})
 
-chk("mark_dirty helper", "function copy_constraint_mark_dirty()" in upd)
+chk("mark_dirty helper", "function copy_constraint_mark_dirty(rebuild = true)" in upd)
 chk("no blanket remark", "tl_limit_any_enabled())\n\t\t\t\tupdate_matrix = true" not in upd)
 chk("deleted target re-evals", "deleted target: re-evaluate guards" in upd)
 

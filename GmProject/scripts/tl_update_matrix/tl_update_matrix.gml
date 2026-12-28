@@ -48,8 +48,6 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	repeat (4)
 	{
 	_settle_pass++
-	if (_settle_pass > 1 && start = 0)
-		copy_constraint_mark_dirty()
 
 	for (var i = start; i < tlamount; i++)
 	{
@@ -138,6 +136,20 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			continue
 		}
 		
+		// v68: if other timelines constrain to this one, snapshot
+		// what they read (matrix, final bend, driver finals) so
+		// the end of the evaluation can tell whether it actually
+		// changed. A dependent that already evaluated this call
+		// (constraint cycle: Torso copies Body, Body Bend IK
+		// targets Torso) is re-marked by copy_constraint_mark_dirty
+		// only when this stamp moves, so the copy object itself
+		// settles in the same frame instead of trailing the
+		// target by a frame, and converged cycles stop instead
+		// of ping-ponging through every settle pass while dragging.
+		var _snap = null;
+		if (app.copy_target_map != null && ds_map_exists(app.copy_target_map, curtl))
+			_snap = [array_copy_1d(curtl.matrix), curtl.value_inherit[e_value.BEND_ANGLE_X], curtl.value_inherit[e_value.BEND_ANGLE_Y], curtl.value_inherit[e_value.BEND_ANGLE_Z], curtl.driver_eval_pos_x, curtl.driver_eval_pos_y, curtl.driver_eval_pos_z, curtl.driver_eval_rot_x, curtl.driver_eval_rot_y, curtl.driver_eval_rot_z, curtl.driver_eval_sca_x, curtl.driver_eval_sca_y, curtl.driver_eval_sca_z]
+
 		with (curtl)
 		{
 			// Get parent matrix
@@ -580,7 +592,31 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			
 			update_matrix = false
 		}
+
+		app.copy_eval_counter++
+		curtl.copy_eval_seq = app.copy_eval_counter
+		if (_snap = null || !matrix_equals(_snap[0], curtl.matrix)
+			|| abs(_snap[1] - curtl.value_inherit[e_value.BEND_ANGLE_X]) > 0.0001
+			|| abs(_snap[2] - curtl.value_inherit[e_value.BEND_ANGLE_Y]) > 0.0001
+			|| abs(_snap[3] - curtl.value_inherit[e_value.BEND_ANGLE_Z]) > 0.0001
+			|| abs(_snap[4] - curtl.driver_eval_pos_x) > 0.0001
+			|| abs(_snap[5] - curtl.driver_eval_pos_y) > 0.0001
+			|| abs(_snap[6] - curtl.driver_eval_pos_z) > 0.0001
+			|| abs(_snap[7] - curtl.driver_eval_rot_x) > 0.0001
+			|| abs(_snap[8] - curtl.driver_eval_rot_y) > 0.0001
+			|| abs(_snap[9] - curtl.driver_eval_rot_z) > 0.0001
+			|| abs(_snap[10] - curtl.driver_eval_sca_x) > 0.0001
+			|| abs(_snap[11] - curtl.driver_eval_sca_y) > 0.0001
+			|| abs(_snap[12] - curtl.driver_eval_sca_z) > 0.0001)
+			curtl.copy_change_seq = app.copy_eval_counter
 	}
+
+	// v68: re-mark dependents whose target changed after they
+	// evaluated (cycle back-edge), reusing the constrained list
+	// built at the start of this call. No-op when nothing is
+	// constrained, so plain drags pay no extra scan.
+	if (start = 0 && array_length(app.copy_constrained_list) > 0)
+		copy_constraint_mark_dirty(false)
 
 	// v66 settle: anything still dirty was marked after the loop
 	// passed it (child of a constrained object, dependent of a
@@ -761,7 +797,7 @@ function copy_constraint_mark_descendants(tl)
 	return changed
 }
 
-/// copy_constraint_mark_dirty()
+/// copy_constraint_mark_dirty([rebuild])
 /// @desc v26: mark constrained timelines whose target (or a
 /// target ancestor) will update this pass, to a fixpoint for
 /// constraint chains. Unchanged constraints are skipped
@@ -770,20 +806,45 @@ function copy_constraint_mark_descendants(tl)
 /// those instead of the whole timeline list, and descendants of
 /// a dirty constrained timeline are pre-marked in the same
 /// fixpoint so children and dependents of children register in
-/// the same frame instead of trailing the parent.
-function copy_constraint_mark_dirty()
+/// the same frame instead of trailing the parent. v68: the
+/// collected list and the set of timelines used as targets are
+/// cached on app, so settle passes re-mark without rescanning
+/// the whole timeline list while dragging; a clean constrained
+/// timeline is also marked when a target actually changed
+/// (copy_change_seq) after it last evaluated, which is the
+/// constraint-cycle case (copy object read the target's
+/// previous-frame matrix/bend and trailed it by a frame).
+function copy_constraint_mark_dirty(rebuild = true)
 {
 	var amount = ds_list_size(app.project_timeline_list);
-	var constrained = [];
-	for (var i = 0; i < amount; i++)
+	if (rebuild)
 	{
-		var tl = app.project_timeline_list[|i];
-		if (tl.value[e_value.POS_TARGET] != null || tl.value[e_value.ROT_TARGET] != null || tl.value[e_value.SCALE_TARGET] != null || tl.value[e_value.BEND_TARGET] != null || tl.value[e_value.BEND_IK_TARGET] != null || tl.value[e_value.LOOK_AT_TARGET] != null || tl.value[e_value.DRIVER1_TARGET] != null || tl.value[e_value.DRIVER2_TARGET] != null || tl.value[e_value.DRIVER3_TARGET] != null || tl.value[e_value.DRIVER4_TARGET] != null || tl.value[e_value.DRIVER5_TARGET] != null)
-			array_add(constrained, tl)
+		app.copy_constrained_list = []
+		if (app.copy_target_map != null)
+			ds_map_destroy(app.copy_target_map)
+		app.copy_target_map = ds_map_create()
+		for (var i = 0; i < amount; i++)
+		{
+			var tl = app.project_timeline_list[|i];
+			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET]];
+			var constrained = false;
+			for (var t = 0; t < 11; t++)
+				if (targets[t] != null)
+				{
+					constrained = true
+					if (instance_exists(targets[t]))
+						app.copy_target_map[? targets[t]] = true
+				}
+			if (constrained)
+				array_add(app.copy_constrained_list, tl)
+		}
 	}
+	var constrained = app.copy_constrained_list;
+	if (array_length(constrained) = 0)
+		return 0
+	app.copy_mark_call++
 	var changed = true;
 	var guard = 0;
-	var descendants_marked = [];
 	while (changed && guard <= amount)
 	{
 		changed = false;
@@ -800,6 +861,14 @@ function copy_constraint_mark_dirty()
 					if (tgt != null && !instance_exists(tgt))
 					{
 						tl.update_matrix = true // deleted target: re-evaluate guards
+						changed = true
+						break
+					}
+					// v68: target changed after this timeline
+					// evaluated (cycle back-edge read stale data)
+					if (tgt != null && tgt.copy_change_seq > tl.copy_eval_seq)
+					{
+						tl.update_matrix = true
 						changed = true
 						break
 					}
@@ -820,9 +889,9 @@ function copy_constraint_mark_dirty()
 			// Children move with a constrained parent: pre-mark
 			// them so they register in this pass, and let the
 			// fixpoint pick up dependents of those children.
-			if (tl.update_matrix && !array_contains(descendants_marked, tl))
+			if (tl.update_matrix && tl.copy_desc_marked_call != app.copy_mark_call)
 			{
-				array_add(descendants_marked, tl)
+				tl.copy_desc_marked_call = app.copy_mark_call
 				if (copy_constraint_mark_descendants(tl))
 					changed = true
 			}

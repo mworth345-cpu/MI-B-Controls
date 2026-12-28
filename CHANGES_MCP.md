@@ -1968,3 +1968,34 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   copy_constraint_picker_sim still fails its pre-existing
   obsolete cycle-guard assertions, unrelated. Not GUI-verified,
   not compiled.
+
+## v68 copy object settles same frame (code only)
+- Brooks: moving the selected object's Copy Position target was
+  slow to update, not only its children. In a constraint cycle
+  (Torso Copy Position Body, Body Bend IK targets Torso) Body
+  evaluated before Torso, read Torso's previous-frame rotation,
+  and Torso copied the stale bent Body; nothing re-marked either
+  side, so the copy object trailed the target by a frame while
+  dragging.
+- Fix, ordering only, v39 semantics unchanged: evaluations stamp
+  copy_eval_seq, and copy_change_seq only when the matrix, final
+  bend or driver finals actually changed (snapshot taken only
+  for timelines used as constraint targets).
+  copy_constraint_mark_dirty also marks a clean constrained
+  timeline whose target changed after it evaluated, and the
+  settle loop re-marks before checking for dirty timelines, so
+  the cycle converges in the same frame. Converged cycles stop
+  because unchanged evaluations do not move copy_change_seq.
+- Faster while dragging: the constrained list and target set
+  are cached on app, so settle re-marks no longer rescan the
+  whole timeline list, descendant marking uses a stamp instead
+  of an array search, and scenes with no constraints skip the
+  settle re-mark entirely.
+- Proof: tools/v68_copy_object_same_frame_sim.py ALL PASS
+  (old cycle trails stale bend, new settles same call, bounded
+  evals, idle call re-evaluates nothing, acyclic one eval each,
+  source checks, brace balance); v66 and v26 sims updated for
+  the cached list / mark_dirty signature, ALL PASS; v65, v61,
+  v52, v50, v67, copy transform/rotation/offset/undo, Bend IK,
+  MICB import, v22, bake and motion paths sims ALL PASS.
+  Not GUI-verified, not compiled.
