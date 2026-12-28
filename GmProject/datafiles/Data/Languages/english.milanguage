@@ -3871,6 +3871,13 @@
 		"graphfullscreentip": "Expand graph (hide channels)",
 		"graphhelptip": "Drag points to edit values. Interpolation icons in the timeline header set the selected keyframe transition.",
 		"motionpaths": "Motion paths",
-		"motionpathstip": "Blender-like motion path: teal line through the selected object positions over the whole timeline, dots on sampled frames. Off by default; first draw samples the animation."
+		"motionpathstip": "Motion path for this object",
+		"motionpathcolor": "Path colour",
+		"motionpathframenumbers": "Show frame numbers",
+		"motionpathrange": "Within range of marker",
+		"motionpathrangeframes": "Range frames",
+		"motionpathcustomorigin": "Custom origin (3D cursor)",
+		"motionpathoriginbenthalf": "Parent origin as bent half",
+		"motionpathorigin": "Origin offset"
 	}
 }

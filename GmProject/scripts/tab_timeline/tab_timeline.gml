@@ -186,26 +186,39 @@ function tab_timeline()
 	draw_button_icon("timelinenextkeyframe", buttonsx, buttonsy, 24, 24, false, icons.KEYFRAME_NEXT, action_tl_keyframe_next, timeline_playing, "tooltiptlnextkeyframe")
 	buttonsx += 24 + 6
 
-	// v28: interpolation icons in the timeline header (HCl-style).
-	// Click sets the selected keyframe transition (normal stock
-	// transition names, exportable). Active icon = current.
+	// v29: interpolation icons visible (custom-drawn curves; stock
+	// transition sprites drew invisible at square size) + constant.
+	// Left click sets transition; right click opens ease options
+	// (stock menu_transitions: ease-in/out/in-out variants).
 	draw_divide_vertical(buttonsx, buttonsy + 2, 20)
 	buttonsx += 6
-	var graph_trans = ["instant", "linear", "easeinquad", "easeoutquad", "easeinoutquad"];
-	for (var gi = 0; gi < 5; gi++)
+	var graph_trans = ["instant", "linear", "easeinquad", "easeoutquad", "easeinoutquad", "instant"];
+	var graph_labels = ["constant", "linear", "easein", "easeout", "easeinout", "constant2"];
+	for (var gi = 0; gi < 6; gi++)
 	{
-		var gactive = (tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.TRANSITION] = graph_trans[gi]);
-		if (draw_button_icon("timelineinterp" + graph_trans[gi], buttonsx, buttonsy, 24, 24, gactive, null, null, tl_edit = null, "transition" + (gi < 2 ? graph_trans[gi] : "easequad"), transition_texture_small_map[?graph_trans[gi]]))
+		var gactive = (tl_edit != null && instance_exists(tl_edit) && is_string(tl_edit.value[e_value.TRANSITION]) && tl_edit.value[e_value.TRANSITION] = graph_trans[gi] && (gi < 5 || tl_edit.value[e_value.TRANSITION] = "instant"));
+		var _ix = buttonsx; var _iy = buttonsy;
+		if (draw_button_icon("timelineinterp" + graph_labels[gi], _ix, _iy, 24, 24, gactive, null, null, tl_edit = null, "transition" + (gi < 2 ? graph_trans[gi] : "easequad")))
 			action_tl_frame_transition(graph_trans[gi])
+		// curve glyph on top, always visible
+		var _col = gactive ? c_accent : c_text_secondary;
+		for (var _s = 0; _s < 12; _s++)
+		{
+			var _t1 = _s / 12; var _t2 = (_s + 1) / 12;
+			var _e1 = (gi = 0 || gi = 5) ? 0 : ease(graph_trans[gi], _t1);
+			var _e2 = (gi = 0 || gi = 5) ? 0 : ease(graph_trans[gi], _t2);
+			if (gi = 5) { _e1 = (_t1 < 0.5 ? 0.25 : 0.75); _e2 = (_t2 < 0.5 ? 0.25 : 0.75) }
+			draw_line_ext(_ix + 4 + _t1 * 16, _iy + 19 - _e1 * 14, _ix + 4 + _t2 * 16, _iy + 19 - _e2 * 14, _col, 1)
+		}
+		if (tl_edit != null && app_mouse_box(_ix, _iy, 24, 24) && mouse_right_pressed)
+		{
+			menu_settings_set(_ix, _iy, "timelineinterpmenu", 24)
+			settings_menu_script = menu_settings_transitions
+		}
 		buttonsx += 24 + 2
 	}
 	buttonsx += 4
-	// v28: Graph toggle
-	if (draw_button_label("v28graph", buttonsx, buttonsy - 4, null, null, timeline_graph_show ? e_button.PRIMARY : e_button.SECONDARY))
-		timeline_graph_show = !timeline_graph_show
-	buttonsx += ui_px(72)
-	
-	timeline_settings_w = (buttonsx - buttonsxstart)
+		timeline_settings_w = (buttonsx - buttonsxstart)
 	
 	buttonsxstart = (timeline_settings_right_w = null ? 0 : real(headerx + headerw - timeline_settings_right_w - 8))
 	buttonsx = max(buttonsx, buttonsxstart)
@@ -260,6 +273,10 @@ function tab_timeline()
 	draw_divide_vertical(buttonsx, buttonsy, 24)
 	buttonsx += 4
 	
+	// v29: Graph toggle in right corner
+	if (draw_button_label("v28graph", buttonsx, buttonsy - 4, null, null, timeline_graph_show ? e_button.PRIMARY : e_button.SECONDARY))
+		timeline_graph_show = !timeline_graph_show
+	buttonsx += ui_px(72)
 	// Pop out/back button
 	if (window_get_current() = e_window.MAIN)
 	{

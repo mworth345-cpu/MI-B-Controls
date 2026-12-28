@@ -22,4 +22,7 @@ function tab_frame_editor_constraints()
 	
 	// Inverse kinematics
 	tab_frame_editor_ik()
+	
+	// Motion path per-object (v29)
+	tab_frame_editor_motion_path()
 }

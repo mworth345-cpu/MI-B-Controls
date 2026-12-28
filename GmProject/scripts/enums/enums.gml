@@ -482,6 +482,17 @@ function enums()
 		LOOK_AT_OFFSET_X,
 		LOOK_AT_OFFSET_Y,
 		LOOK_AT_OFFSET_Z,
+		// v29 Motion path per-object (Brooks)
+		MOTION_PATH,
+		MOTION_PATH_COLOR,
+		MOTION_PATH_FRAME_NUMBERS,
+		MOTION_PATH_RANGE,
+		MOTION_PATH_RANGE_FRAMES,
+		MOTION_PATH_CUSTOM_ORIGIN,
+		MOTION_PATH_ORIGIN_BENT_HALF,
+		MOTION_PATH_ORIGIN_X,
+		MOTION_PATH_ORIGIN_Y,
+		MOTION_PATH_ORIGIN_Z,
 		amount
 	} // Update app_startup_lists() when adding values
 	

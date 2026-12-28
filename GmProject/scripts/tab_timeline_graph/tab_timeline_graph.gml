@@ -43,6 +43,9 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	ix -= ui_px(26)
 	draw_button_icon("graphhelp", ix, gy, 24, 24, false, icons.HELP_CIRCLE, null, false, "v28graphhelptip")
 
+	var groups = [["v28graphposition", e_value.POS_X], ["v28graphrotation", e_value.ROT_X], ["v28graphscale", e_value.SCA_X], ["v28graphbend", e_value.BEND_ANGLE_X]];
+	var axisnames = ["X", "Y", "Z"];
+	var axiscolors = [make_color_rgb(244, 63, 94), make_color_rgb(34, 197, 94), make_color_rgb(59, 130, 246)];
 	var tl = tl_edit;
 	// Channels panel
 	if (chanw > 0)
@@ -56,10 +59,6 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	{
 	draw_label(string_limit(tl.display_name, chanw - 16), gx + 8, gy + ui_px(36), fa_left, fa_middle, c_text_main, a_text_main, font_value)
 
-	// Channel table: group label, first value id
-	var groups = [["v28graphposition", e_value.POS_X], ["v28graphrotation", e_value.ROT_X], ["v28graphscale", e_value.SCA_X], ["v28graphbend", e_value.BEND_ANGLE_X]];
-	var axisnames = ["X", "Y", "Z"];
-	var axiscolors = [make_color_rgb(244, 63, 94), make_color_rgb(34, 197, 94), make_color_rgb(59, 130, 246)];
 	var cy = gy + ui_px(52);
 	for (var g = 0; g < 4; g++)
 	{
@@ -151,13 +150,13 @@ function tab_timeline_graph(gx, gy, gw, gh)
 					// Segment curve from previous keyframe using its transition
 					var pkf = tl.keyframe_list[|k3 - 1];
 					var pv = pkf.value[vid3];
-					var trans = pkf.value[e_value.TRANSITION];
+					var trans = pkf.value[e_value.TRANSITION]; if (!is_string(trans)) trans = "linear"
 					var steps = max(2, min(32, floor(abs(px - prevx) / 4)));
 					var sx = prevx, sy = prevy;
 					for (var s = 1; s <= steps; s++)
 					{
 						var t = s / steps;
-						var e = (trans = "bezier") ? ease_bezier_curve([0, 0], [pkf.value[e_value.EASE_IN_X], pkf.value[e_value.EASE_IN_Y]], [pkf.value[e_value.EASE_OUT_X], pkf.value[e_value.EASE_OUT_Y]], [1, 1], t) : ease(trans, t);
+						var e = (trans = "bezier" && is_real(pkf.value[e_value.EASE_IN_X]) && is_real(pkf.value[e_value.EASE_IN_Y]) && is_real(pkf.value[e_value.EASE_OUT_X]) && is_real(pkf.value[e_value.EASE_OUT_Y])) ? ease_bezier_curve([0, 0], [pkf.value[e_value.EASE_IN_X], pkf.value[e_value.EASE_IN_Y]], [pkf.value[e_value.EASE_OUT_X], pkf.value[e_value.EASE_OUT_Y]], [1, 1], t) : ease(trans, t);
 						var cv = pv + (v3 - pv) * e;
 						var cx2 = prevx + (px - prevx) * t;
 						var cy2 = ploty + ploth - (cv - lo3) / (hi3 - lo3) * ploth;

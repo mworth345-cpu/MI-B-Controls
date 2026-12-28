@@ -122,7 +122,7 @@ function settings_load()
 			setting_timeline_select_jump = value_get_real(interfacemap[?"timeline_select_jump"], setting_timeline_select_jump)
 			setting_timeline_hide_ghosts = value_get_real(interfacemap[?"timeline_hide_ghosts"], setting_timeline_hide_ghosts)
 			setting_timeline_frame_snap = value_get_real(interfacemap[?"timeline_frame_snap"], setting_timeline_frame_snap)
-			setting_z_is_up = value_get_real(interfacemap[?"z_is_up"], setting_z_is_up)
+			setting_z_is_up = true // v29 hidden toggle, always Z-up so Blender transforms apply
 			setting_show_shortcuts_bar = false // v22: shortcut bar removed, saved value ignored
 			setting_gizmos_face_camera = value_get_real(interfacemap[?"gizmos_face_camera"], setting_gizmos_face_camera)
 			setting_fade_gizmos = value_get_real(interfacemap[?"fade_gizmos"], setting_fade_gizmos)

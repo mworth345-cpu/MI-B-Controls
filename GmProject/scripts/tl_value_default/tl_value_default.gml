@@ -15,6 +15,8 @@ function tl_value_default(valueid)
 		case e_value.SUBSURFACE_RADIUS_GREEN:
 		case e_value.SUBSURFACE_RADIUS_BLUE:
 		case e_value.WIND_INFLUENCE: return 1
+		case e_value.MOTION_PATH_COLOR: return make_color_rgb(45,212,191)
+		case e_value.MOTION_PATH_RANGE_FRAMES: return 24
 		case e_value.GLOW_COLOR:
 		case e_value.RGB_MUL:
 		case e_value.HSB_MUL: 

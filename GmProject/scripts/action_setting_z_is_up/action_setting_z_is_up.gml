@@ -3,5 +3,5 @@
 
 function action_setting_z_is_up(yes)
 {
-	setting_z_is_up = yes
+	setting_z_is_up = true // v29 hidden
 }

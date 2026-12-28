@@ -68,6 +68,8 @@ function app_startup_interface_views()
 	motion_path_cache_points = []
 	motion_path_cache_frames = []
 	motion_path_cache_sig = ""
+	motion_path_edit_vid = 0 // v29
+	motion_path_cursor_drag = false
 	view_control_edit = null
 	view_control_edit_view = null
 	view_control_vec = vec2(0, 0)

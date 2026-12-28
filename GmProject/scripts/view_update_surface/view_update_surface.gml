@@ -49,9 +49,13 @@ function view_update_surface(view, cam)
 	// so it only runs when the signature changes (selection,
 	// length, keyframe count or any POS/ROT keyframe value).
 	// Max ~121 samples regardless of length. Marker restored.
-	if (setting_motion_paths && tl_edit != null && instance_exists(tl_edit) && timeline_length > 0)
+	if (tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0)
 	{
-		var _sig = string(tl_edit) + "|" + string(timeline_length);
+		var _mp_range = tl_edit.value[e_value.MOTION_PATH_RANGE];
+		var _mp_rf = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
+		var _mp_start = _mp_range ? max(0, floor(timeline_marker) - _mp_rf) : 0;
+		var _mp_end = _mp_range ? min(timeline_length, ceil(timeline_marker) + _mp_rf) : timeline_length;
+		var _sig = string(tl_edit) + "|" + string(_mp_start) + "|" + string(_mp_end) + "|" + string(tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN]) + string(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X]) + string(tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y]) + string(tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]);
 		var _sum = 0;
 		with (obj_timeline)
 		{
@@ -71,20 +75,20 @@ function view_update_surface(view, cam)
 		if (_sig != motion_path_cache_sig)
 		{
 			var _marker_save = timeline_marker;
-			var _step = max(1, ceil(timeline_length / 120));
+			var _step = max(1, ceil(max(1, _mp_end - _mp_start) / 120));
 			motion_path_cache_points = [];
 			motion_path_cache_frames = [];
-			for (var _fr = 0; _fr <= timeline_length; _fr += _step)
+			for (var _fr = _mp_start; _fr <= _mp_end; _fr += _step)
 			{
 				bake_transform_evaluate(_fr, true);
-				motion_path_cache_points[array_length(motion_path_cache_points)] = point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
+				motion_path_cache_points[array_length(motion_path_cache_points)] = tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN] ? point3D_mul_matrix(point3D(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]), tl_edit.matrix) : point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
 				motion_path_cache_frames[array_length(motion_path_cache_frames)] = _fr;
 			}
-			if (motion_path_cache_frames[array_length(motion_path_cache_frames) - 1] != timeline_length)
+			if (array_length(motion_path_cache_frames) = 0 || motion_path_cache_frames[array_length(motion_path_cache_frames) - 1] != _mp_end)
 			{
-				bake_transform_evaluate(timeline_length, true);
-				motion_path_cache_points[array_length(motion_path_cache_points)] = point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
-				motion_path_cache_frames[array_length(motion_path_cache_frames)] = timeline_length;
+				bake_transform_evaluate(_mp_end, true);
+				motion_path_cache_points[array_length(motion_path_cache_points)] = tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN] ? point3D_mul_matrix(point3D(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]), tl_edit.matrix) : point3D(tl_edit.world_pos[X], tl_edit.world_pos[Y], tl_edit.world_pos[Z]);
+				motion_path_cache_frames[array_length(motion_path_cache_frames)] = _mp_end;
 			}
 			bake_transform_evaluate(_marker_save, true);
 			timeline_marker_previous = _marker_save;
@@ -232,7 +236,7 @@ function view_update_surface(view, cam)
 
 				// v28 motion path draw: teal line + frame dots,
 				// current-frame sample highlighted. Overlay only.
-				if (view.gizmos && setting_motion_paths && tl_edit != null && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 1)
+				if (view.gizmos && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 1)
 				{
 					var _prev = null;
 					for (var _i = 0; _i < array_length(motion_path_cache_points); _i++)
@@ -246,13 +250,43 @@ function view_update_surface(view, cam)
 						var _px = (_coord[X] + 1) * view_overlay_scale_x;
 						var _py = (_coord[Y] + 1) * view_overlay_scale_y;
 						if (_prev != null)
-							draw_line_ext(_prev[0], _prev[1], _px, _py, c_accent, 0.85);
+							draw_line_ext(_prev[0], _prev[1], _px, _py, tl_edit.value[e_value.MOTION_PATH_COLOR], 0.85);
 						var _cur = (motion_path_cache_frames[_i] = round(timeline_marker));
-						draw_circle_ext(_px, _py, (_cur ? 5 : 2.5) * view_overlay_scale_x, false, 24, _cur ? c_white : c_accent, 0.95);
+						draw_circle_ext(_px, _py, (_cur ? 5 : 2.5) * view_overlay_scale_x, false, 24, _cur ? c_white : tl_edit.value[e_value.MOTION_PATH_COLOR], 0.95);
+						if (tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS])
+							draw_label(string(motion_path_cache_frames[_i]), _px + 4, _py - 4, fa_left, fa_bottom, tl_edit.value[e_value.MOTION_PATH_COLOR], 1, font_caption)
 						_prev = [_px, _py];
 					}
 				}
 
+				// v29 custom origin 3D cursor: ring in path colour,
+				// click-drag moves offset in view plane (normal drag);
+				// offset also editable in properties (draggers) and
+				// object itself moves with Blender G/R/S as usual.
+				if (view.gizmos && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN])
+				{
+					var _op = point3D_mul_matrix(point3D(tl_edit.value[e_value.MOTION_PATH_ORIGIN_X], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y], tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z]), tl_edit.matrix);
+					var _oc = point3D_project(_op, view_proj_matrix, content_width, content_height);
+					if (!point3D_project_error)
+					{
+						var _ox = (_oc[X] + 1) * view_overlay_scale_x; var _oy = (_oc[Y] + 1) * view_overlay_scale_y;
+						draw_circle_ext(_ox, _oy, 9 * view_overlay_scale_x, true, 32, tl_edit.value[e_value.MOTION_PATH_COLOR], 1)
+						draw_circle_ext(_ox, _oy, 2 * view_overlay_scale_x, false, 16, tl_edit.value[e_value.MOTION_PATH_COLOR], 1)
+						if (mouse_left_pressed && point_distance(mouse_x, mouse_y, _ox / view_overlay_scale_x, _oy / view_overlay_scale_y) < 14)
+							motion_path_cursor_drag = true
+					}
+					if (motion_path_cursor_drag)
+					{
+						if (mouse_left)
+						{
+							tl_edit.value[e_value.MOTION_PATH_ORIGIN_X] += mouse_dx * 0.05
+							tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z] -= mouse_dy * 0.05
+							motion_path_cache_sig = ""
+							project_changed = true
+						}
+						else motion_path_cursor_drag = false
+					}
+				}
 				// v12 axis guide lines (Brooks): modal G/R/S red/green/blue
 				// through pivot along orientation axes, 50% transparent;
 				// locked axis brighter (0.9) + thicker (3 lines).

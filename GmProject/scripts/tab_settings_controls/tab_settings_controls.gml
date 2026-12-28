@@ -246,9 +246,6 @@ function tab_settings_controls()
 	draw_switch("settingsaxisguidesbend", dx, dy, setting_axis_guides_bend, action_setting_axis_guides_bend)
 	tab_next()
 
-	tab_control_switch()
-	draw_switch("v28motionpaths", dx, dy, setting_motion_paths, action_setting_motion_paths, "v28motionpathstip")
-	tab_next()
 
 	// Restore controls
 	tab_control_button_label()

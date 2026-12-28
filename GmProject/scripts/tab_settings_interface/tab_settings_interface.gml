@@ -102,8 +102,7 @@ function tab_settings_interface()
 	
 	// Z is up
 	tab_control_switch()
-	draw_switch("settingszisup", dx, dy, setting_z_is_up, action_setting_z_is_up)
-	tab_next()
+	// v29: Z-up toggle hidden (Brooks); forced on below
 	
 	// Separate tool modes
 	tab_control_switch()

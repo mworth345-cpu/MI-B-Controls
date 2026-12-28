@@ -13,8 +13,8 @@ assert samples(40)==list(range(41))  # short anim: every frame
 # cache: resample only on signature change, marker restored, bake evaluate reused
 for s in ['_sig != motion_path_cache_sig','bake_transform_evaluate(_fr, true)',
           'bake_transform_evaluate(_marker_save, true)','timeline_marker_previous = _marker_save',
-          'setting_motion_paths && tl_edit != null','view.gizmos && setting_motion_paths',
-          'motion_path_cache_tl = tl_edit','c_accent','draw_circle_ext']:
+          'MOTION_PATH] && timeline_length','tl_edit.value[e_value.MOTION_PATH] && motion_path_cache_tl',
+          'motion_path_cache_tl = tl_edit','MOTION_PATH_COLOR','draw_circle_ext']:
     assert s in v, s
 assert 'array_push' not in v  # CppGen-safe append pattern only
 # toggle: default off, saved/loaded, settings switch, language, yyp, action clears cache
@@ -22,7 +22,7 @@ checks = {
  'GmProject/scripts/settings_startup/settings_startup.gml':'setting_motion_paths = false',
  'GmProject/scripts/settings_save/settings_save.gml':'"motion_paths", setting_motion_paths',
  'GmProject/scripts/settings_load/settings_load.gml':'setting_motion_paths = value_get_real',
- 'GmProject/scripts/tab_settings_controls/tab_settings_controls.gml':'action_setting_motion_paths',
+ 'GmProject/scripts/tab_frame_editor_motion_path/tab_frame_editor_motion_path.gml':'MOTION_PATH_FRAME_NUMBERS',
  'GmProject/scripts/action_setting_motion_paths/action_setting_motion_paths.gml':'motion_path_cache_sig = ""',
  'GmProject/datafiles/Data/Languages/english.milanguage':'"motionpaths": "Motion paths"',
  'GmProject/Mine-imator.yyp':'action_setting_motion_paths/action_setting_motion_paths.yy',

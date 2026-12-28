@@ -1276,6 +1276,8 @@
     {"id":{"name":"action_tl_frame_bend_ik_offset","path":"scripts/action_tl_frame_bend_ik_offset/action_tl_frame_bend_ik_offset.yy",},"order":0,},
     {"id":{"name":"tab_frame_editor_bend_ik","path":"scripts/tab_frame_editor_bend_ik/tab_frame_editor_bend_ik.yy",},"order":0,},
     {"id":{"name":"tab_frame_editor_look_at","path":"scripts/tab_frame_editor_look_at/tab_frame_editor_look_at.yy",},"order":0,},
+    {"id":{"name":"action_tl_frame_motion_path","path":"scripts/action_tl_frame_motion_path/action_tl_frame_motion_path.yy",},"order":0,},
+    {"id":{"name":"tab_frame_editor_motion_path","path":"scripts/tab_frame_editor_motion_path/tab_frame_editor_motion_path.yy",},"order":0,},
     {"id":{"name":"tab_frame_editor_drivers","path":"scripts/tab_frame_editor_drivers/tab_frame_editor_drivers.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_driver1_target","path":"scripts/action_tl_frame_driver1_target/action_tl_frame_driver1_target.yy",},"order":0,},
     {"id":{"name":"action_tl_frame_driver1_source","path":"scripts/action_tl_frame_driver1_source/action_tl_frame_driver1_source.yy",},"order":0,},

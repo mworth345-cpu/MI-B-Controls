@@ -40,7 +40,7 @@ assert 'draw_label(text_get("v28graphnormalize")' not in g
 
 # Header interpolation icons + Graph toggle, stock transition names
 for s in ['"instant", "linear", "easeinquad", "easeoutquad", "easeinoutquad"',
-          'action_tl_frame_transition(graph_trans[gi])','transition_texture_small_map',
+          'action_tl_frame_transition(graph_trans[gi])','curve glyph',
           'timeline_graph_show = !timeline_graph_show','tab_timeline_graph(content_x']:
     assert s in t, s
 

@@ -1162,3 +1162,10 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   keyframe POS/ROT values) so redraws do not re-evaluate;
   marker restored after sampling. Overlay only (hidden with
   gizmos off). Proof: tools/motion_paths_sim.py ALL PASS.
+
+## v29 (code only, not compiled)
+- Copy panels: own Bake dropdowns removed, general Bake only.
+- Timeline interpolation icons custom-drawn visible + constant; right-click opens ease options; Graph toggle right corner.
+- Graph crash guards (undefined groups in fullscreen, undefined bezier ease values).
+- Motion path per-object in properties (not Settings): dropdown hidden when off, colour, frame numbers, within-range of marker, custom origin 3D cursor (ring in path colour, click-drag + offset draggers, bent-half toggle).
+- Z-up toggle hidden, forced on so Blender transforms apply.
