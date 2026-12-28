@@ -18,9 +18,8 @@ ck("stock bezier preview kept", 'draw_bezier_graph' in yyp)
 
 tl = (root/'GmProject/scripts/tab_timeline/tab_timeline.gml').read_text()
 ck("no Graph toggle/body swap", 'timeline_graph' not in tl and 'v28graph' not in tl)
-ck("interp icons kept", 'transition_texture_small_map[?interp_trans[gi]]' in tl)
-ck("left-click set kept", 'action_tl_frame_transition(interp_trans[gi])' in tl)
-ck("right-click ease grid kept", 'interp_menu_filter' in tl and 'menu_settings_transitions' in tl)
+# v38: interp icons also removed (Brooks lost hope for them)
+ck("interp icons gone (v38)", 'timelineinterp' not in tl and 'interp_menu_filter' not in tl)
 ck("pop-out button kept", 'tabpopout' in tl)
 
 startup = (root/'GmProject/scripts/app_startup_interface_timeline/app_startup_interface_timeline.gml').read_text()

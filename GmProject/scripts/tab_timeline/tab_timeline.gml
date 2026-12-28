@@ -186,40 +186,7 @@ function tab_timeline()
 	draw_button_icon("timelinenextkeyframe", buttonsx, buttonsy, 24, 24, false, icons.KEYFRAME_NEXT, action_tl_keyframe_next, timeline_playing, "tooltiptlnextkeyframe")
 	buttonsx += 24 + 6
 
-	// v35: interpolation icons are the stock/HCl transition icons
-	// (transition_texture_small_map, 24x24) drawn scaled to the UI
-	// size at full alpha -- Brooks disliked the v29 custom glyphs.
-	// Left click sets transition; right click opens ease options
-	// (stock menu_transitions: ease-in/out/in-out variants).
-	draw_divide_vertical(buttonsx, buttonsy + 2, 20)
-	buttonsx += 6
-	var interp_trans = ["instant", "linear", "easeinquad", "easeoutquad", "easeinoutquad", "instant"];
-	var interp_labels = ["constant", "linear", "easein", "easeout", "easeinout", "constant2"];
-	for (var gi = 0; gi < 6; gi++)
-	{
-		var gactive = (tl_edit != null && instance_exists(tl_edit) && is_string(tl_edit.value[e_value.TRANSITION]) && tl_edit.value[e_value.TRANSITION] = interp_trans[gi] && (gi < 5 || tl_edit.value[e_value.TRANSITION] = "instant"));
-		var _ix = buttonsx; var _iy = buttonsy;
-		if (draw_button_icon("timelineinterp" + interp_labels[gi], _ix, _iy, 24, 24, gactive, null, null, tl_edit = null, "transition" + (gi < 2 ? interp_trans[gi] : "easequad")))
-			action_tl_frame_transition(interp_trans[gi])
-		// stock transition icon on top, always visible (small map
-		// sprite is 24x24, top-left origin; scale to UI size)
-		var _col = gactive ? c_accent : c_text_main;
-		var _iscale = ui_px(24) / 24;
-		draw_image(transition_texture_small_map[?interp_trans[gi]], 0, _ix, _iy, _iscale, _iscale, _col, (tl_edit = null ? 0.35 : 1))
-		if (tl_edit != null && app_mouse_box(_ix, _iy, 24, 24) && mouse_right_pressed)
-		{
-			// v34: per-icon ease grid like HCl video (right-click
-			// ease-in icon shows only ease-in variants, etc.)
-			globalvar interp_menu_filter;
-			interp_menu_filter = (gi = 2 ? "easein" : (gi = 3 ? "easeout" : (gi = 4 ? "easeinout" : "other")))
-			menu_settings_set(_ix, _iy, "timelineinterpmenu", 24)
-			settings_menu_w = 244
-			settings_menu_script = menu_settings_transitions
-		}
-		buttonsx += 24 + 2
-	}
-	buttonsx += 4
-		timeline_settings_w = (buttonsx - buttonsxstart)
+	timeline_settings_w = (buttonsx - buttonsxstart)
 	
 	buttonsxstart = (timeline_settings_right_w = null ? 0 : real(headerx + headerw - timeline_settings_right_w - 8))
 	buttonsx = max(buttonsx, buttonsxstart)

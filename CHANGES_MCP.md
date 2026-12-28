@@ -1286,3 +1286,15 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v37_no_graph_editor_sim.py ALL PASS (removal + kept
   features + no dangling refs in GmProject); v34/v35/v36/motion
   path/v30 sims ALL PASS. Not GUI-verified.
+
+## v38 interpolation icons removed (code only)
+- Brooks: "You can also remove these their jus buggy and I have lost
+  hope for them". Removed the timeline-header interpolation icon
+  strip (v28-v35: left-click set + right-click ease-family grid) and
+  reverted menu_transitions to stock unconditional sections
+  (interp_menu_filter / timelineinterpmenu gone). Deleted the
+  v34/v35 sims; v37 sim updated.
+- Kept: motion paths incl. v36 bent-half/stutter fixes; stock
+  transitions menu via keyframe editor (menu_settings_transitions).
+- Proof: tools/v38_no_interp_icons_sim.py ALL PASS; v36/v37/motion
+  path/v30 sims ALL PASS. Not GUI-verified.
