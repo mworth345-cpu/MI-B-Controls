@@ -3632,7 +3632,8 @@
 		"easeout": "Ease out",
 		"easeoutx": "X",
 		"easeouty": "Y",
-		"visible": "Visible"
+		"visible": "Visible",
+		"colortag": "Colour tag"
 	},
 	"transition/": {
 		"menu/": {
@@ -3864,6 +3865,7 @@
 		"motionpathframenumbers": "Show frame numbers",
 		"motionpathrange": "Within range of marker",
 		"motionpathrangeframes": "Range frames",
+		"motionpathkeyedonly": "Only show keyed frames",
 		"motionpathcustomorigin": "Custom origin (3D cursor)",
 		"motionpathoriginbenthalf": "Parent origin as bent half",
 		"motionpathon": "Show motion path",

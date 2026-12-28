@@ -1298,3 +1298,33 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   transitions menu via keyframe editor (menu_settings_transitions).
 - Proof: tools/v38_no_interp_icons_sim.py ALL PASS; v36/v37/motion
   path/v30 sims ALL PASS. Not GUI-verified.
+
+## v39 motion path: only show keyed frames (code only)
+- Brooks: within-range gets another option, "Only show keyed
+  frames". Toggle appears inside the Within range of marker
+  section (under Range frames) and only takes effect while
+  within-range is on.
+- New value MOTION_PATH_KEYED_ONLY appended at the end of e_value
+  (save name registered, bool, holds/no interpolation like the
+  other motion-path settings, default off; stock ignores it).
+  Dedicated action script like the other motion-path controls.
+- Sampling: instead of the even ~121-sample sweep, points are
+  sampled at the object's actual keyframe positions over the
+  full timeline, and the existing within-range draw filter then
+  shows only those near the marker -- scrubbing still never
+  resamples (v36 anti-stutter kept). More than 121 keyframes:
+  an even subset of keyed frames is shown (cap kept for lag;
+  every shown point is still a keyed frame). A single keyed
+  frame in range now draws its dot (draw gate >1 -> >0).
+- Proof: tools/v39_motion_path_keyed_sim.py ALL PASS; v30/v36
+  sims updated for the new value. Not GUI-verified.
+- Also (Brooks): coloured tags for keyframes, 5 tags. New value
+  KEYFRAME_TAG appended at end of e_value (0 = none, otherwise
+  theme accent index + 1; save name registered, holds/no
+  interpolation, default 0, stock ignores it). Picker row in
+  Keyframe settings under Visible: None + red/yellow/green/
+  blue/purple swatches (same theme accents as object colour
+  tags), applies to selected keyframes, one undo step.
+  Timeline diamonds (and audio waveforms) draw in the tag
+  colour, including while selected (shape still shows
+  selection); untagged keyframes unchanged.

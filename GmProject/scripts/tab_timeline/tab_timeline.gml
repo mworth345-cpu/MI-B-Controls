@@ -482,11 +482,22 @@ function tab_timeline()
 		
 		for (var k = 0; k < ds_list_size(tl.keyframe_list); k++)
 		{
-			var kf, mouse, sound, pitch;
+			var kf, mouse, sound, pitch, kftag, kfcolor, kfalpha;
 			kf = tl.keyframe_list[|k]
 			dx = tlx + floor(kf.position * timeline_zoom - timeline.hor_scroll.value)
 			sound = kf.value[e_value.SOUND_OBJ]
 			pitch = kf.value[e_value.SOUND_PITCH]
+			// v39 (Brooks): keyframe colour tag overrides the row
+			// colour (and the selected accent, so the tag stays
+			// visible while selected; shape still shows selection).
+			kftag = kf.value[e_value.KEYFRAME_TAG]
+			kfcolor = framecolor
+			kfalpha = framealpha
+			if (kftag >= 1 && kftag <= 9)
+			{
+				kfcolor = setting_theme.accent_list[kftag - 1]
+				kfalpha = 1
+			}
 			
 			if (tl.type = e_tl_type.AUDIO && sound && sound.ready)
 			{
@@ -534,8 +545,8 @@ function tab_timeline()
 					miny = clamp(dy + itemhalf - minv * wavehei, dy, dy + itemh) + 1
 					maxy = clamp(dy + itemhalf - maxv * wavehei, dy, dy + itemh)
 					
-					draw_vertex_color(boxx + xx + 1, maxy, kf.selected ? c_accent : framecolor, kf.selected ? 1 : framealpha)
-					draw_vertex_color(boxx + xx + 1, miny, kf.selected ? c_accent : framecolor, kf.selected ? 1 : framealpha)
+					draw_vertex_color(boxx + xx + 1, maxy, (kf.selected && kftag = 0) ? c_accent : kfcolor, (kf.selected && kftag = 0) ? 1 : kfalpha)
+					draw_vertex_color(boxx + xx + 1, miny, (kf.selected && kftag = 0) ? c_accent : kfcolor, (kf.selected && kftag = 0) ? 1 : kfalpha)
 				}
 				draw_primitive_end()
 				
@@ -577,7 +588,7 @@ function tab_timeline()
 				var image = ((round(timeline_marker) = kf.position && tl.selected) || kf.selected);
 				
 				draw_image(spr_icons, image ? icons.KEYFRAME : icons.KEYFRAME_FILLED, dx + 1, dy + itemhalf, 1, 1, c_level_top, 1)
-				draw_image(spr_icons, image ? icons.KEYFRAME : icons.KEYFRAME_FILLED, dx + 1, dy + itemhalf, 1, 1, kf.selected ? c_accent : framecolor, kf.selected ? 1 : framealpha)
+				draw_image(spr_icons, image ? icons.KEYFRAME : icons.KEYFRAME_FILLED, dx + 1, dy + itemhalf, 1, 1, (kf.selected && kftag = 0) ? c_accent : kfcolor, (kf.selected && kftag = 0) ? 1 : kfalpha)
 			}
 			
 			if (mouse && mouseintl && !tl.lock)

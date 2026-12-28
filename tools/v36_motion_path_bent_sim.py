@@ -17,7 +17,7 @@ for s in ['function motion_path_origin_point(tl, custom, bent_half, ox, oy, oz)'
           'mat = matrix_multiply(copy_bend_matrix_cached(tl, bendangle), mat)',
           'tl.value_inherit[e_value.BEND_ANGLE_X]']:
     assert s in v, s
-assert v.count('motion_path_origin_point(tl_edit, _mp_custom, _mp_bent') == 2  # both sample sites
+assert v.count('motion_path_origin_point(tl_edit, _mp_custom, _mp_bent') == 3  # sample sites (v39 keyed branch added one)
 assert 'motion_path_origin_point(tl_edit, true, tl_edit.value[e_value.MOTION_PATH_ORIGIN_BENT_HALF]' in v  # cursor ring
 # capture-once: no per-sample value reads for origin/custom in sample loop
 assert 'tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN] ? point3D_mul_matrix' not in v
@@ -35,10 +35,10 @@ for s in ['BEND_ANGLE_X])) _sum','SCA_X])) _sum','_kf.position']:
 interp = (root/'GmProject/scripts/tl_value_interpolate/tl_value_interpolate.gml').read_text()
 for name in ['MOTION_PATH','MOTION_PATH_COLOR','MOTION_PATH_FRAME_NUMBERS','MOTION_PATH_RANGE',
              'MOTION_PATH_RANGE_FRAMES','MOTION_PATH_CUSTOM_ORIGIN','MOTION_PATH_ORIGIN_BENT_HALF',
-             'MOTION_PATH_ORIGIN_X','MOTION_PATH_ORIGIN_Y','MOTION_PATH_ORIGIN_Z']:
+             'MOTION_PATH_ORIGIN_X','MOTION_PATH_ORIGIN_Y','MOTION_PATH_ORIGIN_Z','MOTION_PATH_KEYED_ONLY']:
     assert f'case e_value.{name}:' in interp, name
 isbool = (root/'GmProject/scripts/tl_value_is_bool/tl_value_is_bool.gml').read_text()
-for name in ['MOTION_PATH','MOTION_PATH_FRAME_NUMBERS','MOTION_PATH_RANGE','MOTION_PATH_CUSTOM_ORIGIN','MOTION_PATH_ORIGIN_BENT_HALF']:
+for name in ['MOTION_PATH','MOTION_PATH_FRAME_NUMBERS','MOTION_PATH_RANGE','MOTION_PATH_CUSTOM_ORIGIN','MOTION_PATH_ORIGIN_BENT_HALF','MOTION_PATH_KEYED_ONLY']:
     assert f'vid = e_value.{name}' in isbool, name
 # model: captured origin constant across samples vs interpolated drift
 def drift(p): return 0 + p*(8-0)  # old: origin X 0->8 between keyframes

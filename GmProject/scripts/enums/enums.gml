@@ -493,6 +493,8 @@ function enums()
 		MOTION_PATH_ORIGIN_X,
 		MOTION_PATH_ORIGIN_Y,
 		MOTION_PATH_ORIGIN_Z,
+		MOTION_PATH_KEYED_ONLY,
+		KEYFRAME_TAG,
 		amount
 	} // Update app_startup_lists() when adding values
 	

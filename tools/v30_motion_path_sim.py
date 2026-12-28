@@ -17,7 +17,7 @@ used=set(re.findall(r'"(v28motionpath\w*)"',mp))
 ck(f"all UI label keys exist {sorted(used)}",used<=keys)
 ck("no unprefixed motionpath label keys",not re.search(r'draw_(switch|button_color|dragger)\("motionpath',mp))
 # dedicated actions
-acts={"on":"MOTION_PATH","color":"MOTION_PATH_COLOR","frame_numbers":"MOTION_PATH_FRAME_NUMBERS","range":"MOTION_PATH_RANGE","range_frames":"MOTION_PATH_RANGE_FRAMES","custom_origin":"MOTION_PATH_CUSTOM_ORIGIN","origin_bent_half":"MOTION_PATH_ORIGIN_BENT_HALF","origin_x":"MOTION_PATH_ORIGIN_X","origin_y":"MOTION_PATH_ORIGIN_Y","origin_z":"MOTION_PATH_ORIGIN_Z"}
+acts={"on":"MOTION_PATH","color":"MOTION_PATH_COLOR","frame_numbers":"MOTION_PATH_FRAME_NUMBERS","range":"MOTION_PATH_RANGE","range_frames":"MOTION_PATH_RANGE_FRAMES","keyed_only":"MOTION_PATH_KEYED_ONLY","custom_origin":"MOTION_PATH_CUSTOM_ORIGIN","origin_bent_half":"MOTION_PATH_ORIGIN_BENT_HALF","origin_x":"MOTION_PATH_ORIGIN_X","origin_y":"MOTION_PATH_ORIGIN_Y","origin_z":"MOTION_PATH_ORIGIN_Z"}
 yyp=rd("GmProject/Mine-imator.yyp")
 for s,v in acts.items():
     name=f"action_tl_frame_motion_path_{s}"

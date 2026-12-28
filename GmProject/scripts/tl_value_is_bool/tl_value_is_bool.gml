@@ -36,6 +36,6 @@ function tl_value_is_bool(vid)
 		(vid >= e_value.LIMIT_ROT_ENABLE_X && vid <= e_value.LIMIT_ROT_ENABLE_Z) ||
 		(vid >= e_value.LIMIT_SCALE_ENABLE_X && vid <= e_value.LIMIT_SCALE_ENABLE_Z) ||
 		(vid >= e_value.LIMIT_BEND_ENABLE_X && vid <= e_value.LIMIT_BEND_ENABLE_Z) ||
-			vid = e_value.MOTION_PATH || vid = e_value.MOTION_PATH_FRAME_NUMBERS || vid = e_value.MOTION_PATH_RANGE || vid = e_value.MOTION_PATH_CUSTOM_ORIGIN || vid = e_value.MOTION_PATH_ORIGIN_BENT_HALF ||
+			vid = e_value.MOTION_PATH || vid = e_value.MOTION_PATH_FRAME_NUMBERS || vid = e_value.MOTION_PATH_RANGE || vid = e_value.MOTION_PATH_CUSTOM_ORIGIN || vid = e_value.MOTION_PATH_ORIGIN_BENT_HALF || vid = e_value.MOTION_PATH_KEYED_ONLY ||
 			vid = e_value.VISIBLE)
 }

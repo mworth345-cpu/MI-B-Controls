@@ -165,6 +165,8 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.MOTION_PATH_ORIGIN_X:
 		case e_value.MOTION_PATH_ORIGIN_Y:
 		case e_value.MOTION_PATH_ORIGIN_Z:
+		case e_value.MOTION_PATH_KEYED_ONLY:
+		case e_value.KEYFRAME_TAG:
 		case e_value.EASE_OUT_Y: return val1 // No interpolation (v36: motion-path settings hold, never drift between keyframes)
 	}
 	

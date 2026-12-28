@@ -40,6 +40,11 @@ function tab_frame_editor_motion_path()
 		tab_control_dragger()
 		draw_dragger("v28motionpathrangeframes", dx, dy, dragger_width, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES], 1, 1, 10000, 24, 1, tab.appearance.tbx_motion_path_range, action_tl_frame_motion_path_range_frames, null, true, false)
 		tab_next()
+		// v39 (Brooks): within-range sub-option -- only the
+		// object's keyed frames get path points.
+		tab_control_switch()
+		draw_switch("v28motionpathkeyedonly", dx, dy, tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY], action_tl_frame_motion_path_keyed_only)
+		tab_next()
 	}
 	tab_control_switch()
 	draw_switch("v28motionpathcustomorigin", dx, dy, tl_edit.value[e_value.MOTION_PATH_CUSTOM_ORIGIN], action_tl_frame_motion_path_custom_origin)
