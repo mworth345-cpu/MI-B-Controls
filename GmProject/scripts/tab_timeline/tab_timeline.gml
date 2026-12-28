@@ -212,7 +212,12 @@ function tab_timeline()
 		}
 		if (tl_edit != null && app_mouse_box(_ix, _iy, 24, 24) && mouse_right_pressed)
 		{
+			// v34: per-icon ease grid like HCl video (right-click
+			// ease-in icon shows only ease-in variants, etc.)
+			globalvar interp_menu_filter;
+			interp_menu_filter = (gi = 2 ? "easein" : (gi = 3 ? "easeout" : (gi = 4 ? "easeinout" : "other")))
 			menu_settings_set(_ix, _iy, "timelineinterpmenu", 24)
+			settings_menu_w = 244
 			settings_menu_script = menu_settings_transitions
 		}
 		buttonsx += 24 + 2
