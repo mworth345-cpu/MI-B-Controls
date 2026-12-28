@@ -107,6 +107,19 @@ jobs:
             C:\Dev\Jom
           key: windows-qt-5.15.19-${{ hashFiles('Setup.ps1', 'WinUtils.ps1') }}
 
+      # Repo renamed Mine-imator-MCP -> MI-B-Controls (2026-12-27):
+      # cached Qt .prl files bake the old workspace path into
+      # OPENSSL_LIBS, so link the old path to this workspace.
+      - name: Link old repo path for cached Qt
+        shell: powershell
+        run: |
+          $oldRoot = Join-Path (Split-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) -Parent) "Mine-imator-MCP"
+          $oldWs = Join-Path $oldRoot "Mine-imator-MCP"
+          if (-not (Test-Path $oldWs)) {
+            New-Item -ItemType Directory -Force -Path $oldRoot | Out-Null
+            New-Item -ItemType Junction -Path $oldWs -Target $env:GITHUB_WORKSPACE | Out-Null
+          }
+
       - name: Build Mine-imator (Release)
         shell: powershell
         run: |
