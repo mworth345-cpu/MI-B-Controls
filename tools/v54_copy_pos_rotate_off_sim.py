@@ -48,8 +48,9 @@ chk("position always target-space",
     upd.count("point3D_mul_matrix(point3D(driver_eval_pos_x") == 1)
 chk("position not gated on Rotate",
     "if (value[e_value.COPY_POS_CHILD])\n\t\t{\n\t\t\t// Child" not in upd)
-chk("orientation still gated on Rotate",
-    "if (value[e_value.COPY_POS_CHILD] && rottarget = null)" in upd)
+chk("orientation still gated on Rotate (v56 COPY_POS_ROTATE)",
+    "if (value[e_value.COPY_POS_ROTATE] && rottarget = null)" in upd
+    and "value[e_value.COPY_POS_CHILD]" not in upd)
 chk("capture always child formula",
     "child_override no longer changes it" in upd
     and "child = child_override" not in upd)

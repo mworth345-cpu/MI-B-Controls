@@ -23,7 +23,7 @@ p0 = orbit((10, 0), (0, 0), 0)
 p1 = orbit((10, 0), (0, 0), 90)
 chk("orbit moves position", abs(p0[0] - 10) < 1e-9 and abs(p1[1] - 10) < 1e-9)
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-chk("v53 orientation-follow composed", "finaleuler3" in upd and "COPY_POS_CHILD] && rottarget = null" in upd)
+chk("v53 orientation-follow composed (v56 gate)", "finaleuler3" in upd and "COPY_POS_ROTATE] && rottarget = null" in upd)
 for f in ["action_tl_frame_copy_pos_child", "action_tl_frame_copy_pos_target"]:
     chk(f"v53 rot-offset capture {f}", "_roff" in src(f"GmProject/scripts/{f}/{f}.gml"))
 

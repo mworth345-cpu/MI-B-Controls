@@ -47,6 +47,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	if (array_length(app.copy_constraint_evaluating) = 0)
 		app.constraint_cycle_backedge = false
 	var _settle_pass = 0;
+	var _settle_prev = null; // v56: last pass constrained snapshot (cycle scenes only)
+	var _settle_converged = false;
 	repeat (4)
 	{
 	_settle_pass++
@@ -615,6 +617,23 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_any_dirty = true
 			break
 		}
+	// v56 settle convergence guard: once a cycle was hit,
+	// snapshot the constrained timelines (matrix + final
+	// bend) at the end of every pass. If a pass reproduces
+	// the previous pass within epsilon, another settle pass
+	// would only reproduce it again (values do not change
+	// during settle), so stop instead of always burning all
+	// 4 passes. A diverging/amplifying cycle never matches
+	// and keeps the old bounded behaviour. Snapshot cost is
+	// paid only in scenes where a cycle was actually hit.
+	// This never suppresses the _any_dirty settle above:
+	// dirty children still get their pass.
+	if (start = 0 && (app.constraint_cycle_backedge || _settle_prev != null))
+	{
+		var _settle_cur = copy_constraint_settle_snapshot();
+		_settle_converged = copy_constraint_settle_converged(_settle_prev, _settle_cur)
+		_settle_prev = _settle_cur
+	}
 	// v55 (Brooks): all constraint cycles allowed. A back-edge
 	// read the previous matrix (fixed order, no recursion, no
 	// crash); re-mark constrained timelines and settle again
@@ -622,13 +641,15 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	// Body Bend IK targeting Torso follows without jitter or
 	// one-frame trail. Bounded by the 4 settle passes, and
 	// only paid when a cycle was actually hit.
+	if (!_any_dirty && app.constraint_cycle_backedge && start = 0 && _settle_converged)
+		app.constraint_cycle_backedge = false // v56: fixed point reached, no more passes
 	if (!_any_dirty && app.constraint_cycle_backedge && start = 0 && _settle_pass < 4)
 	{
 		app.constraint_cycle_backedge = false
 		for (var _ci = 0; _ci < tlamount; _ci++)
 		{
 			var _ctl = app.project_timeline_list[|_ci];
-			if (_ctl.value[e_value.POS_TARGET] != null || _ctl.value[e_value.ROT_TARGET] != null || _ctl.value[e_value.SCALE_TARGET] != null || _ctl.value[e_value.BEND_TARGET] != null || _ctl.value[e_value.BEND_IK_TARGET] != null || _ctl.value[e_value.LOOK_AT_TARGET] != null || _ctl.value[e_value.DRIVER1_TARGET] != null || _ctl.value[e_value.DRIVER2_TARGET] != null || _ctl.value[e_value.DRIVER3_TARGET] != null || _ctl.value[e_value.DRIVER4_TARGET] != null || _ctl.value[e_value.DRIVER5_TARGET] != null || _ctl.value[e_value.IK_TARGET] != null || _ctl.value[e_value.ATTRACTOR] != null || _ctl.value[e_value.PATH_OBJ] != null)
+			if (copy_constraint_is_constrained(_ctl))
 			{
 				_ctl.update_matrix = true
 				copy_constraint_mark_descendants(_ctl)
@@ -734,6 +755,13 @@ function tl_update_copy_constraints()
 		// (orbits) the object. Rotate only decides whether the
 		// object's own orientation turns with the target (the
 		// v53 block below); off keeps the authored orientation.
+		// v56: Rotate is COPY_POS_ROTATE (default off), split
+		// from COPY_POS_CHILD, which keeps its MICB meaning
+		// (target-space position, orientation untouched) and
+		// no longer gates anything here. An imported MICB rig
+		// (CHILD on, sparse) therefore orbits without turning,
+		// instead of feeding its own bend back through a
+		// Bend IK cycle and amplifying it every settle pass.
 		// Before, Rotate off was a plain translation delta, so a
 		// target rotating in place left the object sitting still.
 		var tmat2 = array_copy_1d(postarget.matrix);
@@ -766,7 +794,7 @@ function tl_update_copy_constraints()
 		// pick / toggle-on (copy_constraint_capture_offset with
 		// rotate_own) so nothing snaps. Copy Rotation with its
 		// own target stays in charge of orientation instead.
-		if (value[e_value.COPY_POS_CHILD] && rottarget = null)
+		if (value[e_value.COPY_POS_ROTATE] && rottarget = null)
 		{
 			var tmat3 = array_copy_1d(postarget.matrix);
 			matrix_remove_scale(tmat3)
@@ -881,6 +909,67 @@ function copy_constraint_mark_dirty()
 		if (tl.update_matrix && (tl.value[e_value.POS_TARGET] != null || tl.value[e_value.ROT_TARGET] != null || tl.value[e_value.SCALE_TARGET] != null || tl.value[e_value.BEND_TARGET] != null || tl.value[e_value.BEND_IK_TARGET] != null || tl.value[e_value.LOOK_AT_TARGET] != null))
 			copy_constraint_mark_descendants(tl)
 	}
+}
+
+/// copy_constraint_is_constrained(tl)
+/// @desc v56: the v55 settle re-mark set (every timeline a
+/// constraint cycle can move). One predicate so the re-mark
+/// loop and the convergence snapshot cannot drift apart.
+function copy_constraint_is_constrained(tl)
+{
+	return (tl.value[e_value.POS_TARGET] != null || tl.value[e_value.ROT_TARGET] != null || tl.value[e_value.SCALE_TARGET] != null || tl.value[e_value.BEND_TARGET] != null || tl.value[e_value.BEND_IK_TARGET] != null || tl.value[e_value.LOOK_AT_TARGET] != null || tl.value[e_value.DRIVER1_TARGET] != null || tl.value[e_value.DRIVER2_TARGET] != null || tl.value[e_value.DRIVER3_TARGET] != null || tl.value[e_value.DRIVER4_TARGET] != null || tl.value[e_value.DRIVER5_TARGET] != null || tl.value[e_value.IK_TARGET] != null || tl.value[e_value.ATTRACTOR] != null || tl.value[e_value.PATH_OBJ] != null)
+}
+
+/// copy_constraint_settle_snapshot()
+/// @desc v56: flat [timeline, matrix[0..15], bend X/Y/Z, ...]
+/// for every constrained timeline, or null if any matrix is
+/// not a full 16-element array (then convergence never
+/// triggers and settle keeps its old bounded behaviour).
+/// Final bend is included because Bend IK / Copy Bend write
+/// value_inherit, which bent-half children read even when
+/// the owner's own matrix is unchanged.
+function copy_constraint_settle_snapshot()
+{
+	var snap = [];
+	var amount = ds_list_size(app.project_timeline_list);
+	for (var i = 0; i < amount; i++)
+	{
+		var tl = app.project_timeline_list[|i];
+		if (!copy_constraint_is_constrained(tl))
+			continue
+		if (!is_array(tl.matrix) || array_length(tl.matrix) < 16)
+			return null
+		snap[array_length(snap)] = tl
+		for (var m = 0; m < 16; m++)
+			snap[array_length(snap)] = tl.matrix[m]
+		snap[array_length(snap)] = tl.value_inherit[e_value.BEND_ANGLE_X]
+		snap[array_length(snap)] = tl.value_inherit[e_value.BEND_ANGLE_Y]
+		snap[array_length(snap)] = tl.value_inherit[e_value.BEND_ANGLE_Z]
+	}
+	return snap
+}
+
+/// copy_constraint_settle_converged(prev, cur)
+/// @desc v56: true when two settle snapshots name the same
+/// timelines in the same order and every matrix/bend number
+/// moved by at most epsilon since the previous pass.
+function copy_constraint_settle_converged(prev, cur)
+{
+	if (!is_array(prev) || !is_array(cur))
+		return false
+	if (array_length(prev) != array_length(cur) || array_length(prev) = 0)
+		return false
+	for (var i = 0; i < array_length(prev); i++)
+	{
+		if (i mod 20 = 0)
+		{
+			if (prev[i] != cur[i])
+				return false
+		}
+		else if (!is_real(prev[i]) || !is_real(cur[i]) || abs(prev[i] - cur[i]) > 0.0001)
+			return false
+	}
+	return true
 }
 
 /// copy_bend_matrix_cached(target, bendangle)
@@ -1111,7 +1200,7 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 		// here in multiply order as multiply(current, inverse).
 		var tmatr = array_copy_1d(target.matrix);
 		matrix_remove_scale(tmatr)
-		if (target.type = e_tl_type.BODYPART && own.value[e_value.COPY_ROT_BEND] && target.model_part != null && target.model_part.bend_part != null)
+		if (target.type = e_tl_type.BODYPART && own.value[rotate_own ? e_value.COPY_POS_BEND : e_value.COPY_ROT_BEND] && target.model_part != null && target.model_part.bend_part != null) // v56: Rotate capture matches Rotate evaluation (COPY_POS_BEND)
 		{
 			var bendangler = vec3(target.value_inherit[e_value.BEND_ANGLE_X], target.value_inherit[e_value.BEND_ANGLE_Y], target.value_inherit[e_value.BEND_ANGLE_Z]);
 			tmatr = matrix_multiply(model_part_get_bend_matrix(target.model_part, bendangler, point3D(0, 0, 0)), tmatr)

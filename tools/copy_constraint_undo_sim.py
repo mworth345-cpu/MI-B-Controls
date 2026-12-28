@@ -44,7 +44,7 @@ check("new: redo re-applies target+offset live",
 
 # --- source checks ---
 src = (ROOT/"GmProject/scripts/tl_update_values/tl_update_values.gml").read_text()
-vals = ["POS_TARGET","COPY_POS_X","COPY_POS_Y","COPY_POS_Z","COPY_POS_CHILD",
+vals = ["POS_TARGET","COPY_POS_X","COPY_POS_Y","COPY_POS_Z","COPY_POS_CHILD","COPY_POS_ROTATE",
  "COPY_POS_BEND","COPY_POS_OFFSET_X","COPY_POS_OFFSET_Y","COPY_POS_OFFSET_Z",
  "COPY_POS_BLEND","ROT_TARGET","COPY_ROT_X","COPY_ROT_Y","COPY_ROT_Z",
  "COPY_ROT_BEND","COPY_ROT_OFFSET_X","COPY_ROT_OFFSET_Y","COPY_ROT_OFFSET_Z",

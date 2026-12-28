@@ -311,6 +311,13 @@ function bake_transform(remove_constraint, kind = "all")
 			vids[array_length(vids)] = remove_null[rni]
 			vid_chan[array_length(vid_chan)] = [-1, 0]
 		}
+		if (kind = "all" || kind = "copypos")
+		{
+			// v56: removing Copy Position also clears Rotate,
+			// so re-picking a target later does not resurrect it.
+			vids[array_length(vids)] = e_value.COPY_POS_ROTATE
+			vid_chan[array_length(vid_chan)] = [-2, 0]
+		}
 		if (kind = "all" || kind = "drivers")
 		{
 			vids[array_length(vids)] = e_value.DRIVER_MASK

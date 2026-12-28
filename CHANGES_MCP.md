@@ -1712,3 +1712,32 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v55_constraint_cycles_sim.py ALL PASS;
   v50, v52, v53 and v54 sims ALL PASS. Not GUI-verified,
   not compiled.
+
+## v56 vertex support with bend + Rotate flag split (code only)
+- Modelbench CB vertex models now render: model_file_load_shape
+  reads vert1 to vert8 offsets (scaled, Y/Z swapped like
+  position), and blocks and planes with offsets use new
+  model_shape_generate_block_vertex and
+  model_shape_generate_plane_vertex generators, including
+  bend regeneration in model_part_fill_shape_vbuffer_map, so
+  vertex edits deform under bend like MICB and Simply
+  Upscaled. Shapes without offsets keep the original
+  generators. No vertex editing UI; authoring stays in
+  Modelbench CB. The Simply Upscaled low viewport path is
+  not ported because this fork has no low cache system.
+- Copy Position Rotate is split into its own COPY_POS_ROTATE
+  value, default off. COPY_POS_CHILD keeps its MICB meaning
+  (position in target space, orientation untouched), so
+  imported MICB rigs like the Piglin sample work as
+  authored: the Torso controller orbits the bent body part
+  without its orientation being overwritten, and the Bend IK
+  cycle no longer amplifies. Position always orbits in
+  target space, Rotate on or off. The Rotate checkbox binds
+  the new flag. Older MI B-Controls projects migrate on load
+  when a captured rotation offset shows Rotate was on.
+  A settle convergence guard stops cycle settle passes once
+  constrained matrices stop changing.
+- Proof: tools/v56_vertex_bend_sim.py and
+  tools/v56_copy_pos_rotate_split_sim.py ALL PASS; v50, v53,
+  v54, v55, v26, copy offset, undo and MICB import sims ALL
+  PASS. Not GUI-verified, not compiled.

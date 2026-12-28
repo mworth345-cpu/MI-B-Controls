@@ -40,7 +40,9 @@ chk("own rotation still applies", not close(F_own, O) and close(F_own, mul(O, mu
 chk("v25 model ignored own rot", close(mul(T, mul(inv(T), O)), O))
 
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-chk("rotate orientation block", "COPY_POS_CHILD] && rottarget = null" in upd)
+# v56: gate split to COPY_POS_ROTATE (CHILD = MICB meaning again)
+chk("rotate orientation block", "COPY_POS_ROTATE] && rottarget = null" in upd
+    and "COPY_POS_CHILD] && rottarget" not in upd)
 chk("own rot composed", "matrix_multiply(ownrot3, matrix_multiply(copy_rot_offset_matrix_cached(), tmat3))" in upd)
 chk("driver rot used", "vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z)" in upd)
 chk("capture rotate_own param", "rotate_own = false" in upd and "if (rotate_own)" in upd)

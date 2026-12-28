@@ -198,6 +198,16 @@ function model_file_load_shape(map, res)
 		from = point3D_mul(point3D_sub(from_noscale, inflate), scale)
 		to = point3D_mul(point3D_add(to_noscale, inflate), scale)
 		
+		// Vertex offsets (optional, Modelbench: Community Build compatibility)
+		vertex_offsets = array_create(8)
+		has_vertex_offsets = false
+		for (var i = 0; i < array_length(vertex_offsets); i++)
+		{
+			var offset = value_get_point3D(map[?"vert" + string(i + 1)], vec3(0))
+			vertex_offsets[i] = vec3_mul(offset, scale)
+			has_vertex_offsets = has_vertex_offsets || !vec3_equals(offset, vec3(0))
+		}
+		
 		// Locked shape
 		locked = value_get_real(map[?"locked"], false)
 		
@@ -244,12 +254,21 @@ function model_file_load_shape(map, res)
 		// Generate default mesh
 		if (type = "block")
 		{
-			vbuffer_default = model_shape_generate_block(vec3(0))
+			if (!has_vertex_offsets)
+				vbuffer_default = model_shape_generate_block(vec3(0))
+			else
+				vbuffer_default = model_shape_generate_block_vertex(vec3(0))
+			
 			if (other.name = "head" && player_head_vbuffer = null) // Set player head model for world importer
 				player_head_vbuffer = vbuffer_default
 		}
 		else if (type = "plane")
-			vbuffer_default = model_shape_generate_plane(vec3(0))
+		{
+			if (!has_vertex_offsets)
+				vbuffer_default = model_shape_generate_plane(vec3(0))
+			else
+				vbuffer_default = model_shape_generate_plane_vertex(vec3(0))
+		}
 		else
 		{
 			vbuffer_default = null

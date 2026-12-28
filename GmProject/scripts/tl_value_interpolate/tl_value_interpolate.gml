@@ -93,6 +93,7 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.COPY_BEND_Y:
 		case e_value.COPY_BEND_Z:
 		case e_value.COPY_POS_CHILD:
+		case e_value.COPY_POS_ROTATE:
 		case e_value.COPY_POS_BEND:
 		case e_value.COPY_ROT_BEND:
 		case e_value.COPY_ROT_X:

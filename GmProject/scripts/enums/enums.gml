@@ -496,6 +496,13 @@ function enums()
 		MOTION_PATH_KEYED_ONLY,
 		KEYFRAME_TAG,
 		MOTION_PATH_FRAME_NUMBER_TAG, // v40: frame-number tag filter (0 = all)
+		// v56: Copy Position Rotate, split from COPY_POS_CHILD.
+		// CHILD keeps its MICB meaning (position in target
+		// space, orientation untouched); this gates only the
+		// v53 orientation-follow. Appended at the end so
+		// existing value indices do not shift;
+		// app_startup_lists() appends the name last too.
+		COPY_POS_ROTATE,
 		amount
 	} // Update app_startup_lists() when adding values
 	

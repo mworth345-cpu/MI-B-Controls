@@ -1554,6 +1554,8 @@
     {"id":{"name":"model_shape_update_color","path":"scripts/model_shape_update_color/model_shape_update_color.yy",},"order":27,},
     {"id":{"name":"model_shape_get_bend_scale","path":"scripts/model_shape_get_bend_scale/model_shape_get_bend_scale.yy",},"order":29,},
     {"id":{"name":"model_shape_get_bend","path":"scripts/model_shape_get_bend/model_shape_get_bend.yy",},"order":31,},
+    {"id":{"name":"model_shape_generate_block_vertex","path":"scripts/model_shape_generate_block_vertex/model_shape_generate_block_vertex.yy",},"order":33,},
+    {"id":{"name":"model_shape_generate_plane_vertex","path":"scripts/model_shape_generate_plane_vertex/model_shape_generate_plane_vertex.yy",},"order":35,},
     {"id":{"name":"nbt_read_tag_compound","path":"scripts/nbt_read_tag_compound/nbt_read_tag_compound.yy",},"order":1,},
     {"id":{"name":"nbt_read_tag_list","path":"scripts/nbt_read_tag_list/nbt_read_tag_list.yy",},"order":3,},
     {"id":{"name":"action_project_render_material_maps","path":"scripts/action_project_render_material_maps/action_project_render_material_maps.yy",},"order":15,},

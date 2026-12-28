@@ -185,11 +185,12 @@ check("v54: position always target-space, no delta formula",
 tog = read("GmProject/scripts/action_tl_frame_copy_pos_child/"
            "action_tl_frame_copy_pos_child.gml")
 cap = tog.find("copy_constraint_capture_offset(e_value.POS_TARGET, "
-               "tl_edit.value[e_value.POS_TARGET], _child)")
+               "tl_edit.value[e_value.POS_TARGET])")
 check("child toggle recaptures before history start (one undo)",
       0 <= cap < tog.find("tl_value_set_start"))
-check("child toggle writes child + offsets in same action",
-      "tl_value_set(e_value.COPY_POS_CHILD, _child, false)" in tog and
+check("rotate toggle writes COPY_POS_ROTATE + CHILD true + offsets (v56)",
+      "tl_value_set(e_value.COPY_POS_ROTATE, _rotate, false)" in tog and
+      "tl_value_set(e_value.COPY_POS_CHILD, true, false)" in tog and
       "tl_value_set(e_value.COPY_POS_OFFSET_X + i, _off[i], false)" in tog)
 check("v54: capture always child formula, override inert",
       "child_override no longer changes it" in upd
