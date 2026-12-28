@@ -6,87 +6,6 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
-## v40.7 (2026-12-28)
-
-### New in v40.7
-
-- Copy Transform is back to the v39 system. The newer copy transform
-  changes from v40.4 to v40.6 are scrapped, so rigs behave the way
-  they did in v39. Copy Position Rotate on means the position orbits
-  in target space with the orientation untouched. Rotate off means
-  only the position is copied and the object still moves with the
-  target.
-- Constraint target pickers filter out the object itself and its
-  children and child parts from the list, like MICB. Constraint
-  cycles between separate objects are still allowed, so a Torso
-  controller can Copy Position the Body while the Body uses Bend IK
-  targeting the Torso.
-- Children of a Copy Position object now register in the same frame
-  instead of trailing behind, and marking constrained objects for
-  update is faster.
-- Everything else from v40.6, v40.5, v40.4, v40.3, v40.2, v40.1, v40,
-  v39 and v38 below is included.
-
-## v40.6 (2026-12-28)
-
-### New in v40.6
-
-- Copy Position Rotate on now also rotates the object with the target,
-  on top of moving and orbiting with it. Your own rotation keys still
-  apply on top, and toggling Rotate recaptures the offset so nothing
-  jumps. Rotate off is unchanged: only the position is copied.
-- The main part is isolated from that rotation. Bend IK reads the
-  controller rotation you authored, not the rotated copy, so a torso
-  controller can rotate with the body while the body still bends once
-  from your authored rotation and never amplifies.
-- Everything from v40.5, v40.4, v40.3, v40.2, v40.1, v40, v39 and
-  v38 below is included.
-
-## v40.5 (2026-12-28)
-
-### New in v40.5
-
-- Constraint target pickers work like MICB: an object cannot target
-  itself or its own children, but constraint cycles between separate
-  objects are still allowed.
-- The Blender style modal controls toggle now sits directly above the
-  Gizmos and guides dropdown in Settings, Controls.
-- Copy Position Rotate now matches MICB exactly. Rotate on: the
-  position is evaluated in target space, so the object moves and orbits
-  with the target and its orientation is never overwritten. Rotate off:
-  only the position is copied, so the object moves with the target but
-  does not orbit or rotate. Toggling Rotate recaptures the offset so
-  nothing jumps.
-- Everything from v40.4, v40.3, v40.2, v40.1, v40, v39 and v38 below
-  is included.
-
-## v40.4 (2026-12-28)
-
-### New in v40.4
-
-- Modelbench CB vertex edited models now render with their vertex
-  offsets, including under bend, like in MICB.
-- Copy Position Rotate works like MICB again. Rotate on: the position
-  is evaluated in target space, so the object moves and orbits with a
-  turning target and its orientation is never overwritten. Rotate off:
-  only the position is copied, so the object still moves with the
-  target but does not orbit or rotate with it. Imported MICB, HCl and
-  Vexel rigs work as authored, and toggling Rotate recaptures the
-  offset so nothing jumps.
-- Constraint evaluation now works like MICB: a first pass with authored
-  values and Bend IK, then a second pass that applies the constraints.
-  Cycles read the first pass result instead of looping, so rigs behave
-  the same as in MICB, and children and dependents still settle in the
-  same frame with no lag.
-- The gizmo and axis guide settings moved into a dropdown in Settings,
-  Controls. The dropdown is hidden when Blender modal controls are off,
-  and those settings only apply while modal controls are on. With modal
-  controls off, the default gizmos follow the transform tool modes, and
-  the position and rotation gizmos follow the transform orientation.
-- Position now has a mirror button with the same icon as Rotation. Both
-  mirror icons fade away with the other icons when the mouse moves off.
-- Everything from v40.3, v40.2, v40.1, v40, v39 and v38 below is included.
-
 ## v40.3 (2026-12-28)
 
 Download `MI-B-Controls-Windows-v40.3.zip` from the GitHub release, unzip
@@ -94,15 +13,32 @@ it anywhere, and run `Mine-imator.exe`. No installer.
 
 ### New in v40.3
 
-- Constraint cycles are now allowed for all constraints: Copy Position,
+- Constraint cycles are allowed between separate objects: Copy Position,
   Copy Rotation, Copy Scale, Copy Bend, Bend IK, Look-at and Drivers can
   point back at each other. For example, a Torso controller can Copy
   Position the Body while the Body uses Bend IK targeting the Torso, so
   the controller follows the bent torso like in MICB, HCl and Vexel.
-  Evaluation uses a fixed order and settles in the same frame, so cycles
-  do not crash, jitter or trail one frame behind. Extra settle passes
-  only run when a cycle is actually hit, so scenes without cycles keep
-  the same speed.
+  Target pickers filter out the object itself and its children and child
+  parts from the list, like MICB.
+- Copy Transform uses the v39 system. Copy Position Rotate on means the
+  position orbits in target space with the orientation untouched. Rotate
+  off means only the position is copied and the object still moves with
+  the target.
+- The copy object itself and its children now update in the same frame
+  when the target moves, instead of trailing behind. Marking constrained
+  objects for update is faster too.
+- Imported rigs no longer get -1000 in Bend IK and other constraint
+  offset values. Absent offsets now default to 0 like they should.
+- Modelbench CB vertex edited models render with their vertex offsets,
+  including under bend, like in MICB.
+- The gizmo and axis guide settings moved into a dropdown in Settings,
+  Controls, with the Blender style modal controls toggle directly above
+  it. The dropdown is hidden when modal controls are off, and those
+  settings only apply while modal controls are on. With modal controls
+  off, the default gizmos follow the transform tool modes, and the
+  position and rotation gizmos follow the transform orientation.
+- Position now has a mirror button with the same icon as Rotation. Both
+  mirror icons fade away with the other icons when the mouse moves off.
 - Everything from v40.2, v40.1, v40, v39 and v38 below is included.
 
 ## v40.2 (2026-12-28)
