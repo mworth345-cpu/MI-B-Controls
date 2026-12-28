@@ -1764,3 +1764,14 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v57_gizmo_guide_dropdown_sim.py ALL PASS;
   header_orientation_pivot and modal_axis_viewport sims ALL
   PASS. Not GUI-verified, not compiled.
+
+## v58 position mirror button (code only)
+- Position section gets the mirror-values button Rotation already
+  had, same icon format (icon only, 24x24, same header spot,
+  tooltip only, full alpha): mirrors position across the YZ
+  plane, POS_X flips sign, POS_Y/POS_Z stay. One undo entry,
+  applies to selected timelines/keyframes like editing the
+  position fields. Together with the rotation mirror (ROT_Y/
+  ROT_Z flip) it makes a full left-right mirror.
+- Proof: tools/v58_position_mirror_sim.py ALL PASS; v33 mirror
+  button sim ALL PASS. Not GUI-verified, not compiled.
