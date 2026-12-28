@@ -48,8 +48,8 @@ chk("position always target-space",
     upd.count("point3D_mul_matrix(point3D(driver_eval_pos_x") == 1)
 chk("position not gated on Rotate",
     "if (value[e_value.COPY_POS_CHILD])\n\t\t{\n\t\t\t// Child" not in upd)
-chk("v63 orbit gated on Rotate, no orientation overwrite",
-    "if (value[e_value.COPY_POS_ROTATE])" in upd and "ownrot3" not in upd)
+chk("v64 orbit+orientation gated on Rotate",
+    "if (value[e_value.COPY_POS_ROTATE])" in upd and "ownrot3" in upd)
 chk("v63 capture formula follows rotate state",
     "child_override = null ? own.value[e_value.COPY_POS_ROTATE]" in upd)
 chk("v63 bent half applies in orbit branch",

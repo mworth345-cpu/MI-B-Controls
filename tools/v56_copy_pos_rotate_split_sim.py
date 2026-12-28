@@ -140,8 +140,8 @@ chk("MCP set/get generic via name list (no allowlist to extend)",
 
 # --- evaluation / UI / actions ---
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-chk("v63 orbit gated on COPY_POS_ROTATE, no orientation overwrite",
-    "if (value[e_value.COPY_POS_ROTATE])" in upd and "ownrot3" not in upd)
+chk("v64 orbit+orientation gated on COPY_POS_ROTATE",
+    "if (value[e_value.COPY_POS_ROTATE])" in upd and "ownrot3" in upd)
 chk("position always target-space (always-orbit kept)",
     upd.count("point3D_mul_matrix(point3D(driver_eval_pos_x") == 1)
 chk("v60 two-pass replaces settle guard",
@@ -158,9 +158,9 @@ chk("v63 toggle writes ROTATE + CHILD in sync, captures for new state",
     and "tl_value_set(e_value.COPY_POS_CHILD, _rotate, false)" in tog
     and "POS_TARGET], _rotate)" in tog)
 tgt = src("GmProject/scripts/action_tl_frame_copy_pos_target/action_tl_frame_copy_pos_target.gml")
-chk("v63 target pick syncs CHILD to Rotate, no rot capture",
+chk("target pick syncs CHILD to Rotate + v64 rot capture",
     "tl_value_set(e_value.COPY_POS_CHILD, tl_edit.value[e_value.COPY_POS_ROTATE], false)" in tgt
-    and "_roff" not in tgt)
+    and "_roff" in tgt)
 
 # --- save/load/bake/motion-path ---
 load = src("GmProject/scripts/project_load_values/project_load_values.gml")

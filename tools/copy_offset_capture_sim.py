@@ -139,7 +139,7 @@ def read(p):
         return f.read()
 upd = read("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
 check("helper exists in tl_update_matrix",
-      "function copy_constraint_capture_offset(target_value, target, child_override = null)" in upd)
+      "function copy_constraint_capture_offset(target_value, target, child_override = null, rotate_own = false)" in upd)
 for name, tv, offv in [("pos", "POS_TARGET", "COPY_POS_OFFSET_X"),
                        ("rot", "ROT_TARGET", "COPY_ROT_OFFSET_X"),
                        ("scale", "SCALE_TARGET", "COPY_SCALE_OFFSET_X"),

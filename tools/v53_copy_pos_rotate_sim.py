@@ -40,17 +40,18 @@ chk("own rotation still applies", not close(F_own, O) and close(F_own, mul(O, mu
 chk("v25 model ignored own rot", close(mul(T, mul(inv(T), O)), O))
 
 upd = src("GmProject/scripts/tl_update_matrix/tl_update_matrix.gml")
-# v63: orientation overwrite removed; Rotate is MICB CHILD
-# (orbit on, translation-only off), Copy Rotation owns orientation.
-chk("no orientation overwrite block", "ownrot3" not in upd
-    and "COPY_POS_ROTATE] && rottarget" not in upd)
+# v64: orientation block restored (Rotate also rotates the
+# object), Bend IK cycle isolated via pass 1 snapshot.
+chk("v64 orientation block present", "ownrot3" in upd
+    and "COPY_POS_ROTATE] && rottarget = null" in upd
+    and "matrix_pass1" in upd)
 chk("orbit gated on Rotate", "if (value[e_value.COPY_POS_ROTATE])" in upd)
 chk("driver rot still used elsewhere", "driver_eval_rot_x" in upd)
 chk("capture follows rotate state", "child_override = null ? own.value[e_value.COPY_POS_ROTATE]" in upd)
-chk("no rotate_own capture path", "rotate_own" not in upd)
+chk("v64 rotate_own capture path", "rotate_own" in upd)
 for f in ["action_tl_frame_copy_pos_child", "action_tl_frame_copy_pos_target"]:
     s = src(f"GmProject/scripts/{f}/{f}.gml")
-    chk(f"no rot capture {f}", "_roff" not in s and "COPY_ROT_OFFSET_X" not in s)
+    chk(f"v64 rot capture {f}", "_roff" in s and "COPY_ROT_OFFSET_X" in s)
 chk("copy rotation target stays in charge", "rottarget" in upd)
 
 # Stale-target guard model: dependent D in evaluating stack, its

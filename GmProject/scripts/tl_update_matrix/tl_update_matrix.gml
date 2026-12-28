@@ -675,6 +675,17 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	}
 	if (array_length(_seeds) = 0)
 		break
+	// v64: snapshot every pass 1 matrix before pass 2 changes
+	// any of them. Bend IK in a cycle reads its target's
+	// snapshot (authored orientation), so Copy Position
+	// Rotate turning the controller in pass 2 cannot feed
+	// back and bend the main part twice, either list order.
+	for (var _pi = 0; _pi < tlamount; _pi++)
+	{
+		var _ptl = app.project_timeline_list[|_pi];
+		if (is_array(_ptl.matrix))
+			_ptl.matrix_pass1 = array_copy_1d(_ptl.matrix)
+	}
 	var _closure = copy_constraint_pass2_closure(_seeds);
 	for (var _ci = 0; _ci < array_length(_closure); _ci++)
 		_closure[_ci].update_matrix = true
@@ -784,21 +795,17 @@ function tl_update_copy_constraints()
 	var pblend = clamp(value[e_value.COPY_POS_BLEND], 0, 1);
 	if (postarget != null && pblend > 0 && (value[e_value.COPY_POS_X] || value[e_value.COPY_POS_Y] || value[e_value.COPY_POS_Z]))
 	{
-		// v63 (Brooks, MICB): Rotate is MICB COPY_POS_CHILD.
-		// ON: position is evaluated in target space, so the
-		// object moves and orbits with a turning target, and
-		// its orientation is never touched (MICB child mode;
-		// the Piglin Torso controller relies on this, its
-		// authored rotation drives Bend IK). OFF: only the
+		// v64 (Brooks): Rotate ON moves/orbits in target
+		// space AND rotates the object with the target
+		// (orientation block below). Rotate OFF: only the
 		// position is copied, as a plain translation delta
 		// (MICB not-child), so the object still moves with
 		// the target but does not orbit or rotate with it.
-		// v53 made Rotate overwrite orientation and v54 made
-		// Rotate-off orbit anyway; Brooks reported both:
-		// disabled yet rotating, enabled breaking the rig
-		// and scaling it (orientation fed back through
-		// Bend IK in pass 2 and bent the Body twice).
-		// Orientation follow is Copy Rotation's job.
+		// The main part is protected from feedback: Bend IK
+		// in a cycle reads the controller's pass 1 authored
+		// matrix (snapshot at the pass transition), never
+		// the pass 2 rotated matrix, so the Body bends once
+		// from the authored rotation either list order.
 		var desired;
 		if (value[e_value.COPY_POS_ROTATE])
 		{
@@ -818,10 +825,42 @@ function tl_update_copy_constraints()
 			matrix[MAT_Y] = lerp(matrix[MAT_Y], desired[Y], pblend)
 		if (value[e_value.COPY_POS_Z])
 			matrix[MAT_Z] = lerp(matrix[MAT_Z], desired[Z], pblend)
-		// MICB isolation (checked vs Swooplezzz source): Copy
-		// Rotation first, then Copy Position writes
-		// matrix[MAT_X/Y/Z] translation only -- Drivers
-		// (pre-matrix) and Bend IK untouched either way.
+		// v64 Rotate ON also rotates the object: desired
+		// orientation = target (Bent half included when on)
+		// x captured offset x own rotation, so the target
+		// turning turns the object and own rotation keys /
+		// rotation Drivers still apply relative to that
+		// (v53 composition; v25 overwrote own rotation).
+		// Offset is captured on target pick / toggle-on
+		// (rotate_own) so nothing snaps. Target scale is
+		// removed and own scale lengths are preserved by
+		// matrix_remove_rotation, so no scaling distortion.
+		// Copy Rotation with its own target stays in charge
+		// of orientation instead. Bend IK feedback into the
+		// main part is isolated by the pass 1 snapshot.
+		if (value[e_value.COPY_POS_ROTATE] && rottarget = null)
+		{
+			var tmat3 = array_copy_1d(postarget.matrix);
+			matrix_remove_scale(tmat3)
+			if (postarget.type = e_tl_type.BODYPART && value[e_value.COPY_POS_BEND] && postarget.model_part != null && postarget.model_part.bend_part != null)
+			{
+				var bendangle3 = vec3(postarget.value_inherit[e_value.BEND_ANGLE_X], postarget.value_inherit[e_value.BEND_ANGLE_Y], postarget.value_inherit[e_value.BEND_ANGLE_Z]);
+				tmat3 = matrix_multiply(copy_bend_matrix_cached(postarget, bendangle3), tmat3)
+			}
+			// multiply(a, b) applies a first, then b, so this is
+			// own rotation, then offset, then target orientation.
+			var ownrot3 = matrix_create(vec3(0), vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z), vec3(1));
+			tmat3 = matrix_multiply(ownrot3, matrix_multiply(copy_rot_offset_matrix_cached(), tmat3))
+			var ownmat3 = array_copy_1d(matrix);
+			matrix_remove_scale(ownmat3)
+			var owneuler3 = view_control_rotate_euler_from_own(ownmat3, vec3(driver_eval_rot_x, driver_eval_rot_y, driver_eval_rot_z));
+			var deseuler3 = view_control_rotate_euler_from_own(tmat3, owneuler3);
+			var finaleuler3 = vec3(0);
+			for (var i3 = X; i3 <= Z; i3++)
+				finaleuler3[i3] = owneuler3[i3] + angle_difference_fix(deseuler3[i3], owneuler3[i3]) * pblend
+			matrix_remove_rotation(matrix)
+			matrix = matrix_multiply(copy_euler_matrix_cached(finaleuler3), matrix)
+		}
 	}
 
 }
@@ -1144,7 +1183,17 @@ function tl_update_bend_ik_constraint()
 	if (influence = 0)
 		return 0
 	// Relative rotation: target world rotation in own space.
-	var tmat = array_copy_1d(iktarget.matrix);
+	// v64: in pass 2, if the target depends back on this
+	// part (Piglin: Torso Copy Positions the Body, Body Bend
+	// IK targets Torso), read the target's pass 1 snapshot:
+	// the authored controller orientation. Copy Position
+	// Rotate turns the controller in pass 2; reading that
+	// here would bend the main part twice. Acyclic Bend IK
+	// still reads the final pass 2 matrix, no lag.
+	var _iksrc = iktarget.matrix;
+	if (app.constraint_pass = 2 && is_array(iktarget.matrix_pass1) && copy_constraint_depends_on(iktarget, id))
+		_iksrc = iktarget.matrix_pass1
+	var tmat = array_copy_1d(_iksrc);
 	matrix_remove_scale(tmat)
 	tmat[MAT_X] = 0; tmat[MAT_Y] = 0; tmat[MAT_Z] = 0
 	var ownmat = array_copy_1d(matrix);
@@ -1236,7 +1285,7 @@ function tl_update_look_at_constraint()
 /// desired == authored). Returns a vec3 offset, or null when
 /// target is null (clearing a target leaves offsets untouched).
 /// Runs in app context; reads tl_edit (the edited timeline).
-function copy_constraint_capture_offset(target_value, target, child_override = null)
+function copy_constraint_capture_offset(target_value, target, child_override = null, rotate_own = false)
 {
 	if (target = null || !instance_exists(target))
 		return null
@@ -1286,6 +1335,17 @@ function copy_constraint_capture_offset(target_value, target, child_override = n
 		var ownmat = array_copy_1d(own.matrix);
 		matrix_remove_scale(ownmat)
 		var offmat = matrix_multiply(ownmat, matrix_inverse(tmatr));
+		if (rotate_own)
+		{
+			// v64 Copy Position Rotate: evaluation is own
+			// rotation, then offset, then target, so the
+			// captured offset must also undo the current own
+			// rotation, otherwise toggling Rotate on would
+			// snap by that rotation and own keys would
+			// double-apply.
+			var ownrot = matrix_create(vec3(0), vec3(own.driver_eval_rot_x, own.driver_eval_rot_y, own.driver_eval_rot_z), vec3(1));
+			offmat = matrix_multiply(matrix_inverse(ownrot), offmat)
+		}
 		return view_control_rotate_euler_from_own(offmat, vec3(0))
 	}
 	if (target_value = e_value.SCALE_TARGET)

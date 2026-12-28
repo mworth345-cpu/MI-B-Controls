@@ -92,20 +92,22 @@ chk("evaluation gates orbit on COPY_POS_ROTATE",
     "if (value[e_value.COPY_POS_ROTATE])" in tl)
 chk("off branch is translation delta",
     "driver_eval_pos_x + postarget.matrix[MAT_X]" in tl)
-chk("no orientation overwrite block left",
-    "ownrot3" not in tl and "finaleuler3" not in tl)
+# v64: Rotate-on orientation block restored, Bend IK isolated
+chk("v64 orientation block gated Rotate + no rot target",
+    "ownrot3" in tl and "COPY_POS_ROTATE] && rottarget = null" in tl
+    and "matrix_pass1" in tl)
 chk("capture formula follows rotate state",
     "child_override = null ? own.value[e_value.COPY_POS_ROTATE]" in tl
     and "cur[X] - own.driver_eval_pos_x - target.matrix[MAT_X]" in tl)
-chk("rotate_own capture path removed", "rotate_own" not in tl)
+chk("v64 rotate_own capture restored", "rotate_own" in tl)
 act = src("GmProject/scripts/action_tl_frame_copy_pos_child/action_tl_frame_copy_pos_child.gml")
 chk("toggle captures for new state, syncs CHILD",
     "copy_constraint_capture_offset(e_value.POS_TARGET, tl_edit.value[e_value.POS_TARGET], _rotate)" in act
     and "tl_value_set(e_value.COPY_POS_CHILD, _rotate, false)" in act)
 pick = src("GmProject/scripts/action_tl_frame_copy_pos_target/action_tl_frame_copy_pos_target.gml")
-chk("target pick syncs CHILD, no rot offset capture",
+chk("target pick syncs CHILD + v64 rot offset capture",
     "COPY_POS_CHILD, tl_edit.value[e_value.COPY_POS_ROTATE]" in pick
-    and "COPY_ROT_OFFSET" not in pick)
+    and "_roff" in pick)
 load = src("GmProject/scripts/project_load_values/project_load_values.gml")
 chk("load migration syncs CHILD=ROTATE",
     "arr[@ e_value.COPY_POS_CHILD] = arr[@ e_value.COPY_POS_ROTATE] ? 1 : 0" in load)

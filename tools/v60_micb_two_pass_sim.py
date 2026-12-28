@@ -96,8 +96,11 @@ chk("pass 1 gates copy/look-at/copy-bend/driver/limit",
     and "app.constraint_pass != 1 && _scblend > 0" in upd)
 bend_ik = upd[upd.index("function tl_update_bend_ik_constraint"):]
 bend_ik = bend_ik[:bend_ik.index("\n}\n")]
-chk("Bend IK applies in both passes (MICB order)",
-    "constraint_pass" not in bend_ik)
+# v64: Bend IK still applies in both passes; pass 2 cycle
+# reads the pass 1 snapshot instead of the rotated matrix.
+chk("Bend IK both passes, v64 cycle snapshot in pass 2",
+    "app.constraint_pass = 2 && is_array(iktarget.matrix_pass1)" in bend_ik
+    and "app.constraint_pass = 1" not in bend_ik)
 chk("pass 1 chases only Bend IK target",
     "if (_pass = 1 && _ti != 4)" in upd)
 chk("cycle back-edge keeps list order, reads pass 1",

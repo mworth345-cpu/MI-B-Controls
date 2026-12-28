@@ -1870,3 +1870,42 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   restored semantics, ALL PASS; copy transform, copy
   rotation, MICB import, bake, undo, v55 and v60 sims ALL
   PASS. Not GUI-verified, not compiled.
+
+## v64 Copy Position Rotate also rotates the object (code only)
+- Brooks on v40.5: Rotate enabled but the object does not
+  rotate; make it also rotate, but it must not affect the
+  main one. v63 Rotate-on only orbited the position (MICB
+  child); v53 rotated the object but Bend IK read the rotated
+  controller in pass 2 and bent the Body twice.
+- Rotate on: position in target space (orbit) plus
+  orientation = target (Bent half included when on) x
+  captured offset x own rotation. The target turning turns
+  the object; own rotation keys and rotation Drivers still
+  apply relative to that. Offset is captured on target pick
+  and toggle-on (rotate_own), and recaptured when clearing
+  Copy Rotation hands orientation back, so nothing snaps.
+  Target scale is removed and own scale lengths are
+  preserved, so no scaling distortion. Copy Rotation with
+  its own target stays in charge of orientation.
+- Rotate off unchanged: translation delta only, moves with
+  the target, no orbit, no rotation.
+- Main part isolation: every pass 1 matrix is snapshotted at
+  the pass transition. Bend IK in pass 2 whose target depends
+  back on the part (Piglin Torso/Body cycle) reads the
+  snapshot, the authored controller orientation, never the
+  pass 2 rotated matrix, either list order. The Body bends
+  once from the authored rotation and cannot amplify frame
+  to frame (pass 1 resets authored). Acyclic Bend IK still
+  reads the final pass 2 matrix, no lag.
+- Caveat: an imported MICB rig with Rotate already on and no
+  captured rotation offset (offset 0) will show the controller
+  rotated by target x own; toggling Rotate off/on captures
+  the offset at the current pose. The main Body bend is
+  unaffected either way.
+- Proof: tools/v64_copy_pos_rotate_object_sim.py ALL PASS;
+  v53, v54, v56, v60, v63 and copy offset capture sims
+  updated for the restored orientation block, ALL PASS; copy
+  transform, copy rotation, Bend IK, bake, undo, MICB import,
+  motion paths, v26, v50, v52, v55 and limit sims ALL PASS.
+  drivers_sim still fails its pre-existing obsolete picker
+  assertion, unrelated. Not GUI-verified, not compiled.
