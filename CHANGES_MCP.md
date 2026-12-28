@@ -1183,3 +1183,27 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   motion-path control now has a dedicated action script.
 - Proof: tools/v30_motion_path_sim.py ALL PASS; v29 + motion
   path sims ALL PASS. Not GUI-verified.
+
+## v31 graph handles + scroll/pan + dropdowns (code only, not compiled)
+- Blender-style bezier handles in graph editor: shown on the
+  selected keyframe's outgoing segment and every bezier segment,
+  white squares with lines to endpoints. Drag writes stock
+  TRANSITION="bezier" + EASE_IN/OUT_X/Y (X clamped 0-1, Y
+  overshoot -3..4) -- stock/Vexel already save/read these, so
+  exportable as-is, no Bake needed. Ghost handles on non-bezier
+  segments seed linear-equivalent (1/3, 2/3); first grab converts
+  with no curve jump. Stock ease is per-keyframe, so a handle
+  dragged in any channel shapes all channels of that segment.
+- Scroll/pan (graph previously returned before timeline scroll
+  handling, so wheel/pan were dead): wheel over channels scrolls
+  channel list (thumb shown on overflow); wheel over plot pans
+  values to reach other lines; Shift+wheel scrolls frames;
+  Ctrl+wheel zooms at cursor; middle-drag pans both axes; Fit
+  icon resets pan/scroll. Pan applies to all channel ranges so
+  point/handle drag maths stay exact.
+- Each transform (Position/Rotation/Scale/Bend) is a dropdown
+  in the channels panel (chevron + header click, default open);
+  collapsed groups hide their X/Y/Z rows, freeing panel space.
+- Proof: tools/v31_graph_handles_sim.py ALL PASS; graph/v29/v30
+  sims ALL PASS. Not GUI-verified; point/handle drags write
+  values directly (no undo entry, same as v28 point drag).

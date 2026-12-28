@@ -7,6 +7,14 @@
 /// edits that keyframe's normal value, so the result is already
 /// stock/Vexel-exportable -- no custom curve data is saved, and
 /// Bake is only needed for constraint results, not graph edits.
+/// v31: Blender-style bezier handles on the selected keyframe's
+/// outgoing segment (and on every bezier segment). Handles write
+/// the stock TRANSITION="bezier" + EASE_IN/OUT_X/Y values, which
+/// stock Mine-imator/Vexel already save and read -- exportable
+/// as-is, no Bake needed. Ease is per-keyframe in stock format,
+/// so a handle dragged in any channel shapes all channels of
+/// that segment. Dragging a ghost handle on a non-bezier segment
+/// converts it to bezier seeded linear-equivalent (1/3, 2/3).
 
 function tab_timeline_graph(gx, gy, gw, gh)
 {
@@ -32,6 +40,8 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	if (draw_button_icon("graphfit", ix, gy, 24, 24, false, icons.CHEVRON_UP, null, false, "v28graphfittip"))
 	{
 		timeline_graph_normalize = false
+		timeline_graph_pan_v = 0
+		timeline_graph_chan_scroll = 0
 		timeline.hor_scroll.value = 0
 		timeline.hor_scroll.value_goal = 0
 		if (timeline_length > 0)
@@ -59,21 +69,47 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	{
 	draw_label(string_limit(tl.display_name, chanw - 16), gx + 8, gy + ui_px(36), fa_left, fa_middle, c_text_main, a_text_main, font_value)
 
-	var cy = gy + ui_px(52);
+	// v31: each transform is a dropdown (Position/Rotation/Scale/
+	// Bend); panel scrolls (wheel over panel) when rows overflow.
+	var chancontent = ui_px(52);
+	for (var gg = 0; gg < 4; gg++)
+		chancontent += ui_px(20) + (timeline_graph_group_open[gg] ? ui_px(48) : 0)
+	timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll, 0, max(0, chancontent - gh))
+	var cy = gy + ui_px(52) - timeline_graph_chan_scroll;
 	for (var g = 0; g < 4; g++)
 	{
-		draw_label(text_get(groups[g][0]), gx + 8, cy, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
-		cy += ui_px(16)
-		for (var a = 0; a < 3; a++)
+		if (cy > gy + ui_px(40) && cy < gy + gh)
 		{
-			var ci = g * 3 + a;
-			draw_box(gx + 16, cy - 4, 8, 8, false, axiscolors[a], timeline_graph_channel[ci] ? 1 : .25)
-			draw_label(axisnames[a], gx + 30, cy, fa_left, fa_middle, c_text_main, timeline_graph_channel[ci] ? a_text_main : a_text_tertiary, font_value)
-			if (draw_button_icon("grapheye" + string(ci), gx + chanw - ui_px(24), cy - ui_px(8), 16, 16, !timeline_graph_channel[ci], timeline_graph_channel[ci] ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
-				timeline_graph_channel[ci] = !timeline_graph_channel[ci]
-			cy += ui_px(16)
+			if (draw_button_icon("graphgroup" + string(g), gx + 2, cy - ui_px(8), 16, 16, false, timeline_graph_group_open[g] ? icons.CHEVRON_DOWN_TINY : icons.CHEVRON_RIGHT_TINY, null, false))
+				timeline_graph_group_open[g] = !timeline_graph_group_open[g]
+			draw_label(text_get(groups[g][0]), gx + 22, cy, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
+			if (app_mouse_box(gx + 20, cy - ui_px(8), chanw - 24, ui_px(16), "place") && mouse_left_pressed)
+				timeline_graph_group_open[g] = !timeline_graph_group_open[g]
+		}
+		cy += ui_px(16)
+		if (timeline_graph_group_open[g])
+		{
+			for (var a = 0; a < 3; a++)
+			{
+				var ci = g * 3 + a;
+				if (cy > gy + ui_px(40) && cy < gy + gh)
+				{
+					draw_box(gx + 24, cy - 4, 8, 8, false, axiscolors[a], timeline_graph_channel[ci] ? 1 : .25)
+					draw_label(axisnames[a], gx + 38, cy, fa_left, fa_middle, c_text_main, timeline_graph_channel[ci] ? a_text_main : a_text_tertiary, font_value)
+					if (draw_button_icon("grapheye" + string(ci), gx + chanw - ui_px(24), cy - ui_px(8), 16, 16, !timeline_graph_channel[ci], timeline_graph_channel[ci] ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
+						timeline_graph_channel[ci] = !timeline_graph_channel[ci]
+				}
+				cy += ui_px(16)
+			}
 		}
 		cy += ui_px(4)
+	}
+	// Channels scrollbar thumb when overflowing
+	if (chancontent > gh)
+	{
+		var thumbh = max(16, gh * gh / chancontent);
+		var thumby = gy + (gh - thumbh) * timeline_graph_chan_scroll / max(1, chancontent - gh);
+		draw_box(gx + chanw - 5, thumby, 3, thumbh, false, c_accent, .7)
 	}
 
 	}
@@ -107,6 +143,57 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		}
 	if (vmax - vmin < 0.001) { vmax += 0.5; vmin -= 0.5 }
 
+	// v31 scroll/pan: wheel over channels scrolls the channel
+	// list; wheel over plot pans values (other lines), Shift+wheel
+	// scrolls frames, Ctrl+wheel zooms at cursor, middle-drag pans
+	// both axes. Fit icon resets pan/scroll.
+	var vrange = vmax - vmin;
+	if (mouse_wheel != 0 && app_mouse_box(gx, gy, gw, gh, "place"))
+	{
+		if (chanw > 0 && mouse_x < plotx)
+			timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll + mouse_wheel * ui_px(32), 0, 100000)
+		else if (keyboard_check(vk_control))
+		{
+			var gm = (mouse_wheel = 1 ? .5 : 2);
+			var oldzoom = timeline_zoom;
+			timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)
+			if (timeline_zoom_goal > 1)
+				timeline_zoom_goal = round(timeline_zoom_goal)
+			timeline.hor_scroll.value = max(0, round(timeline.hor_scroll.value + ((mouse_x - plotx + timeline.hor_scroll.value) / oldzoom - (mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom_goal) * timeline_zoom_goal))
+			timeline.hor_scroll.value_goal = timeline.hor_scroll.value
+		}
+		else if (keyboard_check(vk_shift))
+		{
+			timeline.hor_scroll.value = max(0, timeline.hor_scroll.value + mouse_wheel * ui_px(60))
+			timeline.hor_scroll.value_goal = timeline.hor_scroll.value
+		}
+		else
+			timeline_graph_pan_v += mouse_wheel * vrange * 0.1
+	}
+	if (mouse_middle_pressed && app_mouse_box(plotx, ploty, plotw, ploth, "place"))
+		timeline_graph_panning = true
+	if (timeline_graph_panning)
+	{
+		if (mouse_middle)
+		{
+			mouse_cursor = cr_size_all
+			timeline.hor_scroll.value = max(0, timeline.hor_scroll.value - mouse_dx)
+			timeline.hor_scroll.value_goal = timeline.hor_scroll.value
+			timeline_graph_pan_v += mouse_dy / max(1, ploth) * vrange
+		}
+		else
+			timeline_graph_panning = false
+	}
+	// Apply vertical pan to every channel range (drag maths below
+	// uses the same ranges, so points/handles stay exact)
+	vmin += timeline_graph_pan_v
+	vmax += timeline_graph_pan_v
+	for (var pci = 0; pci < 12; pci++)
+	{
+		chanmin[pci] += timeline_graph_pan_v
+		chanmax[pci] += timeline_graph_pan_v
+	}
+
 	// Grid + frame ruler labels
 	var framestep = (timeline_zoom < 3) ? 10 : 5;
 	for (var fr = 0; fr * timeline_zoom - timeline.hor_scroll.value < plotw; fr += framestep)
@@ -127,6 +214,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 
 	// Curves: sample each keyframe segment through stock ease()
 	var dragkf = null, dragvid = null, dragci = -1;
+	var handlekf = null, handlewhich = -1, handlevid = null, handleci = -1, handlex0 = 0, handlex1 = 1, handlev0 = 0, handlev1 = 1;
 	for (var g3 = 0; g3 < 4; g3++)
 		for (var a3 = 0; a3 < 3; a3++)
 		{
@@ -164,12 +252,43 @@ function tab_timeline_graph(gx, gy, gw, gh)
 							draw_line_ext(sx, sy, cx2, cy2, axiscolors[a3], 1)
 						sx = cx2; sy = cy2
 					}
+				// v31 bezier handles: selected keyframe's outgoing
+				// segment, plus any segment already bezier. Ghost
+				// handles (non-bezier) seed linear-equivalent.
+				if (prevx != null && (pkf.selected || trans = "bezier"))
+				{
+					var eix = (trans = "bezier" && is_real(pkf.value[e_value.EASE_IN_X])) ? pkf.value[e_value.EASE_IN_X] : 1 / 3;
+					var eiy = (trans = "bezier" && is_real(pkf.value[e_value.EASE_IN_Y])) ? pkf.value[e_value.EASE_IN_Y] : 1 / 3;
+					var eox = (trans = "bezier" && is_real(pkf.value[e_value.EASE_OUT_X])) ? pkf.value[e_value.EASE_OUT_X] : 2 / 3;
+					var eoy = (trans = "bezier" && is_real(pkf.value[e_value.EASE_OUT_Y])) ? pkf.value[e_value.EASE_OUT_Y] : 2 / 3;
+					var h1x = prevx + (px - prevx) * eix;
+					var h1y = ploty + ploth - ((pv + (v3 - pv) * eiy) - lo3) / (hi3 - lo3) * ploth;
+					var h2x = prevx + (px - prevx) * eox;
+					var h2y = ploty + ploth - ((pv + (v3 - pv) * eoy) - lo3) / (hi3 - lo3) * ploth;
+					draw_line_ext(prevx, prevy, h1x, h1y, axiscolors[a3], .55)
+					draw_line_ext(px, py, h2x, h2y, axiscolors[a3], .55)
+					draw_box(h1x - 3, h1y - 3, 6, 6, false, c_white, trans = "bezier" ? 1 : .6)
+					draw_box(h2x - 3, h2y - 3, 6, 6, false, c_white, trans = "bezier" ? 1 : .6)
+					if (mouse_left_pressed && timeline_graph_handle_kf = null && timeline_graph_drag_kf = null && handlekf = null)
+					{
+						if (app_mouse_box(h1x - 6, h1y - 6, 12, 12, "place"))
+						{
+							handlekf = pkf; handlewhich = 0; handlevid = vid3; handleci = ci3
+							handlex0 = pkf.position; handlex1 = kf.position; handlev0 = pv; handlev1 = v3
+						}
+						else if (app_mouse_box(h2x - 6, h2y - 6, 12, 12, "place"))
+						{
+							handlekf = pkf; handlewhich = 1; handlevid = vid3; handleci = ci3
+							handlex0 = pkf.position; handlex1 = kf.position; handlev0 = pv; handlev1 = v3
+						}
+					}
+				}
 				}
 				// Point (draggable)
 				if (px >= plotx - 8 && px <= plotx + plotw + 8)
 				{
 					draw_box(px - 3, py - 3, 6, 6, false, kf.selected ? c_accent : axiscolors[a3], 1)
-					if (app_mouse_box(px - 6, py - 6, 12, 12, "place") && mouse_left_pressed && timeline_graph_drag_kf = null)
+					if (app_mouse_box(px - 6, py - 6, 12, 12, "place") && mouse_left_pressed && timeline_graph_drag_kf = null && handlekf = null && timeline_graph_handle_kf = null)
 					{
 						dragkf = kf; dragvid = vid3; dragci = ci3
 					}
@@ -177,6 +296,60 @@ function tab_timeline_graph(gx, gy, gw, gh)
 				prevx = px; prevy = py
 			}
 		}
+
+	// Drag handle: writes stock bezier ease values (exportable,
+	// no Bake). Converts a non-bezier segment on first grab.
+	if (handlekf != null)
+	{
+		timeline_graph_handle_kf = handlekf
+		timeline_graph_handle_which = handlewhich
+		timeline_graph_handle_vid = handlevid
+		timeline_graph_handle_ci = handleci
+		timeline_graph_handle_x0 = handlex0
+		timeline_graph_handle_x1 = handlex1
+		timeline_graph_handle_v0 = handlev0
+		timeline_graph_handle_v1 = handlev1
+		action_tl_keyframe_select_single(tl, handlekf)
+		if (handlekf.value[e_value.TRANSITION] != "bezier")
+		{
+			handlekf.value[e_value.TRANSITION] = "bezier"
+			handlekf.value[e_value.EASE_IN_X] = 1 / 3
+			handlekf.value[e_value.EASE_IN_Y] = 1 / 3
+			handlekf.value[e_value.EASE_OUT_X] = 2 / 3
+			handlekf.value[e_value.EASE_OUT_Y] = 2 / 3
+		}
+	}
+	if (timeline_graph_handle_kf != null)
+	{
+		mouse_cursor = cr_handpoint
+		if (mouse_left && instance_exists(timeline_graph_handle_kf))
+		{
+			var hlo = timeline_graph_normalize ? chanmin[timeline_graph_handle_ci] : vmin;
+			var hhi = timeline_graph_normalize ? chanmax[timeline_graph_handle_ci] : vmax;
+			var hframe = (mouse_x - plotx + timeline.hor_scroll.value) / max(0.001, timeline_zoom);
+			var hex = clamp((hframe - timeline_graph_handle_x0) / max(0.001, timeline_graph_handle_x1 - timeline_graph_handle_x0), 0, 1);
+			var hmval = hlo + (ploty + ploth - mouse_y) / ploth * (hhi - hlo);
+			var hdv = timeline_graph_handle_v1 - timeline_graph_handle_v0;
+			if (timeline_graph_handle_which = 0)
+			{
+				timeline_graph_handle_kf.value[e_value.EASE_IN_X] = hex
+				if (abs(hdv) > 0.0001)
+					timeline_graph_handle_kf.value[e_value.EASE_IN_Y] = clamp((hmval - timeline_graph_handle_v0) / hdv, -3, 4)
+			}
+			else
+			{
+				timeline_graph_handle_kf.value[e_value.EASE_OUT_X] = hex
+				if (abs(hdv) > 0.0001)
+					timeline_graph_handle_kf.value[e_value.EASE_OUT_Y] = clamp((hmval - timeline_graph_handle_v0) / hdv, -3, 4)
+			}
+			project_changed = true
+			render_samples = -1
+			with (tl)
+				tl_update_values()
+		}
+		else
+			timeline_graph_handle_kf = null
+	}
 
 	// Drag point: writes the normal keyframe value (exportable)
 	if (dragkf != null)

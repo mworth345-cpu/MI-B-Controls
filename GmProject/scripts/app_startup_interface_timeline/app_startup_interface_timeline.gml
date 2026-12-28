@@ -81,6 +81,20 @@ function app_startup_interface_timeline()
 	timeline_graph_drag_kf = null
 	timeline_graph_drag_vid = null
 	timeline_graph_drag_ci = -1
+	// v31 graph bezier handles (Blender-style, Brooks)
+	timeline_graph_handle_kf = null
+	timeline_graph_handle_which = -1 // 0 = ease-in (start), 1 = ease-out (end)
+	timeline_graph_handle_vid = null
+	timeline_graph_handle_ci = -1
+	timeline_graph_handle_x0 = 0
+	timeline_graph_handle_x1 = 1
+	timeline_graph_handle_v0 = 0
+	timeline_graph_handle_v1 = 1
+	// v31 graph scroll/pan + transform dropdowns (Brooks)
+	timeline_graph_pan_v = 0 // vertical value pan offset
+	timeline_graph_chan_scroll = 0
+	timeline_graph_group_open = array_create(4, true) // Pos/Rot/Scale/Bend dropdowns
+	timeline_graph_panning = false
 
 	timeline_search = ""
 	timeline_rename = null
