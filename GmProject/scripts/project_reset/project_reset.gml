@@ -96,6 +96,7 @@ function project_reset()
 	ds_list_clear(tree_list)
 	ds_list_clear(tree_visible_list)
 	ds_list_clear(project_timeline_list)
+	copy_constraint_cache_dirty = true // v72
 	
 	app_update_tl_edit()
 	

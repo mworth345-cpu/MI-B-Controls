@@ -222,6 +222,7 @@ function tl_event_create()
 	ik_chain_in_chain = false
 	ik_chain_owner = null
 	ik_chain_prev_joints = []
+	copy_cached_targets = null // v72: cached 13 constraint targets
 	
 	tl_update_path()
 }

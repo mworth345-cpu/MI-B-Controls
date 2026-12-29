@@ -111,6 +111,8 @@ function tl_value_set()
 			}
 		}
 		
+		if (copy_constraint_is_target_value(vid))
+			app.copy_constraint_cache_dirty = true // v72: target picked/cleared in UI
 		history_data.value[history_data.par_set_n] = vid
 		history_data.par_set_n++
 		history_data.par_set_amount = max(history_data.par_set_amount, history_data.par_set_n)

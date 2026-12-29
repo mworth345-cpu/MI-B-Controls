@@ -48,6 +48,8 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 	repeat (4)
 	{
 	_settle_pass++
+	if (start = 0)
+		app.copy_perf_settle_passes++ // v72 measure only
 
 	for (var i = start; i < tlamount; i++)
 	{
@@ -87,7 +89,12 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 		// being evaluated up-stack is left as-is, never recursed.
 		if (!array_contains(app.copy_constraint_evaluating, curtl))
 		{
-			var _targets = [];
+			var _targets;
+			if (!app.copy_constraint_cache_dirty && is_array(curtl.copy_cached_targets))
+				_targets = curtl.copy_cached_targets // v72: no 13-array rebuild per dirty timeline
+			else
+			{
+			_targets = [];
 			_targets[0] = curtl.value[e_value.POS_TARGET]
 			_targets[1] = curtl.value[e_value.ROT_TARGET]
 			_targets[2] = curtl.value[e_value.SCALE_TARGET]
@@ -101,6 +108,7 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[10] = curtl.value[e_value.LOOK_AT_TARGET]
 			_targets[11] = curtl.value[e_value.IK_CHAIN_TARGET]
 			_targets[12] = curtl.value[e_value.IK_CHAIN_POLE_TARGET]
+			}
 			for (var _ti = 0; _ti < 13; _ti++)
 			{
 				var _tgt = _targets[_ti];
@@ -857,11 +865,34 @@ function copy_constraint_mark_descendants(tl)
 /// (copy_change_seq) after it last evaluated, which is the
 /// constraint-cycle case (copy object read the target's
 /// previous-frame matrix/bend and trailed it by a frame).
+function copy_constraint_is_target_value(vid)
+{
+	// v72: the 13 constraint target values; changing one
+	// invalidates the cached constrained list/targets.
+	return (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET || vid = e_value.DRIVER1_TARGET || vid = e_value.DRIVER2_TARGET || vid = e_value.DRIVER3_TARGET || vid = e_value.DRIVER4_TARGET || vid = e_value.DRIVER5_TARGET || vid = e_value.IK_CHAIN_TARGET || vid = e_value.IK_CHAIN_POLE_TARGET)
+}
+
 function copy_constraint_mark_dirty(rebuild = true)
 {
 	var amount = ds_list_size(app.project_timeline_list);
+	// v72 (Brooks, speed, no behaviour change): stages 1-2.
+	// Measure with counters, and stop rescanning: the
+	// constrained list, target set and each timeline's 13
+	// targets are cached and rebuilt only when a target value
+	// changes (tl_update_values_ease / tl_value_set), the
+	// timeline list is rebuilt (add/remove/duplicate/reparent/
+	// load via tl_update_list), or the project resets. A dirty
+	// cache rebuilds even on the settle re-mark, so results are
+	// exactly the old every-call rebuild results.
+	if (rebuild && !app.copy_constraint_cache_dirty && app.copy_target_map != null)
+		rebuild = false
+	if (app.copy_constraint_cache_dirty)
+		rebuild = true
 	if (rebuild)
 	{
+		app.copy_perf_rebuilds++
+		app.copy_perf_scanned += amount
+		app.copy_constraint_cache_dirty = false
 		app.copy_constrained_list = []
 		if (app.copy_target_map != null)
 			ds_map_destroy(app.copy_target_map)
@@ -870,6 +901,7 @@ function copy_constraint_mark_dirty(rebuild = true)
 		{
 			var tl = app.project_timeline_list[|i];
 			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET], tl.value[e_value.IK_CHAIN_TARGET], tl.value[e_value.IK_CHAIN_POLE_TARGET]];
+			tl.copy_cached_targets = targets // v72
 			var constrained = false;
 			for (var t = 0; t < 13; t++)
 				if (targets[t] != null)
@@ -892,12 +924,13 @@ function copy_constraint_mark_dirty(rebuild = true)
 	{
 		changed = false;
 		guard++
+		app.copy_perf_mark_iterations++ // v72 measure only
 		for (var i = 0; i < array_length(constrained); i++)
 		{
 			var tl = constrained[i];
 			if (!tl.update_matrix)
 			{
-				var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET], tl.value[e_value.IK_CHAIN_TARGET], tl.value[e_value.IK_CHAIN_POLE_TARGET]];
+				var targets = tl.copy_cached_targets; // v72: cached at rebuild, no array per iteration
 				for (var t = 0; t < 13; t++)
 				{
 					var tgt = targets[t];

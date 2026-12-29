@@ -25,5 +25,7 @@ function tl_update_values_ease(vid)
 	{
 		update_matrix = true
 		value[vid] = val
+		if (copy_constraint_is_target_value(vid))
+			app.copy_constraint_cache_dirty = true // v72
 	}
 }

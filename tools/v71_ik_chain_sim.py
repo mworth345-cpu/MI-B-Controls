@@ -167,7 +167,7 @@ for token in ["function tl_update_ik_chain_constraint","function ik_chain_collec
               "ik_chain_clear_joints","array_contains(joints, target)","ik_chain_bend_delta",
               "_targets[11] = curtl.value[e_value.IK_CHAIN_TARGET]"]:
     check("tl_update_matrix has "+token[:40], token in tum)
-check("mark_dirty targets include chain (2 spots)", tum.count("tl.value[e_value.IK_CHAIN_TARGET], tl.value[e_value.IK_CHAIN_POLE_TARGET]")==2)
+check("mark_dirty targets include chain (cached v72)", tum.count("tl.value[e_value.IK_CHAIN_TARGET], tl.value[e_value.IK_CHAIN_POLE_TARGET]")==1 and "var targets = tl.copy_cached_targets" in tum)
 tab=read("GmProject/scripts/tab_frame_editor_ik_chain/tab_frame_editor_ik_chain.gml")
 for token in ["frameeditorikchaintarget","frameeditorikchainpoletarget","frameeditorikchainlength",
               "frameeditorikchainrotate","frameeditorikchainbend","frameeditorikchainboth",
