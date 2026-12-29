@@ -272,14 +272,6 @@ function tab_timeline()
 		timeline_graph_show = !timeline_graph_show
 	buttonsx += 72
 	
-	// Channels button (same list icon as HCl): shows all
-	// Position/Rotation/Scale/Bend X/Y/Z channels in graph
-	// mode. While it and graph mode are both on, moving or
-	// changing an object keys only the affected channels
-	// instead of inserting a keyframe everywhere.
-	if (draw_button_icon("timelinegraphchannels", buttonsx, buttonsy, 24, 24, timeline_graph_channels_show, icons.LIST_BULLETED_SMALL, null, false, "timelinegraphchannelstip"))
-		timeline_graph_channels_show = !timeline_graph_channels_show
-	buttonsx += 24 + 4
 	draw_divide_vertical(buttonsx, buttonsy, 24)
 	buttonsx += 4
 	

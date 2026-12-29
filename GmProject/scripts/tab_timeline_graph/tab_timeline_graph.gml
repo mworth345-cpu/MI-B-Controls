@@ -25,18 +25,18 @@
 /// category and channel rows have a hide (eye) toggle on
 /// their right; a category eye also closes/opens its X/Y/Z
 /// channel eyes, and opening a channel opens its category.
-/// The Channels button (timeline header, list icon)
-/// shows every Position/Rotation/Scale/Bend X/Y/Z channel,
-/// flat ones included; off, only animated channels list.
-/// With Channels and graph mode both on, moving/changing the
-/// object keys only the affected channels (per-channel keyed
+/// Only animated channels list (a selected flat channel
+/// still lists). In graph mode, moving/changing the object
+/// keys only the affected channels (per-channel keyed
 /// flags, see graph_curve_eval), and curves/points here only
 /// use keyframes keyed for that channel.
 /// Each channel has its own absolute bezier
 /// handles (Option B, see graph_curve_eval):
 /// dragging a handle changes only that channel, never the
 /// others. Channels not customised keep the stock shared
-/// transition. Dragging a point writes the normal keyframe value.
+/// transition. Dragging a point moves its keyframe in both
+/// X (frame, snapped, clamped between neighbouring keys)
+/// and Y (value) at once, in one undo entry.
 /// Interpolation is per channel like Blender: picking a
 /// transition (Keyframe settings or right-click in the plot)
 /// with a channel selected sets that channel's own transition
@@ -234,14 +234,12 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			var gopen = ds_map_exists(timeline_graph_group_open, gkey) ? timeline_graph_group_open[?gkey] : true;
 			var gvis = ds_map_exists(timeline_graph_group_visible, gkey) ? timeline_graph_group_visible[?gkey] : true;
 			// Only animated channels listed (flat Z hidden); a
-			// selected channel is listed even when flat. The
-			// Channels button shows every channel instead,
-			// like the channel rows in Brooks's video.
+			// selected channel is listed even when flat.
 			var animated = [false, false, false];
 			var anyanimated = false;
 			for (var a2 = 0; a2 < 3; a2++)
 			{
-				animated[a2] = timeline_graph_channels_show || chananimated[g * 3 + a2] ||
+				animated[a2] = chananimated[g * 3 + a2] ||
 					(ds_map_exists(timeline_graph_channel_selected, gkey + ":" + string(a2)) && timeline_graph_channel_selected[?(gkey + ":" + string(a2))]);
 				if (animated[a2])
 					anyanimated = true
@@ -825,7 +823,25 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		var gbase = graph_curve_base(timeline_graph_drag_chan);
 		var gidx = ds_list_find_index(grabtl.keyframe_list, grabkf);
 		if (grabhandle = -1)
-			timeline_graph_drag_old = [[gidx, grabvid, grabkf.value[grabvid]]]
+		{
+			// Point drag moves the key in X and Y together.
+			// X is the whole keyframe's frame (Mine-imator
+			// keys are shared by every channel), snapped to
+			// a whole frame and clamped between the
+			// neighbouring keyframes, so it can never land
+			// on or cross another key and the list order
+			// (and this key's index, used by undo) holds.
+			// -1 in the undo snapshot means keyframe
+			// position, not a value id.
+				timeline_graph_drag_min_pos = (gidx > 0) ? grabtl.keyframe_list[|gidx - 1].position + 1 : 0
+				timeline_graph_drag_max_pos = (gidx + 1 < ds_list_size(grabtl.keyframe_list)) ? grabtl.keyframe_list[|gidx + 1].position - 1 : 1000000
+			if (timeline_graph_drag_max_pos < timeline_graph_drag_min_pos)
+			{
+				timeline_graph_drag_min_pos = grabkf.position
+				timeline_graph_drag_max_pos = grabkf.position
+			}
+			timeline_graph_drag_old = [[gidx, -1, grabkf.position], [gidx, grabvid, grabkf.value[grabvid]]]
+		}
 		else
 		{
 			var gidx2 = ds_list_find_index(grabtl.keyframe_list, grabkf2);
@@ -846,18 +862,24 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		timeline_graph_channel_selected[?(string(grabtl) + ":" + string(channels[grabci][1]) + ":" + string(channels[grabci][2]))] = true
 	}
 
-	// Dragging: point edits value, handle edits this channel's
+	// Dragging: point moves its keyframe in X (frame) and
+	// Y (value) together, handle edits this channel's
 	// absolute handle offset (frames, value) from its keyframe.
 	if (timeline_graph_drag_kf != null)
 	{
-		mouse_cursor = (timeline_graph_drag_handle >= 0) ? cr_handpoint : cr_size_ns
+		mouse_cursor = (timeline_graph_drag_handle >= 0) ? cr_handpoint : cr_size_all
 		if (mouse_left && instance_exists(timeline_graph_drag_kf) && instance_exists(timeline_graph_drag_tl))
 		{
 			var dlo = timeline_graph_drag_lo;
 			var dhi = timeline_graph_drag_hi;
 			var mval = dlo + (ploty + ploth - (mouse_y - timeline_graph_drag_dy)) / ploth * (dhi - dlo);
 			if (timeline_graph_drag_handle = -1)
+			{
+				var mframe = round((mouse_x - timeline_graph_drag_dx - plotx + timeline.hor_scroll.value) / max(0.001, timeline_zoom));
+				timeline_graph_drag_kf.position = clamp(mframe, timeline_graph_drag_min_pos, timeline_graph_drag_max_pos)
 				timeline_graph_drag_kf.value[timeline_graph_drag_vid] = mval
+				tl_update_length()
+			}
 			else if (instance_exists(timeline_graph_drag_kf2))
 			{
 				var hframe = (mouse_x - timeline_graph_drag_dx - plotx + timeline.hor_scroll.value) / max(0.001, timeline_zoom);
@@ -888,7 +910,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				for (var oi = 0; oi < array_length(timeline_graph_drag_old); oi++)
 				{
 					var okf = timeline_graph_drag_tl.keyframe_list[|timeline_graph_drag_old[oi][0]];
-					if (instance_exists(okf) && okf.value[timeline_graph_drag_old[oi][1]] != timeline_graph_drag_old[oi][2])
+					if (instance_exists(okf) && ((timeline_graph_drag_old[oi][1] < 0 && okf.position != timeline_graph_drag_old[oi][2]) ||
+						(timeline_graph_drag_old[oi][1] >= 0 && okf.value[timeline_graph_drag_old[oi][1]] != timeline_graph_drag_old[oi][2])))
 						changed = true
 				}
 				if (changed)

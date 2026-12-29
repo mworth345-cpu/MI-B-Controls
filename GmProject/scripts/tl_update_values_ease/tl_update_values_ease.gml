@@ -6,7 +6,7 @@ function tl_update_values_ease(vid)
 	var oldval, curval, nextval, val;
 	oldval = value[vid]
 	
-	// Per-channel keyed flags (Channels button + graph mode):
+	// Per-channel keyed flags (graph mode):
 	// if either segment end is unkeyed for this transform
 	// channel, the channel interpolates between its own
 	// nearest keyed keyframes instead, so a keyframe inserted

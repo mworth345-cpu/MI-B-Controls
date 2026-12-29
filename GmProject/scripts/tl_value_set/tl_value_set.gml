@@ -86,7 +86,7 @@ function tl_value_set()
 			tlcount++
 		}
 		
-		// Channels button + graph mode: changing a transform
+		// Graph mode: changing a transform
 		// channel keys that channel on the edited keyframes
 		// (a fresh keyframe started unkeyed everywhere, so
 		// only affected channels get a key). Flag flips are
@@ -95,7 +95,7 @@ function tl_value_set()
 		// edits, so a stale flag entry from the first call of
 		// a drag still describes that whole drag.
 		var graphchannel = graph_curve_channel(vid);
-		var keyedvid = (graphchannel >= 0 && app.timeline_graph_show && app.timeline_graph_channels_show) ? graph_curve_keyed_vid(graphchannel) : -1;
+		var keyedvid = (graphchannel >= 0 && app.timeline_graph_show) ? graph_curve_keyed_vid(graphchannel) : -1;
 		var flagold = [];
 		var flagflip = false;
 		

@@ -97,7 +97,7 @@ check('normalize shared default', 'timeline_graph_normalize = false' in startup)
 check('handles seed per channel', 'graph_curve_seed(grabkf, grabkf2, grabvid)' in gml and 'EASE_IN_X] =' not in gml)
 check('no ui_px (stock)', 'ui_px' not in gml)
 check('yyp registered', 'tab_timeline_graph/tab_timeline_graph.yy' in yyp and 'action_graph_kf_edit/action_graph_kf_edit.yy' in yyp and 'graph_curve_eval/graph_curve_eval.yy' in yyp)
-for key in ['graph','graphchannels','graphposition','graphrotation','graphscale','graphbend','graphnormalizetip']:
+for key in ['graph','graphposition','graphrotation','graphscale','graphbend','graphnormalizetip']:
     check('lang '+key, f'"{key}":' in lang)
 for name,src in [('graph',gml),('tab',tab),('curve',curve),('ease',ease_gml)]:
     check(name+' brace balance', src.count('{')==src.count('}'))
@@ -613,25 +613,24 @@ check('open visible channel plotted', chan_plotted(True, True, True, False))
 check('eye-closed channel hidden', not chan_plotted(True, True, False, False))
 check('collapsed inclusion source', 'if ((ovis && gopen && gvis && cvis) || cpinned)' in gml and 'ds_map_size(timeline_graph_channel_pinned) = 0' not in gml)
 
-# ---- Channels button + affected-channel keying ----
-# Brooks video (HCl): a channel button shows Position/Rotation/
-# Scale/Bend X/Y/Z rows. With show-channels AND graph mode on,
-# moving/changing an object keys only affected channels, not a
-# keyframe everywhere. Per-channel GRAPH_<chan>_KEYED flags
-# (default 1 = keyed, legacy-safe; only unkeyed 0 is saved).
-check('channels button same list icon', 'draw_button_icon("timelinegraphchannels"' in tab and 'icons.LIST_BULLETED_SMALL' in tab and 'timeline_graph_channels_show = !timeline_graph_channels_show' in tab)
-check('channels state default off', 'timeline_graph_channels_show = false' in startup)
-check('channels tooltip lang', '"graphchannelstip":' in lang and 'timelinegraphchannelstip' in tab)
-def channel_rows(show_all, animated):
+# ---- Affected-channel keying (graph mode; Show Channels removed) ----
+# Brooks removed the Show Channels mode: no Channels button,
+# no show-all rows (animated-only again), and graph mode alone
+# keys only affected channels when moving/changing an object,
+# not a keyframe everywhere. Per-channel GRAPH_<chan>_KEYED
+# flags (default 1 = keyed, legacy-safe; only unkeyed 0 saves).
+check('show channels button removed', 'timelinegraphchannels' not in tab and 'timeline_graph_channels_show' not in tab)
+check('show channels state removed', 'timeline_graph_channels_show' not in startup and 'timeline_graph_channels_show' not in gml and 'timeline_graph_channels_show' not in curve)
+check('show channels lang removed', '"graphchannels":' not in lang and '"graphchannelstip":' not in lang)
+def channel_rows(animated):
     rows = 1
     for g in range(4):
-        chans = [show_all or animated[g*3+a] for a in range(3)]
+        chans = [animated[g*3+a] for a in range(3)]
         if any(chans):
             rows += 1 + sum(chans)
     return rows
-check('show channels lists all 12', channel_rows(True, [False]*12) == 17)
-check('channels off animated only', channel_rows(False, [True,True]+[False]*10) == 4)
-check('show all source', 'animated[a2] = timeline_graph_channels_show || chananimated[g * 3 + a2] ||' in gml)
+check('animated only rows', channel_rows([True,True]+[False]*10) == 4 and channel_rows([False]*12) == 1)
+check('animated only source', 'animated[a2] = chananimated[g * 3 + a2] ||' in gml)
 # Enum + save names: 60 curve values then 12 keyed flags, in order
 graph_enum = re.findall(r'\b(GRAPH_[A-Z_]+),', enums)
 graph_names = re.findall(r'"(GRAPH_[A-Z_]+)"', lists)
@@ -651,8 +650,8 @@ check('move keys affected only', channel_edit(3, [0,1]) == [True,True]+[False]*1
 check('rotate keys rotation only', channel_edit(3, [3,4,5]) == [False]*3+[True]*3+[False]*6)
 check('first keyframe keys all base pose', channel_edit(1, [0]) == [True]*12)
 check('split custom channel stays keyed', channel_edit(3, [0], split_custom=[1])[1] is True)
-check('channelmode gate both on', 'var channelmode = graph && app.timeline_graph_channels_show;' in set_start and 'ds_list_size(keyframe_list) > 1' in set_start and 'newkf.value[graph_curve_keyed_vid(c)] = 0' in set_start)
-check('set keys affected + history flag', 'app.timeline_graph_show && app.timeline_graph_channels_show' in value_set and 'value[keyedvid] = 1' in value_set and 'history_data.value[history_data.par_set_n] = keyedvid' in value_set)
+check('channelmode gate graph only', 'var channelmode = graph;' in set_start and 'timeline_graph_channels_show' not in set_start and 'ds_list_size(keyframe_list) > 1' in set_start and 'newkf.value[graph_curve_keyed_vid(c)] = 0' in set_start)
+check('set keys affected + history flag', 'app.timeline_graph_show) ? graph_curve_keyed_vid(graphchannel)' in value_set and 'timeline_graph_channels_show' not in value_set and 'value[keyedvid] = 1' in value_set and 'history_data.value[history_data.par_set_n] = keyedvid' in value_set)
 # Evaluation between own keyed keys: Y unkeyed at frame 10 (value
 # garbage 999) must not pin Y; X keyed there does key X.
 def chan_eval(keys, marker, default=0):
@@ -689,7 +688,7 @@ for name,src in [('set_start',set_start),('value_set',value_set)]:
 # transition), and Blender interpolation is per channel.
 # MODE 0 inherit stock, 1 custom handles, 2 named transition
 # stored per channel. Right-click transition = selected
-# channel + selected key only, same in Show Channels mode.
+# channel + selected key only.
 def eff_transition(mode, stored, stock):
     if mode == 1: return 'bezier'
     if mode == 2 and stored: return stored
@@ -720,7 +719,7 @@ check('eval mode2 own progress', 'graph_curve_mode(keyframe_current, graphchanne
 check('action selected channel only', 'tl_value_set(graph_curve_base(channels[i]), 2, false)' in trans_action and 'tl_value_set(graph_curve_transition_vid(channels[i]), name, false)' in trans_action)
 check('action global clears modes', 'tl_value_set(e_value.TRANSITION, name, false)' in trans_action and 'tl_value_set(graph_curve_base(c), 0, false)' in trans_action)
 check('action targets selected key not marker', 'app.timeline_graph_show = false' in trans_action and 'tl_value_set_start(action_tl_frame_transition, false)' in trans_action and 'app.timeline_graph_show = graphwas' in trans_action)
-check('same show channels mode', '(!app.timeline_graph_show && !app.timeline_graph_channels_show)' in curve)
+check('selected channels graph only', 'if (!app.timeline_graph_show || !instance_exists(app.tl_edit))' in curve and 'timeline_graph_channels_show' not in curve)
 check('right click transition selected only', 'mouse_right_released' in gml and 'tl_edit.keyframe_select != null' in gml and 'array_length(graph_curve_selected_channels()) > 0' in gml and 'menu_settings_transitions' in gml)
 check('graph draw mode2 not shared cache', 'var chanmode = graph_curve_mode(prevkf, chanidx);' in gml and 'chanmode = 0 && k2 > 0' in gml and 'graph_curve_transition(prevkf, chanidx)' in gml)
 check('handles hidden named preset', '(chanmode != 2 || trans = "bezier")' in gml)
@@ -728,5 +727,26 @@ check('settings shows effective transition', 'graph_curve_selected_transition()'
 check('split preserves mode2', 'graph_curve_mode(kf0, channel) = 2' in curve and 'kfnew.value[graph_curve_transition_vid(channel)] = kf0.value[graph_curve_transition_vid(channel)]' in curve)
 for name,src in [('trans_action',trans_action),('frame_editor',frame_editor)]:
     check(name+' brace balance', src.count('{')==src.count('}'))
+# ---- Point drag X and Y together ----
+# Dragging a key in graph mode moves its frame (X, snapped,
+# clamped between neighbouring keys so order/index hold) and
+# its value (Y) in one drag, one undo entry (valueid -1 =
+# position in the graph undo snapshot).
+def drag_pos(mouse_frame, prev_pos, next_pos, orig):
+    lo = prev_pos + 1 if prev_pos is not None else 0
+    hi = next_pos - 1 if next_pos is not None else 1000000
+    if hi < lo:
+        lo = hi = orig
+    return max(lo, min(hi, round(mouse_frame)))
+check('drag x snaps whole frame', drag_pos(14.6, 0, 30, 10) == 15 and drag_pos(14.4, 0, 30, 10) == 14)
+check('drag x clamped neighbours', drag_pos(-5, 0, 30, 10) == 1 and drag_pos(99, 0, 30, 10) == 29)
+check('drag x first/last free side', drag_pos(-5, None, 30, 10) == 0 and drag_pos(99, 0, None, 10) == 99)
+check('drag x no room stays', drag_pos(20, 9, 11, 10) == 10)
+check('drag xy source', 'timeline_graph_drag_kf.position = clamp(mframe, timeline_graph_drag_min_pos, timeline_graph_drag_max_pos)' in gml and 'timeline_graph_drag_kf.value[timeline_graph_drag_vid] = mval' in gml)
+check('drag bounds source', 'grabtl.keyframe_list[|gidx - 1].position + 1' in gml and 'grabtl.keyframe_list[|gidx + 1].position - 1' in gml and 'timeline_graph_drag_min_pos = 0' in startup)
+check('drag undo position entry', 'timeline_graph_drag_old = [[gidx, -1, grabkf.position], [gidx, grabvid, grabkf.value[grabvid]]]' in gml)
+action_graph=(root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text()
+check('undo restores position', 'kf.position = history_undo ? entry[2] : entry[3]' in action_graph and '(oldvalues[i][1] < 0) ? kf2.position' in action_graph)
+check('drag cursor size all', 'cr_size_all' in gml and 'cr_size_ns' not in gml)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

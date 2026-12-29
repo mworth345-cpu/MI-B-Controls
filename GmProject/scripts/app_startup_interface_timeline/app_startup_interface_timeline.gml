@@ -75,7 +75,6 @@ function app_startup_interface_timeline()
 	
 	// Graph editor state (fresh build)
 	timeline_graph_show = false
-	timeline_graph_channels_show = false // Channels button: show all 12 channels; with graph on, edits key only affected channels
 	timeline_graph_normalize = false // shared value axis; toggle for independent per-channel ranges
 	timeline_graph_fullscreen = false // Pop: hide channel panel, plot takes full width
 	timeline_graph_pan_v = 0
@@ -107,6 +106,8 @@ function app_startup_interface_timeline()
 	timeline_graph_drag_old = []
 	timeline_graph_drag_dx = 0
 	timeline_graph_drag_dy = 0
+	timeline_graph_drag_min_pos = 0 // point drag X bounds: neighbouring keyframes
+	timeline_graph_drag_max_pos = 0
 	
 	timeline_search = ""
 	timeline_rename = null

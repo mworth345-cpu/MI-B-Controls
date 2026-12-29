@@ -87,12 +87,12 @@ function graph_curve_base(channel)
 	return e_value.GRAPH_POS_X_MODE + channel * 5
 }
 
-/// Per-channel keyed flag (Channels button + graph mode):
+/// Per-channel keyed flag (graph mode):
 /// GRAPH_<channel>_KEYED appended after the 60 curve values.
 /// Default 1 = keyed, so stock/legacy keyframes key every
 /// channel exactly as before and only unkeyed channels (0)
 /// are written to the project file. A keyframe created by
-/// moving/changing an object in channel mode starts unkeyed
+/// moving/changing an object in graph mode starts unkeyed
 /// everywhere; tl_value_set keys only the channels actually
 /// changed, and evaluation/graph drawing interpolate each
 /// channel between its own keyed keyframes only, so other
@@ -162,13 +162,12 @@ function graph_curve_progress(kf, channel, t)
 }
 
 /// Channels selected in the graph channel tree for tl_edit,
-/// as channel indices 0..11. Empty when neither graph mode
-/// nor Show Channels mode is on, or no X/Y/Z row is selected.
-/// Same selected-channel rule in both modes.
+/// as channel indices 0..11. Empty when graph mode is off
+/// or no X/Y/Z row is selected.
 function graph_curve_selected_channels()
 {
 	var result = [];
-	if ((!app.timeline_graph_show && !app.timeline_graph_channels_show) || !instance_exists(app.tl_edit))
+	if (!app.timeline_graph_show || !instance_exists(app.tl_edit))
 		return result
 	for (var g = 0; g < 4; g++)
 	{

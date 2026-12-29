@@ -2,6 +2,8 @@
 /// @arg timeline
 /// @arg oldvalues  Array of [keyframe index, valueid, oldvalue]
 ///                 taken before a graph-editor drag or Auto;
+///                 valueid -1 means the keyframe position
+///                 (point drag X), restored the same way.
 ///                 current values become the redo state. Entries
 ///                 may span several keyframes (a handle drag
 ///                 touches both segment ends). One undo entry.
@@ -19,11 +21,15 @@ function action_graph_kf_edit(timeline, oldvalues)
 				if (entry[0] < ds_list_size(tl.keyframe_list))
 				{
 					var kf = tl.keyframe_list[|entry[0]];
-					kf.value[entry[1]] = history_undo ? entry[2] : entry[3]
+					if (entry[1] < 0)
+						kf.position = history_undo ? entry[2] : entry[3]
+					else
+						kf.value[entry[1]] = history_undo ? entry[2] : entry[3]
 				}
 			}
 			project_changed = true
 			render_samples = -1
+			tl_update_length()
 			with (tl)
 				tl_update_values()
 		}
@@ -34,7 +40,7 @@ function action_graph_kf_edit(timeline, oldvalues)
 		for (var i = 0; i < array_length(oldvalues); i++)
 		{
 			var kf2 = timeline.keyframe_list[|oldvalues[i][0]];
-			entries[array_length(entries)] = [oldvalues[i][0], oldvalues[i][1], oldvalues[i][2], kf2.value[oldvalues[i][1]]]
+			entries[array_length(entries)] = [oldvalues[i][0], oldvalues[i][1], oldvalues[i][2], (oldvalues[i][1] < 0) ? kf2.position : kf2.value[oldvalues[i][1]]]
 		}
 		with (history_set(action_graph_kf_edit))
 		{

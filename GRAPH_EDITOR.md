@@ -347,3 +347,21 @@ for MODE 1 custom handles. Sims ALL PASS. Not compiled/
 pushed; Brooks is collecting bugs, his editor check is the
 finish line. Stock/Vexel ignore GRAPH_*_TRANSITION and fall
 back to the shared transition until Bake exists.
+
+Point drag X/Y + Show Channels removed (Brooks): dragging a
+key point in graph mode now moves it in both X and Y at once.
+X is the whole keyframe's frame (Mine-imator keys are shared
+by every channel), snapped to a whole frame and clamped
+between the neighbouring keyframes so it cannot land on or
+cross another key; list order and the key's index hold, so
+one undo entry (valueid -1 = position in the graph snapshot)
+restores frame and value together. Y edits the grabbed
+channel's value as before, grab offset preserved. The Show
+Channels mode is removed: no Channels button in the timeline
+header, no show-all channel rows (animated-only again, a
+selected flat channel still lists), and its language strings
+are gone. Affected-channel keying and selected-channel
+transitions now belong to graph mode alone: moving/changing
+an object with Graph on keys only the affected channels.
+Sims ALL PASS, not compiled; Brooks's editor check is the
+finish line.

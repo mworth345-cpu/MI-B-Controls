@@ -14,11 +14,11 @@ function tl_value_set_start(script, combine)
 	// keyframe away from the marker (stock behaviour). Edits
 	// target the marker keyframe instead, creating one if needed.
 	var graph = app.timeline_graph_show;
-	// Channels button + graph mode: a keyframe created by
-	// moving/changing the object keys only the affected
-	// channels (tl_value_set marks each changed channel
-	// keyed), not every channel everywhere.
-	var channelmode = graph && app.timeline_graph_channels_show;
+	// Graph mode: a keyframe created by moving/changing
+	// the object keys only the affected channels
+	// (tl_value_set marks each changed channel keyed),
+	// not every channel everywhere.
+	var channelmode = graph;
 	
 	// Used only in here
 	with (obj_keyframe)
