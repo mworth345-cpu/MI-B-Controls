@@ -9,14 +9,15 @@ source (app reports 2.0.2), no MI B-Controls features included.
 - **Graph toggle in the timeline header** (right side, before the
   pop-out button). On: the graph replaces the keyframe body, the
   header (play controls etc.) stays.
-- **Channel tree** on the left lists every object. Each object is a
-  dropdown expanding to **Position / Rotation / Scale / Bend**
-  dropdowns, each expanding to **X / Y / Z** channels.
-- **Hide (eye) toggle on the right side of rows**: object,
-  category and channel, except the selected object's row, which
-  is a plain name header with no dropdown chevron and no eye
-  (always expanded and visible). Hiding a category hides its
-  channels; hiding an object hides all of its curves.
+- **Channel tree** on the left lists only the selected object
+  (`tl_edit`), like HCl. Selecting another object replaces the
+  tree and curves with that object's. Under its plain name
+  header are **Position / Rotation / Scale / Bend** dropdowns,
+  each expanding to **X / Y / Z** channels.
+- **Hide (eye) toggle on the right side of category and
+  channel rows**. The selected object's row has no dropdown
+  chevron and no eye (always expanded and visible). Hiding a
+  category hides its channels.
 - **Independent channel graphs**: Normalize is on by default, so
   each channel fits its own value range to the plot height.
   Turning Normalize off shares one value scale across channels.
@@ -107,3 +108,15 @@ hides search/channels. Default list/keyframe interactions are
 gated off in graph mode; bar marker/region drag, list resize
 and horizontal scrollbar stay. Sims ALL PASS, not compiled;
 Brooks's editor check is the finish line.
+
+Selected-object-only pass (Brooks, HCl behaviour): the graph
+now builds rows and channels from `tl_edit` only, not every
+visible timeline. Selecting an object shows only that object;
+other objects do not appear even if their channels were pinned
+or selected earlier. Pins now only keep a selected-object
+curve plotted while its category is collapsed or hidden, and
+channel selection from a previously selected object no longer
+dims the current object's curves or hides its handles. With no
+selected object the graph shows the select-a-timeline label and
+no curves. Sims ALL PASS, not compiled; Brooks's editor check
+is the finish line.

@@ -3140,7 +3140,7 @@
 		"graphfittip": "Frame all (Home): every frame and value of the curves",
 		"graphpoptip": "Expand graph (hide channels)",
 		"graphautotip": "Auto: smooth curves through the selected keys (Auto Clamped handles)",
-		"graphpintip": "Pin: keep this curve in the graph while other objects are selected",
+		"graphpintip": "Pin: keep this curve in the graph while its category is collapsed or hidden",
 		"graphunpintip": "Unpin this curve",
 		"graphhelptip": "Click a channel to make it the active curve, the eye hides it, the pin keeps it in the graph. Drag a key up or down to change its value; selected keys show handles, drag one to bend only that channel curve. Auto makes smooth curves through the selected keys.",
 		"intervals/":

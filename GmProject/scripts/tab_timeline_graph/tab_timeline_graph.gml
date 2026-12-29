@@ -9,13 +9,15 @@
 /// bar, whose ruler labels/ticks reserve that space, so nothing
 /// overlaps. Pop expands the default layout full width and
 /// hides the channel list.
-/// Each object expands to Position/Rotation/Scale/Bend
-/// dropdowns, each category to X/Y/Z channels, and rows have a
-/// hide (eye) toggle on their right, except the selected
-/// object's row: it is just a name header, always expanded and
-/// visible, with no dropdown chevron and no eye. Each channel
-/// has its own
-/// absolute bezier handles (Option B, see graph_curve_eval):
+/// Only the selected object (tl_edit) appears in the graph,
+/// like HCl: selecting another object replaces the channel
+/// tree and curves with that object's. Its row is just a name
+/// header, always expanded and visible, with no dropdown
+/// chevron and no eye. Under it are Position/Rotation/Scale/
+/// Bend dropdowns, each category expanding to X/Y/Z channels;
+/// category and channel rows have a hide (eye) toggle on
+/// their right. Each channel has its own absolute bezier
+/// handles (Option B, see graph_curve_eval):
 /// dragging a handle changes only that channel, never the
 /// others. Channels not customised keep the stock shared
 /// transition. Dragging a point writes the normal keyframe value.
@@ -81,22 +83,21 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// Channel: [tl, group, axis, vid]
 	var rows = [];
 	var channels = [];
-	for (var t = 0; t < ds_list_size(tree_visible_list); t++)
+	// HCl behaviour: only the selected object appears. Other
+	// objects never enter the rows or channels, even if their
+	// channels were pinned or selected earlier; pins only keep
+	// a selected-object curve plotted while its category is
+	// collapsed or hidden.
+	var graphobjects = instance_exists(tl_edit) ? [tl_edit] : [];
+	for (var t = 0; t < array_length(graphobjects); t++)
 	{
-		var otl = tree_visible_list[|t];
-		if (!instance_exists(otl))
-			continue
+		var otl = graphobjects[t];
 		var okey = string(otl);
 		// Selected object: plain name header, no dropdown/eye,
 		// so it is always expanded and its curves always visible
-		var osel = (otl.selected || otl = tl_edit);
-		var oopen = osel || (ds_map_exists(timeline_graph_object_open, okey) ? timeline_graph_object_open[?okey] : false);
-		var ovis = osel || (ds_map_exists(timeline_graph_object_visible, okey) ? timeline_graph_object_visible[?okey] : true);
+		var oopen = true;
+		var ovis = true;
 		rows[array_length(rows)] = [0, otl, -1, -1]
-		// pinned curves stay in the graph while collapsed (pin);
-		// with nothing pinned, collapsed objects cost no keyframe scan
-		if (!oopen && ds_map_size(timeline_graph_channel_pinned) = 0)
-			continue
 		for (var g = 0; g < 4; g++)
 		{
 			var gkey = okey + ":" + string(g);
@@ -157,46 +158,37 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				continue
 			var row = rows[r];
 			var rtl = row[1];
-			var indentx = chanx + (row[0] = 0 ? 8 + min(rtl.indent_level, 4) * 12 : (row[0] = 1 ? 8 : 24));
+			var indentx = chanx + (row[0] = 2 ? 24 : 8);
 			var rkey = string(rtl) + (row[0] > 0 ? ":" + string(row[2]) : "") + (row[0] > 1 ? ":" + string(row[3]) : "");
 			var ropen = true, rvis = true;
-			// Selected object row: no dropdown, no hide button
-			var rselobj = (row[0] = 0 && (rtl.selected || rtl = tl_edit));
-			if (row[0] = 0)
-			{
-				ropen = rselobj || (ds_map_exists(timeline_graph_object_open, rkey) ? timeline_graph_object_open[?rkey] : false)
-				rvis = rselobj || (ds_map_exists(timeline_graph_object_visible, rkey) ? timeline_graph_object_visible[?rkey] : true)
-			}
-			else if (row[0] = 1)
+			// The only object row is the selected object: no
+			// dropdown, no hide button, always open and visible
+			var rselobj = (row[0] = 0);
+			if (row[0] = 1)
 			{
 				ropen = ds_map_exists(timeline_graph_group_open, rkey) ? timeline_graph_group_open[?rkey] : true
 				rvis = ds_map_exists(timeline_graph_group_visible, rkey) ? timeline_graph_group_visible[?rkey] : true
 			}
-			else
+			else if (row[0] = 2)
 				rvis = ds_map_exists(timeline_graph_channel_visible, rkey) ? timeline_graph_channel_visible[?rkey] : true
 
 			var rselected = (row[0] = 2 && ds_map_exists(timeline_graph_channel_selected, rkey) && timeline_graph_channel_selected[?rkey]);
 			if (rselected)
 				draw_box(chanx, ry, chanw, rowh, false, gselect, a_accent_overlay)
 
-			// Dropdown chevron (object and category rows, but not
-			// the selected object, which has no dropdown)
-			if (row[0] < 2 && !rselobj)
+			// Dropdown chevron on category rows only; the
+			// selected object has no dropdown
+			if (row[0] = 1)
 			{
 				if (draw_button_icon("timelinegraphrow" + rkey, indentx, ry + 1, 16, 16, false, ropen ? icons.CHEVRON_DOWN_TINY : icons.CHEVRON_RIGHT_TINY, null, false))
-				{
-					if (row[0] = 0)
-						timeline_graph_object_open[?rkey] = !ropen
-					else
-						timeline_graph_group_open[?rkey] = !ropen
-				}
+					timeline_graph_group_open[?rkey] = !ropen
 			}
 			else if (row[0] = 2)
 				draw_box(indentx, ry + 7, 7, 7, false, axiscolors[row[3]], rvis ? 1 : .25)
 
-			// Label (click: toggle dropdown, object rows also
-			// select; selected object label just selects, and
-			// needs no room reserved for chevron/eye)
+			// Label (click: category toggles its dropdown,
+			// channel selects it; selected object label just
+			// keeps it selected, with no chevron/eye room)
 			var labelx = indentx + (rselobj ? 0 : 16);
 			var labelw = max(20, chanx + chanw - (rselobj ? 8 : 46) - labelx);
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
@@ -205,11 +197,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, labelw), rowh, "place"))
 			{
 				if (row[0] = 0)
-				{
-					if (!rselobj)
-						timeline_graph_object_open[?rkey] = !ropen
 					action_tl_select_single(rtl)
-				}
 				else if (row[0] = 1)
 					timeline_graph_group_open[?rkey] = !ropen
 				else
@@ -227,13 +215,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				if (draw_button_icon("timelinegraphpin" + rkey, chanx + chanw - 42, ry + 2, 16, 16, rpinned, icons.PIN_SMALL, null, false, rpinned ? "timelinegraphunpintip" : "timelinegraphpintip"))
 					timeline_graph_channel_pinned[?rkey] = !rpinned
 			}
-			// Hide (eye) on the right side of every row except
-			// the selected object, which has no hide button
+			// Hide (eye) on category and channel rows; the
+			// selected object has no hide button
 			if (!rselobj && draw_button_icon("timelinegrapheye" + rkey, chanx + chanw - 24, ry + 2, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
 			{
-				if (row[0] = 0)
-					timeline_graph_object_visible[?rkey] = !rvis
-				else if (row[0] = 1)
+				if (row[0] = 1)
 					timeline_graph_group_visible[?rkey] = !rvis
 				else
 					timeline_graph_channel_visible[?rkey] = !rvis
@@ -401,6 +387,15 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// segments sample the stock shared transition.
 	var grabkf = null, grabkf2 = null, grabtl = null, grabvid = null, grabci = -1, grabhandle = -2;
 	var grabx0 = 0, grabx1 = 1, grabv0 = 0, grabv1 = 1;
+	// Channel selection from a previously selected object must
+	// not dim this object's curves or hide its handles
+	var anychansel = false;
+	for (var sci = 0; sci < array_length(channels); sci++)
+	{
+		var selkey = string(channels[sci][0]) + ":" + string(channels[sci][1]) + ":" + string(channels[sci][2]);
+		if (ds_map_exists(timeline_graph_channel_selected, selkey) && timeline_graph_channel_selected[?selkey])
+			anychansel = true
+	}
 	for (var ci2 = 0; ci2 < array_length(channels); ci2++)
 	{
 		var tl = channels[ci2][0];
@@ -412,7 +407,6 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		var col = axiscolors[axis];
 		var chankey = string(tl) + ":" + string(channels[ci2][1]) + ":" + string(axis);
 		var chansel = ds_map_exists(timeline_graph_channel_selected, chankey) && timeline_graph_channel_selected[?chankey];
-		var anychansel = ds_map_size(timeline_graph_channel_selected) > 0;
 		var alpha = (!anychansel || chansel) ? 1 : .35;
 		var prevx = null, prevy = null, prevkf = null, prevv = 0;
 		var firstx = null, firsty = null, lastx = null, lasty = null;

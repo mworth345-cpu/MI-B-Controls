@@ -25,22 +25,27 @@ def py(v,lo,hi,ploty=24,ploth=200): return ploty+ploth-(v-lo)/(hi-lo)*ploth
 check('small channel fills height', abs(py(5,*rot)- (24+200-11/12*200))<1e-9)
 check('flat channel padded', chan_range([3,3])==(2.95,3.05))
 
-# Visible channel filtering: object/category/channel eyes + dropdowns
-def visible_channels(objects):
+# HCl selected-object-only filtering: category/channel eyes and
+# dropdowns apply under the selected object; every other object
+# is absent even if open, visible, pinned or previously selected.
+def visible_channels(objects, selected_name):
     out=[]
     for o in objects:
-        if not o['open']: continue
+        if o['name'] != selected_name: continue
         for g in range(4):
-            if not o['gopen'][g]: continue
+            if not o['gopen'][g] and not o.get('pinned'): continue
             for a in range(3):
-                if o['vis'] and o['gvis'][g] and o['cvis'][g][a]: out.append((o['name'],g,a))
+                if (o['gvis'][g] and o['cvis'][g][a]) or o.get('pinned'):
+                    out.append((o['name'],g,a))
     return out
-objs=[dict(name='Steve',open=True,vis=True,gopen=[True]*4,gvis=[True,True,False,True],
+objs=[dict(name='Steve',gopen=[True]*4,gvis=[True,True,False,True],
            cvis=[[True,True,False]]*4),
-      dict(name='Arm',open=False,vis=True,gopen=[True]*4,gvis=[True]*4,cvis=[[True]*3]*4),
-      dict(name='Hidden',open=True,vis=False,gopen=[True]*4,gvis=[True]*4,cvis=[[True]*3]*4)]
-vc=visible_channels(objs)
-check('eye/dropdown filtering', len(vc)==6 and all(c[0]=='Steve' for c in vc) and all(c[1]!=2 for c in vc))
+      dict(name='Arm',pinned=True,gopen=[True]*4,gvis=[True]*4,cvis=[[True]*3]*4),
+      dict(name='Hidden',gopen=[True]*4,gvis=[True]*4,cvis=[[True]*3]*4)]
+vc=visible_channels(objs,'Steve')
+check('selected object only channels', len(vc)==6 and all(c[0]=='Steve' for c in vc) and all(c[1]!=2 for c in vc))
+check('pinned other object absent', all(c[0]!='Arm' for c in vc))
+check('no selected object no channels', visible_channels(objs,None)==[])
 
 # Segment culling + step cap (perf)
 def sampled_segments(kfs, view0, view1, zoom=16):
@@ -108,15 +113,19 @@ check('previous icon toolbar', all(k in gml for k in ['icons.HELP_CIRCLE','icons
 check('icon toolbar order', gml.index('HELP_CIRCLE') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('EXTERNAL'))
 check('icons in default frame bar', 'barx + barw - 130' in gml and 'bary + 4' in gml)
 check('pop expands default layout', 'timeline_graph_fullscreen = !timeline_graph_fullscreen' in gml and 'timeline_graph_fullscreen = false' in startup and 'listw = 0' in tab and 'barx = content_x' in tab and 'tlx = content_x' in tab)
-check('object chevron, square channel only', 'if (row[0] < 2 && !rselobj)' in gml and 'else if (row[0] = 2)' in gml)
-# Selected object row: plain name header, no dropdown, no eye,
-# always expanded + visible so it cannot be trapped collapsed/hidden
-check('selected object forced open+visible', 'var osel = (otl.selected || otl = tl_edit)' in gml and 'var oopen = osel ||' in gml and 'var ovis = osel ||' in gml)
-check('selected object no chevron', 'var rselobj = (row[0] = 0 && (rtl.selected || rtl = tl_edit))' in gml and 'row[0] < 2 && !rselobj' in gml)
-check('selected object no eye', 'if (!rselobj && draw_button_icon("timelinegrapheye"' in gml)
-check('selected object label no toggle', 'if (!rselobj)\n\t\t\t\t\t\ttimeline_graph_object_open[?rkey] = !ropen' in gml and 'var labelx = indentx + (rselobj ? 0 : 16)' in gml)
+check('category chevron, square channel only', 'if (row[0] = 1)' in gml and 'else if (row[0] = 2)' in gml)
+# HCl behaviour: only tl_edit (the selected object) enters the
+# graph rows/channels. Its row is a plain name header with no
+# dropdown or eye, always expanded + visible.
+check('graph objects selected only', 'var graphobjects = instance_exists(tl_edit) ? [tl_edit] : [];' in gml and 'tree_visible_list' not in gml)
+check('selected object forced open+visible', 'var oopen = true;' in gml and 'var ovis = true;' in gml)
+check('selected object no chevron', 'var rselobj = (row[0] = 0);' in gml and 'timeline_graph_object_open' not in gml)
+check('selected object no eye', 'if (!rselobj && draw_button_icon("timelinegrapheye"' in gml and 'timeline_graph_object_visible' not in gml)
+check('selected object label no toggle', 'if (row[0] = 0)\n\t\t\t\t\taction_tl_select_single(rtl)' in gml and 'var labelx = indentx + (rselobj ? 0 : 16)' in gml)
+check('pin cannot restore other object', 'var graphobjects = instance_exists(tl_edit) ? [tl_edit] : [];' in gml and 'while its category is collapsed or hidden' in lang)
+check('channel selection scoped to selected object', 'var anychansel = false;' in gml and 'ds_map_size(timeline_graph_channel_selected) > 0' not in gml)
 check('default theme colours', all(c in gml for c in ['c_level_middle','c_border','c_accent_overlay','c_text_main','c_text_secondary']) and 'c_level_bottom' not in gml)
-check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_color_rgb(13, 47, 44)' not in gml and 'make_color_rgb(24, 224, 208)' not in gml and 'hcl' not in gml.lower().replace('no hcl replica',''))
+check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_color_rgb(13, 47, 44)' not in gml and 'make_color_rgb(24, 224, 208)' not in gml and 'hcl' not in gml.lower().replace('like hcl','').replace('hcl behaviour',''))
 check('default row height', 'var rowh = itemh' in gml)
 check('no custom channels header/ruler', 'LIST_BULLETED_SMALL' not in gml and 'timelinegraphchannels' not in gml and 'spr_marker_playback' not in gml)
 check('value numbers left overlay', 'vallabels[array_length(vallabels)]' in gml and 'draw_label(vtext, plotx + 5' in gml)

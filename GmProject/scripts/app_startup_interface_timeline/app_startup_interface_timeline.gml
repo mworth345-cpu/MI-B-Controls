@@ -82,8 +82,6 @@ function app_startup_interface_timeline()
 	timeline_graph_chan_scroll_goal = 0
 	timeline_graph_panning = false
 	timeline_graph_pan_channels = false
-	timeline_graph_object_open = ds_map_create()
-	timeline_graph_object_visible = ds_map_create()
 	timeline_graph_group_open = ds_map_create()
 	timeline_graph_group_visible = ds_map_create()
 	timeline_graph_channel_visible = ds_map_create()
