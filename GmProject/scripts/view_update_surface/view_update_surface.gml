@@ -116,6 +116,21 @@ function view_update_surface(view, cam)
 		var _mp_start = 0;
 		var _mp_end = timeline_length;
 		var _sig = string(tl_edit) + "|" + string(_mp_end) + "|" + string(_mp_custom) + string(_mp_bent) + string(_mp_ox) + string(_mp_oy) + string(_mp_oz) + string(_mp_keyed_only);
+		// v74 (Brooks): motion path speed stages 1-2. Stage 1
+		// measure (counters). Stage 2 stop re-reading everything
+		// every frame: the relevant-timeline collection + hash
+		// below only reruns when the edit revision, selection,
+		// length or captured settings change. Scrubbing/playing
+		// reuses the cached signature, so no per-frame keyframe
+		// re-reads on a big rig. Any edit bumps the revision
+		// (scene_edit_invalidate), so the path cannot go stale.
+		motion_path_perf_sig_checks++
+		var _mp_sig_key = _sig + "|" + string(scene_edit_revision);
+		if (_mp_sig_key = motion_path_sig_key && motion_path_cache_sig != "")
+			_sig = motion_path_cache_sig
+		else
+		{
+		motion_path_perf_sig_rebuilds++
 		// v52 (Brooks, final-version audit): the signature used
 		// to sum only POS/ROT/BEND/SCA_X keyframe values of every
 		// timeline, so easing/transition edits, Copy/Driver/IK/
@@ -214,10 +229,13 @@ function view_update_surface(view, cam)
 				}
 				for (var _rg = 0; _rg < array_length(_mp_ranges); _rg++)
 					for (var _vid = _mp_ranges[_rg][0]; _vid <= _mp_ranges[_rg][1]; _vid++)
-						_hash = motion_path_sig_mix(_hash, _vals[_vid])
+						{ _hash = motion_path_sig_mix(_hash, _vals[_vid]); motion_path_perf_hash_values++ }
 			}
 		}
 		_sig += "|" + string(array_length(_mp_rel)) + "|" + string(_kf_total) + "|" + string(_pos_sum) + "|" + string(_hash);
+		motion_path_perf_relevant += array_length(_mp_rel)
+		motion_path_sig_key = _mp_sig_key
+		}
 		if (_sig != motion_path_cache_sig)
 		{
 			var _marker_save = timeline_marker;
@@ -275,12 +293,16 @@ function view_update_surface(view, cam)
 				}
 				_sample_frames = _merged;
 			}
+			motion_path_perf_resamples++
+			motion_path_perf_samples += array_length(_sample_frames)
+			var _mp_sample_t0 = current_time;
 			for (var _sfi = 0; _sfi < array_length(_sample_frames); _sfi++)
 			{
 				bake_transform_evaluate(_sample_frames[_sfi], true);
 				motion_path_cache_points[array_length(motion_path_cache_points)] = motion_path_origin_point(tl_edit, _mp_custom, _mp_bent, _mp_ox, _mp_oy, _mp_oz);
 				motion_path_cache_frames[array_length(motion_path_cache_frames)] = _sample_frames[_sfi];
 			}
+			motion_path_perf_sample_ms += current_time - _mp_sample_t0
 			bake_transform_evaluate(_marker_save, true);
 			timeline_marker_previous = _marker_save;
 			motion_path_cache_tl = tl_edit;
@@ -292,6 +314,9 @@ function view_update_surface(view, cam)
 		// change and WITHOUT resampling the scene (two-pointer
 		// merge, cached frames and keyframes both ascending), so
 		// retagging a keyframe never causes the v36 stutter.
+		// v74: tag/keyed map only rescans keyframes after an edit.
+		if (motion_path_tag_revision != scene_edit_revision || motion_path_cache_tag_sig = "")
+		{
 		var _tag_sum = ds_list_size(tl_edit.keyframe_list) * 1000003;
 		for (var _tk = 0; _tk < ds_list_size(tl_edit.keyframe_list); _tk++)
 		{
@@ -317,6 +342,8 @@ function view_update_surface(view, cam)
 				}
 			}
 			motion_path_cache_tag_sig = _tag_sig;
+		}
+		motion_path_tag_revision = scene_edit_revision
 		}
 	}
 

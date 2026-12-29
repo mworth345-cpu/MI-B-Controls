@@ -7,6 +7,7 @@
 
 function tl_value_set()
 {
+	scene_edit_invalidate() // v74/v75: value edit or undo/redo restore
 	if (history_undo)
 	{
 		// Remove keyframes

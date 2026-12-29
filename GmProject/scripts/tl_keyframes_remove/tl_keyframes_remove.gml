@@ -8,6 +8,7 @@ function tl_keyframes_remove()
 	// (view_update_surface also clears the cache outright when
 	// no keyframes are left anywhere, timeline_length = 0).
 	app.motion_path_cache_sig = ""
+	scene_edit_invalidate() // v74/v75
 	app.motion_path_cache_tag_sig = ""
 	
 	with (obj_keyframe) 

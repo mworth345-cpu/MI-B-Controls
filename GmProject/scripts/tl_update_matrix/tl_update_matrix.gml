@@ -865,6 +865,18 @@ function copy_constraint_mark_descendants(tl)
 /// (copy_change_seq) after it last evaluated, which is the
 /// constraint-cycle case (copy object read the target's
 /// previous-frame matrix/bend and trailed it by a frame).
+/// scene_edit_invalidate()
+/// @desc v74/v75: an edit happened. Motion-path signature cache
+/// and playback constraint cache key off this revision, so any
+/// edit (value set, history action incl. undo/redo, timeline
+/// list rebuild, keyframe remove, project reset) makes both
+/// rebuild instead of serving stale poses/paths. Playback and
+/// scrubbing never call this.
+function scene_edit_invalidate()
+{
+	app.scene_edit_revision++
+}
+
 function copy_constraint_is_target_value(vid)
 {
 	// v72: the 13 constraint target values; changing one

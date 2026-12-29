@@ -73,6 +73,16 @@ function app_startup_interface_views()
 	motion_path_cache_sig = ""
 	motion_path_edit_vid = 0 // v29
 	motion_path_cursor_drag = false
+	motion_path_sig_key = "" // v74: revision/settings key for cached signature
+	motion_path_tag_revision = -1 // v74: revision the tag/keyed map was built at
+	motion_path_perf_sig_checks = 0 // v74 measure only
+	motion_path_perf_sig_rebuilds = 0
+	motion_path_perf_relevant = 0
+	motion_path_perf_hash_values = 0
+	motion_path_perf_resamples = 0
+	motion_path_perf_samples = 0
+	motion_path_perf_sample_ms = 0
+	scene_edit_revision = 0 // v74/v75: bumped by edits, never by playback/scrubbing
 	view_control_edit = null
 	view_control_edit_view = null
 	view_control_vec = vec2(0, 0)

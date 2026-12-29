@@ -2091,3 +2091,25 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   crashes Invalid id 0, new walk subtree/part_of cases);
   v69/v58/v59/v33 mirror sims ALL PASS. Not GUI-verified,
   not compiled.
+
+## v74 motion path speed stages 1-2 (code only)
+- Brooks 2026-12-29 approved building both motion path
+  optimisation and constraints cache. This is motion path
+  stages 1-2 from the plan he was shown.
+- Stage 1 measure: counters for signature checks/rebuilds,
+  relevant timelines, hashed values, resamples, samples and
+  sample milliseconds. Internal only, no UI/behaviour change.
+- Stage 2 stop re-reading everything every frame: the
+  relevant-timeline collection and keyframe hash, plus the
+  tag/keyed scan, only rerun when the edit revision,
+  selection, timeline length or captured path settings
+  change. Scrubbing/playing reuses the cached signature.
+- New scene_edit_revision, bumped by scene_edit_invalidate
+  from history_set (actions incl. undo/redo), tl_value_set,
+  tl_update_list, tl_keyframes_remove and project_reset.
+  Playback/scrubbing never bump it, so the path cannot go
+  stale after an edit. Freeze-while-dragging unchanged.
+- Proof: tools/v74_motion_path_speed_sim.py ALL PASS (120
+  scrub frames = 1 rebuild/resample/tag scan, edit rebuilds
+  once, random edit/scrub never serves stale signature).
+  Not GUI-verified, not compiled.

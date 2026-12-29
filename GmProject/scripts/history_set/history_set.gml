@@ -7,6 +7,7 @@ function history_set(script)
 	var hobj;
 	
 	history_pop()
+	scene_edit_invalidate() // v74/v75
 	history_push()
 	
 	log("Action", script_get_name(script))

@@ -27,6 +27,7 @@ function tl_update_list()
 		ds_list_clear(tree_list_filter)
 		ds_list_clear(project_timeline_list)
 		app.copy_constraint_cache_dirty = true // v72: timeline set/order may have changed
+		scene_edit_invalidate() // v74/v75
 		level = -1
 		indent_level = -1
 	}
