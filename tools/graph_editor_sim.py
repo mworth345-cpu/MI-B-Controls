@@ -171,5 +171,51 @@ check('flat early-return bypassed for custom', ease_gml.index('graph_curve_is_cu
 check('seed only one channel', 'kf0.value[base] = 1' in curve and 'TRANSITION] =' not in curve)
 check('auto selected channel only', 'abase = graph_curve_base(channels[aci][1] * 3 + channels[aci][2])' in gml)
 check('undo spans both segment ends', 'gidx2, gbase + 3' in gml and 'entry[0] < ds_list_size' in (root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text())
+
+# ---- Split: insert key mid-curve preserves shape ----
+def split_seg(x0,x1,v0,v1,rdx,rdy,ldx,ldy,pos):
+    # Mirror graph_curve_split: solve x(u)=pos, de Casteljau
+    ln=x1-x0; rdx=max(0,min(ln,rdx)); ldx=max(-ln,min(0,ldx))
+    p1x,p1y,p2x,p2y=x0+rdx,v0+rdy,x1+ldx,v1+ldy
+    lo,hi,u=0,1,(pos-x0)/ln
+    for _ in range(24):
+        u=(lo+hi)/2; w=1-u
+        cx=w**3*x0+3*w*w*u*p1x+3*w*u*u*p2x+u**3*x1
+        lo,hi=(u,hi) if cx<pos else (lo,u)
+    L=lambda a,b: a+(b-a)*u
+    q0x,q0y,q1x,q1y,q2x,q2y=L(x0,p1x),L(v0,p1y),L(p1x,p2x),L(p1y,p2y),L(p2x,x1),L(p2y,v1)
+    r0x,r0y,r1x,r1y=L(q0x,q1x),L(q0y,q1y),L(q1x,q2x),L(q1y,q2y)
+    sx,sy=L(r0x,r1x),L(r0y,r1y)
+    # (kf0 right, new value, new left, new right, kf1 left)
+    return (q0x-x0,q0y-v0),sy,(r0x-sx,r0y-sy),(r1x-sx,r1y-sy),(q2x-x1,q2y-v1)
+def split_shape_ok(x0,x1,v0,v1,h,pos):
+    (rh,sv,lh,rh2,lh1)=split_seg(x0,x1,v0,v1,*h,pos)
+    for f in range(x0,x1+1):
+        orig=eval_seg(x0,x1,v0,v1,*h,(f-x0)/(x1-x0))
+        if f<=pos: got=eval_seg(x0,pos,v0,sv,rh[0],rh[1],lh[0],lh[1],(f-x0)/(pos-x0))
+        else: got=eval_seg(pos,x1,sv,v1,rh2[0],rh2[1],lh1[0],lh1[1],(f-pos)/(x1-pos))
+        if abs(orig-got)>1e-4: return False
+    return True
+check('split preserves shape ease', split_shape_ok(0,40,0,80,(6,0,-6,-80),17))
+check('split preserves shape overshoot handles', split_shape_ok(0,30,10,-20,(20,60,-2,50),11))
+check('split preserves flat overshoot', split_shape_ok(0,30,5,5,(10,30,-10,30),15))
+check('split near ends', split_shape_ok(0,40,0,80,(6,0,-6,-80),1) and split_shape_ok(0,40,0,80,(6,0,-6,-80),39))
+# Double split: split left half again, whole curve still identical
+(rh,sv,lh,rh2,lh1)=split_seg(0,40,0,80,6,0,-6,-80,20)
+check('double split preserves shape', split_shape_ok(0,20,0,sv,(rh[0],rh[1],lh[0],lh[1]),7) and split_shape_ok(20,40,sv,80,(rh2[0],rh2[1],lh1[0],lh1[1]),31))
+# Inserted value sits on the original curve
+check('split value on curve', abs(split_seg(0,40,0,80,6,0,-6,-80,17)[1]-eval_seg(0,40,0,80,6,0,-6,-80,17/40))<1e-4)
+# Source wiring: split only on user insert paths, restore on destroy
+add_gml=(root/'GmProject/scripts/tl_keyframe_add/tl_keyframe_add.gml').read_text()
+check('split opt-in arg', 'splitcurve = false' in add_gml and 'graph_curve_split(splitkf0, kf, splitkf1)' in add_gml)
+for f in ['action_tl_keyframe_create','action_tl_keyframes_create','tl_value_set_start','tl_value_set']:
+    src=(root/f'GmProject/scripts/{f}/{f}.gml').read_text()
+    check('split wired '+f, 'null, true)' in src)
+for f in ['tl_keyframes_paste','history_restore_keyframes','action_tl_keyframes_load_file']:
+    src=(root/f'GmProject/scripts/{f}/{f}.gml').read_text()
+    check('split not in '+f, 'null, true)' not in src)
+check('split resets stale graph data', 'kfnew.value[cbase] = 0' in curve and 'kfnew.value[base] = 1' in curve)
+check('split restore guard', 'graph_curve_split_restore(id)' in (root/'GmProject/scripts/keyframe_event_destroy/keyframe_event_destroy.gml').read_text() and 'abs(entry[0].value[entry[1]] - entry[3])' in curve and 'list[|index - 1] != kf0' in curve)
+check('split brace balance', curve.count('{')==curve.count('}') and add_gml.count('{')==add_gml.count('}'))
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

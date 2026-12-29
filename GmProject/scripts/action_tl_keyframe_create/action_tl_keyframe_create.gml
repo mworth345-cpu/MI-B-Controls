@@ -45,7 +45,7 @@ function action_tl_keyframe_create(timeline, position)
 		with (tl)
 		{
 			tl_select()
-			kf = tl_keyframe_add(pos)
+			kf = tl_keyframe_add(pos, null, true)
 			update_matrix = true
 			tl_update_matrix()
 		}

@@ -33,7 +33,7 @@ function tl_value_set()
 		// Add keyframes
 		for (var k = 0; k < history_data.kf_add_amount; k++)
 			with (save_id_find(history_data.kf_add_tl_save_id[k]))
-				tl_keyframe_add(history_data.kf_add_pos[k])
+				tl_keyframe_add(history_data.kf_add_pos[k], null, true)
 		
 		// Restore keyframes
 		for (var k = 0; k < history_data.kf_set_amount; k++)

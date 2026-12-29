@@ -28,7 +28,7 @@ function tl_value_set_start(script, combine)
 			keyframe_current.edit = true
 		else
 		{
-			var newkf = tl_keyframe_add(app.timeline_marker);
+			var newkf = tl_keyframe_add(app.timeline_marker, null, true);
 			newkf.created = true
 			newkf.edit = true
 			combine = false

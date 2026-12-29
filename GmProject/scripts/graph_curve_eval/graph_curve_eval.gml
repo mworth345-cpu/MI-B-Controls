@@ -128,3 +128,121 @@ function graph_curve_eval_segment(kf0, kf1, vid, t)
 	var w2 = 1 - u;
 	return w2 * w2 * w2 * v0 + 3 * w2 * w2 * u * p1y + 3 * w2 * u * u * p2y + u * u * u * v1
 }
+
+function graph_curve_vid(channel)
+{
+	if (channel < 9)
+		return e_value.POS_X + channel
+	return e_value.BEND_ANGLE_X + (channel - 9)
+}
+
+/// Split: a keyframe inserted between kf0 and kf1 keeps the
+/// exact curve shape (Blender insert-key). For every channel
+/// custom on kf0, the cubic is subdivided at the inserted
+/// frame (de Casteljau): kf0's right handle and kf1's left
+/// handle shrink to the subdivided handles, the new keyframe
+/// gets the curve value at its frame plus its own left/right
+/// handles and MODE 1, so both halves together draw and play
+/// identically to the original segment. Channels inheriting
+/// the stock transition are untouched. The old neighbour
+/// handle values are stashed on the new keyframe so removing
+/// it (undo of the insert, or deleting it) restores the
+/// original segment exactly, unless the handles were edited
+/// since (see graph_curve_split_restore).
+function graph_curve_split(kf0, kfnew, kf1)
+{
+	// Fresh keyframes copy the timeline's current values, which
+	// can carry stale GRAPH data; start from inherit everywhere
+	// and let the split fill in the custom channels.
+	for (var c = 0; c < 12; c++)
+	{
+		var cbase = graph_curve_base(c);
+		kfnew.value[cbase] = 0
+		kfnew.value[cbase + 1] = 0
+		kfnew.value[cbase + 2] = 0
+		kfnew.value[cbase + 3] = 0
+		kfnew.value[cbase + 4] = 0
+	}
+	var entries = [];
+	var x0 = kf0.position, x1 = kf1.position;
+	var len = x1 - x0;
+	if (len <= 0 || kfnew.position <= x0 || kfnew.position >= x1)
+		return 0
+	for (var channel = 0; channel < 12; channel++)
+	{
+		if (!graph_curve_is_custom(kf0, channel))
+			continue
+		var vid = graph_curve_vid(channel);
+		var base = graph_curve_base(channel);
+		var v0 = kf0.value[vid], v1 = kf1.value[vid];
+		var h = graph_curve_handles(kf0, kf1, vid);
+		var p1x = x0 + h[0], p1y = v0 + h[1];
+		var p2x = x1 + h[2], p2y = v1 + h[3];
+		// Solve x(u) = inserted frame (monotonic, see evaluator)
+		var lo = 0, hi = 1, u = (kfnew.position - x0) / len;
+		for (var i = 0; i < 24; i++)
+		{
+			u = (lo + hi) / 2
+			var w = 1 - u;
+			var cx = w * w * w * x0 + 3 * w * w * u * p1x + 3 * w * u * u * p2x + u * u * u * x1;
+			if (cx < kfnew.position)
+				lo = u
+			else
+				hi = u
+		}
+		// De Casteljau subdivision at u
+		var q0x = lerp(x0, p1x, u), q0y = lerp(v0, p1y, u);
+		var q1x = lerp(p1x, p2x, u), q1y = lerp(p1y, p2y, u);
+		var q2x = lerp(p2x, x1, u), q2y = lerp(p2y, v1, u);
+		var r0x = lerp(q0x, q1x, u), r0y = lerp(q0y, q1y, u);
+		var r1x = lerp(q1x, q2x, u), r1y = lerp(q1y, q2y, u);
+		var sx = lerp(r0x, r1x, u), sy = lerp(r0y, r1y, u);
+		entries[array_length(entries)] = [kf0, base + 1, kf0.value[base + 1], q0x - x0]
+		entries[array_length(entries)] = [kf0, base + 2, kf0.value[base + 2], q0y - v0]
+		entries[array_length(entries)] = [kf1, base + 3, kf1.value[base + 3], q2x - x1]
+		entries[array_length(entries)] = [kf1, base + 4, kf1.value[base + 4], q2y - v1]
+		kf0.value[base + 1] = q0x - x0
+		kf0.value[base + 2] = q0y - v0
+		kf1.value[base + 3] = q2x - x1
+		kf1.value[base + 4] = q2y - v1
+		kfnew.value[vid] = sy
+		kfnew.value[base] = 1
+		kfnew.value[base + 1] = r1x - sx
+		kfnew.value[base + 2] = r1y - sy
+		kfnew.value[base + 3] = r0x - sx
+		kfnew.value[base + 4] = r0y - sy
+	}
+	if (array_length(entries) > 0)
+		kfnew.graph_split_restore = [kf0, kf1, entries]
+	return 0
+}
+
+/// Removing a keyframe that split a curve restores the
+/// neighbours' original handles, but only while they are
+/// still its immediate neighbours and their handles still
+/// hold the split-written values; any handle edit since the
+/// insert wins and nothing is restored.
+function graph_curve_split_restore(kf)
+{
+	if (!is_array(kf.graph_split_restore))
+		return 0
+	var data = kf.graph_split_restore;
+	var kf0 = data[0], kf1 = data[1], entries = data[2];
+	if (!instance_exists(kf0) || !instance_exists(kf1) || !instance_exists(kf.timeline))
+		return 0
+	var list = kf.timeline.keyframe_list;
+	var index = ds_list_find_index(list, kf);
+	if (index <= 0 || index >= ds_list_size(list) - 1)
+		return 0
+	if (list[|index - 1] != kf0 || list[|index + 1] != kf1)
+		return 0
+	for (var i = 0; i < array_length(entries); i++)
+	{
+		var entry = entries[i];
+		if (!is_real(entry[0].value[entry[1]]) || abs(entry[0].value[entry[1]] - entry[3]) > 0.000001)
+			return 0
+	}
+	for (var i = 0; i < array_length(entries); i++)
+		entries[i][0].value[entries[i][1]] = entries[i][2]
+	return 0
+}

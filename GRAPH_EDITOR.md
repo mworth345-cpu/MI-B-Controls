@@ -71,7 +71,20 @@ default Mine-imator timeline look (theme colours, default list
 width and row height) with the graph icons/layout added, no HCl
 replica styling. Caveats: stock/Vexel ignore GRAPH_* values and
 fall back to the shared transition (Bake Graph Curves is a later
-stage); inserting a keyframe mid-curve does not split the curve
-yet; handle types (aligned/vector/free), box select and
+stage); handle types (aligned/vector/free), box select and
 multi-key dragging are later stages. Sims ALL PASS, not compiled
 per Brooks's gate; his editor check is the finish line.
+
+Split pass (Brooks asked): inserting a keyframe inside a custom
+segment subdivides the cubic exactly (de Casteljau), so the
+curve shape is preserved: neighbour handles shrink, the new
+keyframe gets the curve value at its frame plus its own
+left/right handles and MODE 1, per custom channel only;
+inherit channels untouched. Wired into user insert paths only
+(keyframe create, create-at-marker, edit-at-marker auto-create
+and their redo), not paste/load/move. Removing the inserted
+keyframe (undo or delete) restores the neighbours' original
+handles while they are still adjacent and unedited since.
+Sims ALL PASS including shape preservation, flat overshoot,
+near-end and double splits. Not compiled; Brooks's editor
+check is the finish line.

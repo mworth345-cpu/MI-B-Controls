@@ -26,7 +26,7 @@ function action_tl_keyframes_create()
 			{
 				with (save_id_find(tl_create_save_id[t]))
 				{
-					tl_keyframe_add(other.marker_pos)
+					tl_keyframe_add(other.marker_pos, null, true)
 					tl_update_values()
 				}
 			}
@@ -46,7 +46,7 @@ function action_tl_keyframes_create()
 			if (!selected || (keyframe_current && keyframe_current.position = app.timeline_marker))
 				continue
 			
-			var kf = tl_keyframe_add(app.timeline_marker);
+			var kf = tl_keyframe_add(app.timeline_marker, null, true);
 			hobj.tl_create_save_id[hobj.tl_create_amount] = save_id
 			hobj.tl_create_index[hobj.tl_create_amount] = ds_list_find_index(keyframe_list, kf)
 			hobj.tl_create_amount++
