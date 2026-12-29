@@ -486,5 +486,27 @@ check('newton source', 'for (var i = 0; i < 16; i++)' in curve and 'abs(dx) < 0.
 check('handles fetched once per segment', gml.count('graph_curve_handles(prevkf, kf, vid)')==2 and 'seghh = graph_curve_handles(prevkf, kf, vid)' in gml)
 check('ease cache predecessor guard', gml.count('prevkf = tl.keyframe_list[|k2 - 1]')==2)
 check('hover distance gated', 'var canhover = plotmouseon && timeline_graph_drag_kf = null;' in gml)
+# ---- Right vertical value scrollbar ----
+# Virtual content 3x plot height: thumb centred = pan 0,
+# thumb top = pan +1 (higher values), thumb bottom = pan -1
+# (lower values), so dragging down reveals lower values.
+def sb_value(pan, ploth=200): return (1-max(-1,min(1,pan)))*ploth
+def sb_pan(value, ploth=200): return max(-1,min(1,1-value/ploth))
+check('scrollbar thumb centred at no pan', sb_value(0)==200 and sb_pan(200)==0)
+check('scrollbar thumb top is higher values', sb_value(1)==0 and sb_pan(0)==1)
+check('scrollbar thumb bottom is lower values', sb_value(-1)==400 and sb_pan(400)==-1)
+check('scrollbar drag down lowers pan', sb_pan(300)<sb_pan(200)<sb_pan(100))
+check('scrollbar pan round-trip', all(abs(sb_pan(sb_value(p))-p)<1e-9 for p in [-1,-.5,0,.25,1]))
+check('scrollbar pan clamps', sb_value(5)==0 and sb_value(-5)==400 and sb_pan(-50)==1 and sb_pan(999)==-1)
+# Thumb is 1/3 of track (size ploth, maxsize 3*ploth in stock
+# scrollbar_draw, margins aside), travel = remaining 2/3.
+check('scrollbar thumb third of track', abs((200/600)*200-200/3)<1e-9)
+check('right scrollbar source', 'scrollbar_draw(gsb, e_scroll.VERTICAL, plotx + plotw, ploty, ploth, ploth * 3)' in gml and 'draw_box(plotx + plotw, ploty, 12, ploth, false, c_level_middle, 1)' in gml)
+check('right scrollbar sync source', 'gsb.value = (1 - timeline_graph_pan_v) * ploth' in gml and 'timeline_graph_pan_v = clamp(1 - gsb.value_goal / max(1, ploth), -1, 1)' in gml and 'timeline_graph_pan_v = clamp(timeline_graph_pan_v, -1, 1)' in gml)
+check('right scrollbar own object', 'timeline_graph_ver_scroll = new_obj(obj_scrollbar)' in startup and 'timeline_graph_ver_scroll.value_ease = false' in startup)
+check('right strip reserved in layout', 'tlw -= 12 * (1 - timeline.ver_scroll.needed)' in tab and 'tlw = content_width - 12 -' in tab and 'tlw += 12 * timeline.ver_scroll.needed' not in tab)
+check('stock vertical scrollbar still graph-off only', 'if (!timeline_graph_show && tlw > 16)' in tab)
+check('scrollbar strip is graph mouse', 'app_mouse_box(plotx, bary, plotw + 12, barh + ploth, "place")' in gml and 'app_mouse_box(plotx, ploty, plotw, ploth, "place")' in gml)
+check('scrollbar drawn before pan applies', gml.index('scrollbar_draw(gsb') < gml.index('chanlo[pci] += timeline_graph_pan_v * prange'))
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

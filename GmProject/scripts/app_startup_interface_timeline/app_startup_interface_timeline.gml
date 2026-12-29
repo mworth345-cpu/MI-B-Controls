@@ -78,6 +78,8 @@ function app_startup_interface_timeline()
 	timeline_graph_normalize = false // shared value axis; toggle for independent per-channel ranges
 	timeline_graph_fullscreen = false // Pop: hide channel panel, plot takes full width
 	timeline_graph_pan_v = 0
+	timeline_graph_ver_scroll = new_obj(obj_scrollbar) // right-side graph value scrollbar
+	timeline_graph_ver_scroll.value_ease = false // pan_v is the source of truth, thumb follows it exactly
 	timeline_graph_chan_scroll = 0
 	timeline_graph_chan_scroll_goal = 0
 	timeline_graph_panning = false

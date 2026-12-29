@@ -79,12 +79,14 @@ function tab_timeline()
 	// Graph mode reuses this default timeline layout (bar, list,
 	// keyframe area, marker and scrollbars). It only swaps the
 	// list rows for channels and the keyframe area for curves.
-	// No vertical timeline scrollbar in graph mode, so the plot
-	// takes that strip; Pop expands the same layout full width.
+	// The stock vertical timeline scrollbar is replaced in
+	// graph mode by the graph value scrollbar, so its 12px
+	// strip at the right is always reserved for that; Pop
+	// expands the same layout full width (minus the strip).
 	var graphfull = timeline_graph_show && timeline_graph_fullscreen;
 	if (timeline_graph_show)
 	{
-		tlw += 12 * timeline.ver_scroll.needed
+		tlw -= 12 * (1 - timeline.ver_scroll.needed)
 		barw = tlw + (tlx - barx)
 		listh = tlh
 		if (graphfull)
@@ -93,7 +95,7 @@ function tab_timeline()
 			listw = 0
 			barx = content_x
 			tlx = content_x
-			tlw = content_width - ((tab.panel = panel_map[?"left"] || tab.panel = panel_map[?"left_secondary"]) ? 5 : 0)
+			tlw = content_width - 12 - ((tab.panel = panel_map[?"left"] || tab.panel = panel_map[?"left_secondary"]) ? 5 : 0)
 			barw = tlw
 		}
 		markerbarx = tlx

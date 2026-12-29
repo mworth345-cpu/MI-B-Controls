@@ -6,8 +6,12 @@
 /// and the keyframe area becomes curves with value numbers down
 /// its left side. The previous icon toolbar (help, normalize,
 /// auto, fit, pop) sits at the right end of the default frame
-/// bar, whose ruler labels/ticks reserve that space, so nothing
-/// overlaps. Pop expands the default layout full width and
+/// bar, and a vertical value scrollbar sits in a reserved
+/// 12px strip at the right of the plot (thumb centred = no
+/// pan, drag down = lower values; wheel/middle-drag pan and
+/// the thumb stay in sync, pan clamped to one range each way).
+/// The frame bar's ruler labels/ticks reserve the toolbar
+/// space, so nothing overlaps. Pop expands the default layout full width and
 /// hides the channel list.
 /// Only the selected object (tl_edit) appears in the graph,
 /// like HCl: selecting another object replaces the channel
@@ -45,7 +49,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 
 	// Mouse over the graph parts only (plot, frame bar, channel
 	// list), not the default search/filter above the channels.
-	var mouseinplot = app_mouse_box(plotx, bary, plotw, barh + ploth, "place");
+	// +12: the right scrollbar strip is part of the graph too
+	var mouseinplot = app_mouse_box(plotx, bary, plotw + 12, barh + ploth, "place");
 	var mouseinchannels = (chanw > 0 && app_mouse_box(chanx, listy, chanw, listh, "place"));
 	content_mouseon = (mouseinplot || mouseinchannels) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
 
@@ -435,6 +440,29 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 		timeline.hor_scroll.value_goal = timeline.hor_scroll.value
 	}
+
+	// Right vertical scrollbar for the value axis, in the 12px
+	// strip tab_timeline reserves. The virtual content is three
+	// plot heights tall: thumb centred = no pan, thumb at the
+	// top = panned one full value range up (higher values),
+	// thumb at the bottom = one full range down (lower values),
+	// so dragging the thumb down reveals lower values like a
+	// normal scrollbar. pan_v is clamped to that range and is
+	// the source of truth: wheel/middle-drag pan moves the
+	// thumb, dragging/page-clicking the thumb moves pan_v.
+	// (Wheel over the strip is handled by the graph wheel pan
+	// above; tab_timeline keeps scroll focus on the stock
+	// scrollbar, so scrollbar_draw does not also wheel it.)
+	timeline_graph_pan_v = clamp(timeline_graph_pan_v, -1, 1)
+	var gsb = timeline_graph_ver_scroll;
+	if (!(window_busy = "scrollbar" && window_focus = string(gsb)))
+	{
+		gsb.value = (1 - timeline_graph_pan_v) * ploth
+		gsb.value_goal = gsb.value
+	}
+	draw_box(plotx + plotw, ploty, 12, ploth, false, c_level_middle, 1)
+	scrollbar_draw(gsb, e_scroll.VERTICAL, plotx + plotw, ploty, ploth, ploth * 3)
+	timeline_graph_pan_v = clamp(1 - gsb.value_goal / max(1, ploth), -1, 1)
 
 	// Vertical pan as a fraction of each channel's own range, so
 	// independent graphs pan together without sharing a scale.

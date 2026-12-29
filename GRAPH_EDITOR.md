@@ -206,3 +206,24 @@ is inactive. Point/handle boxes only draw with their centre
 inside the plot. Sims ALL PASS including screenshot-geometry
 left samples, edge crossing, right/top/bottom and corner clips.
 Not compiled; Brooks's editor check is the finish line.
+
+Right scrollbar pass (Brooks: "add a scroll bar to the
+right"): graph mode now has a stock-style vertical value
+scrollbar in a reserved 12px strip at the right of the plot
+(tab_timeline always reserves the strip in graph mode, Pop
+included, so the layout does not jump when the stock list
+scrollbar appears/disappears; the stock vertical scrollbar
+itself stays graph-off only). Virtual content is three plot
+heights: thumb centred = no pan, thumb top = panned one full
+value range up (higher values), thumb bottom = one full range
+down (lower values), so dragging the thumb down reveals lower
+values like a normal scrollbar. Page-clicking the track jumps
+too. pan_v is clamped to one range each way (wheel and
+middle-drag pan were unbounded before) and stays the source
+of truth: wheel over the plot or the strip and middle-drag
+pan move the thumb, thumb drag/page moves pan_v, Fit recentres
+it. Dedicated timeline_graph_ver_scroll object, so the stock
+timeline list scroll position is untouched. Sims ALL PASS
+including thumb centre/top/bottom mapping, drag-down-lowers,
+round-trip and clamp checks. Not compiled; Brooks's editor
+check is the finish line.
