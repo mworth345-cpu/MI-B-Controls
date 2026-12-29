@@ -1999,3 +1999,22 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   v52, v50, v67, copy transform/rotation/offset/undo, Bend IK,
   MICB import, v22, bake and motion paths sims ALL PASS.
   Not GUI-verified, not compiled.
+
+## v69 mirror buttons function (code only)
+- Brooks 2026-12-29: mirror UI worked but mirror did not
+  function. Actions were secondary functions inside the tab
+  files wired through the draw_button_icon return value, and
+  rotation mirror only negated the edited timeline's own
+  ROT_Y/Z, often 0 on a character root, so nothing visibly
+  happened.
+- Fix: both mirror actions are registered scripts passed to
+  draw_button_icon as the click script, like the copy/paste/
+  reset cluster. Rotation mirror applies to the edited
+  timeline's whole subtree (children and body parts, via
+  parent/part_of) and also negates BEND_ANGLE_Y/Z, so a
+  posed character mirrors as a pose. One undo entry;
+  selection and keyframe selection restored afterwards.
+  Position mirror semantics unchanged (POS_X negates).
+- Proof: tools/v69_mirror_functioning_sim.py ALL PASS;
+  v58/v59/v33 mirror sims updated, ALL PASS. Not
+  GUI-verified, not compiled.

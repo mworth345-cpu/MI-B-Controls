@@ -14,8 +14,7 @@ function tab_frame_editor_rotation()
 	// v59: fade with cluster. buttons() returns section hover alpha
 	// captured before drawing (microani_arr overwritten after).
 	draw_set_alpha(buttons_alpha)
-	if (draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v22rotationmirrortip"))
-		action_tl_frame_rot_mirror()
+	draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, action_tl_frame_rot_mirror, false, "v22rotationmirrortip")
 	draw_set_alpha(1)
 	dy += 26
 	
@@ -59,19 +58,3 @@ function tab_frame_editor_rotation()
 	context_menu_group_temp = null
 }
 
-/// action_tl_frame_rot_mirror()
-/// @desc v22: mirror rotation values across the YZ plane (left-right
-/// mirror): ROT_X is kept, ROT_Y and ROT_Z are negated. This is the
-/// same rule the v17 mirror-X paste used for ROT (component i negates
-/// when exactly one of the other two axes is mirrored), applied to the
-/// stored values regardless of the Z-up display swap. Applies to the
-/// selected timelines / selected keyframes exactly like editing the
-/// rotation fields, as ONE undo entry (combine off, own par_script so
-/// a following rotation drag cannot merge into it).
-function action_tl_frame_rot_mirror()
-{
-	tl_value_set_start(action_tl_frame_rot_mirror, false)
-	tl_value_set(e_value.ROT_Y, -1, false, true)
-	tl_value_set(e_value.ROT_Z, -1, false, true)
-	tl_value_set_done()
-}

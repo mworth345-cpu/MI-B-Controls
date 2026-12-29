@@ -19,17 +19,17 @@ chk("pos+rot mirror = full YZ mirror", pos_mirror((5,-3,12))==(-5,-3,12) and rot
 
 # same icon format as rotation button: size, spot, icon, alpha handling
 chk("same icon format as rotation",
-    'draw_button_icon("frameeditorpositionmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v58positionmirrortip")' in pos
-    and 'draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY' in rot)
+    'draw_button_icon("frameeditorpositionmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, action_tl_frame_pos_mirror, false, "v58positionmirrortip")' in pos
+    and 'draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, action_tl_frame_rot_mirror' in rot)
 block = pos[pos.index("v58 Mirror-values"):pos.index("dy += 26")]
 chk("fades with cluster, restored after", "draw_set_alpha(buttons_alpha)" in block and block.count("draw_set_alpha(1)")==1)
 chk("button after cluster, before fields",
     pos.index("tab_frame_editor_buttons()") < pos.index("frameeditorpositionmirror") < pos.index("textfield_group_add"))
-chk("action wired", "action_tl_frame_pos_mirror()" in pos)
-act = pos[pos.index("function action_tl_frame_pos_mirror"):]
+chk("action wired as click script", "action_tl_frame_pos_mirror, false" in pos)
+act = (root/"GmProject/scripts/action_tl_frame_pos_mirror/action_tl_frame_pos_mirror.gml").read_text()
 chk("one undo entry, combine off", "tl_value_set_start(action_tl_frame_pos_mirror, false)" in act and "tl_value_set_done()" in act)
 chk("negates POS_X only", "tl_value_set(e_value.POS_X, -1, false, true)" in act
-    and "POS_Y" not in act and "POS_Z" not in act)
+    and "tl_value_set(e_value.POS_Y" not in act and "tl_value_set(e_value.POS_Z" not in act)
 chk("tooltip language key", '"v58/": {' in lang and '"positionmirrortip": "Mirror position values across the YZ plane: X flips sign, Y and Z stay. One undo step."' in lang)
 chk("brace balance", pos.count("{")==pos.count("}"))
 print("ALL PASS" if not fails else f"FAILURES {fails}")

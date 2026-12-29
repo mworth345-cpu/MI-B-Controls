@@ -55,8 +55,7 @@ chk("mirror no longer fades with microani hover",
 chk("mirror fades with cluster alpha (v59)", "draw_set_alpha(buttons_alpha)" in mirror_block)
 chk("alpha restored after mirror", mirror_block.count("draw_set_alpha(1)") == 1)
 chk("mirror button itself unchanged (pos/icon/tip/action)",
-    'draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v22rotationmirrortip")' in rot
-    and "action_tl_frame_rot_mirror()" in rot)
+    'draw_button_icon("frameeditorrotationmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, action_tl_frame_rot_mirror, false, "v22rotationmirrortip")' in rot)
 chk("brace balance", rot.count("{") == rot.count("}"))
 print("ALL PASS" if not fails else f"FAILURES {fails}")
 sys.exit(1 if fails else 0)

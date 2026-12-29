@@ -13,8 +13,7 @@ function tab_frame_editor_position()
 	// 2026-12-28): icon only, 24x24, same header spot, tooltip only,
 	// fades with cluster like other icons (v59).
 	draw_set_alpha(buttons_alpha)
-	if (draw_button_icon("frameeditorpositionmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, null, false, "v58positionmirrortip"))
-		action_tl_frame_pos_mirror()
+	draw_button_icon("frameeditorpositionmirror", dx + dw - 108, dy, 24, 24, false, icons.MIRROR_HORIZONTALLY, action_tl_frame_pos_mirror, false, "v58positionmirrortip")
 	draw_set_alpha(1)
 	dy += 26
 	
@@ -46,17 +45,3 @@ function tab_frame_editor_position()
 	context_menu_group_temp = null
 }
 
-/// action_tl_frame_pos_mirror()
-/// @desc v58: mirror position values across the YZ plane (left-right
-/// mirror): POS_X is negated, POS_Y and POS_Z are kept. Counterpart
-/// of the v22 rotation mirror (which negates ROT_Y/ROT_Z), using the
-/// same rule the mirror-X paste uses for POS. Applies to the selected
-/// timelines / selected keyframes exactly like editing the position
-/// fields, as ONE undo entry (combine off, own par_script so a
-/// following position drag cannot merge into it).
-function action_tl_frame_pos_mirror()
-{
-	tl_value_set_start(action_tl_frame_pos_mirror, false)
-	tl_value_set(e_value.POS_X, -1, false, true)
-	tl_value_set_done()
-}
