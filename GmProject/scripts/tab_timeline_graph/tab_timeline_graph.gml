@@ -151,6 +151,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		if (array_length(rows) = 0)
 			draw_label(text_get("timelinegraphselect"), chanx + 8, listy + 16, fa_left, fa_middle, gdim, 1, font_value)
 		timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll, 0, max(0, chancontent - listh))
+		clip_begin(chanx, listy, chanw, max(1, listh))
 		for (var r = 0; r < array_length(rows); r++)
 		{
 			var ry = listy + r * rowh - timeline_graph_chan_scroll;
@@ -225,6 +226,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					timeline_graph_channel_visible[?rkey] = !rvis
 			}
 		}
+		clip_end()
 		if (chancontent > listh)
 		{
 			var thumbh = max(16, listh * listh / chancontent);
@@ -340,6 +342,12 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	vmin += timeline_graph_pan_v * (vmax - vmin)
 	vmax += timeline_graph_pan_v * (vmax - vmin)
 
+	// Everything plot-shaped is clipped to the plot rect:
+	// curve/handle/point values can exceed the shown range
+	// (overshoot, value pan) and must not paint past the
+	// timeline over the viewport or panels around it.
+	clip_begin(plotx, ploty, plotw, ploth)
+
 	// Grid in the default keyframe area, faint so curves
 	// stand out (low alpha over the plot background). Frame numbers/ticks are
 	// already on the default frame bar above; vertical lines use
@@ -439,7 +447,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					}
 					var cx2 = prevx + (px - prevx) * tt;
 					var cy2 = ploty + ploth - (cv - lo2) / (hi2 - lo2) * ploth;
-					draw_line_ext(max(sx, plotx), sy, min(cx2, plotx + plotw), cy2, col, alpha)
+					draw_line_ext(sx, sy, cx2, cy2, col, alpha)
 					sx = cx2; sy = cy2
 				}
 				// Absolute handles for THIS channel only: right
@@ -458,7 +466,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					draw_line_ext(px, py, h2x, h2y, col, .55 * alpha)
 					draw_box(h1x - 2, h1y - 2, 5, 5, false, gtext, custom ? alpha : .6 * alpha)
 					draw_box(h2x - 2, h2y - 2, 5, 5, false, gtext, custom ? alpha : .6 * alpha)
-					if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_y >= ploty)
+					if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_x <= plotx + plotw && mouse_y >= ploty && mouse_y <= ploty + ploth)
 					{
 						if (app_mouse_box(h1x - 6, h1y - 6, 12, 12, "place"))
 						{
@@ -476,7 +484,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			if (px >= plotx - 8 && px <= plotx + plotw + 8)
 			{
 				draw_box(px - 2, py - 2, 5, 5, false, kf.selected ? gaccent : col, alpha)
-				if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_y >= ploty && app_mouse_box(px - 6, py - 6, 12, 12, "place"))
+				if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_x <= plotx + plotw && mouse_y >= ploty && mouse_y <= ploty + ploth && app_mouse_box(px - 6, py - 6, 12, 12, "place"))
 				{
 					grabkf = kf; grabkf2 = null; grabtl = tl; grabvid = vid; grabci = ci2; grabhandle = -1
 				}
@@ -491,6 +499,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		if (lastx != null && lastx < plotx + plotw)
 			draw_line_ext(max(lastx, plotx), lasty, plotx + plotw, lasty, col, alpha)
 	}
+	clip_end()
 
 	// Start a drag: snapshot old values for one undo entry, freeze
 	// the channel range so the point tracks the mouse exactly.
@@ -647,6 +656,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// Value numbers down the left of the plot, over the curves
 	// so they stay readable. Playhead and ruler clicks are the
 	// default timeline marker/bar, already drawn by tab_timeline.
+	clip_begin(plotx, ploty, plotw, ploth)
 	draw_set_font(font_caption)
 	for (var vi = 0; vi < array_length(vallabels); vi++)
 	{
@@ -655,5 +665,6 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		draw_box(plotx + 2, vy - 7, string_width(vtext) + 6, 14, false, c_level_middle, .85)
 		draw_label(vtext, plotx + 5, vy, fa_left, fa_middle, gdim, 1, font_caption)
 	}
+	clip_end()
 	return 0
 }

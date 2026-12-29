@@ -120,3 +120,15 @@ dims the current object's curves or hides its handles. With no
 selected object the graph shows the select-a-timeline label and
 no curves. Sims ALL PASS, not compiled; Brooks's editor check
 is the finish line.
+
+Clip pass (Brooks screenshot: curve painting past the timeline
+over the viewport/panels): grid, curves, handles, points and
+value labels are now drawn inside native clip_begin/clip_end
+(same as stock draw_bezier_graph) cut to the plot rect, and
+channel rows are clipped to the list area, so overshoot or
+value pan can no longer paint outside the timeline. The old
+segment x-clamp that bent slopes at the plot edges is gone
+(the clip cuts exactly), and point/handle grabbing now also
+requires the mouse inside the plot, so a clipped-off handle
+is not clickable above the timeline. Sims ALL PASS, not
+compiled; Brooks's editor check is the finish line.

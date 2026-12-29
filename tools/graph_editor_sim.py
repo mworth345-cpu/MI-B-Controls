@@ -241,5 +241,18 @@ for f in ['tl_keyframes_paste','history_restore_keyframes','action_tl_keyframes_
 check('split resets stale graph data', 'kfnew.value[cbase] = 0' in curve and 'kfnew.value[base] = 1' in curve)
 check('split restore guard', 'graph_curve_split_restore(id)' in (root/'GmProject/scripts/keyframe_event_destroy/keyframe_event_destroy.gml').read_text() and 'abs(entry[0].value[entry[1]] - entry[3])' in curve and 'list[|index - 1] != kf0' in curve)
 check('split brace balance', curve.count('{')==curve.count('}') and add_gml.count('{')==add_gml.count('}'))
+# ---- Clip: curve must not paint past the timeline ----
+# Overshoot/pan can put curve, handle and point pixels outside
+# the plot rect; native clip_begin/clip_end (same as stock
+# draw_bezier_graph) cuts grid+curves and value labels to the
+# plot, channel rows to the list area.
+check('plot clipped', gml.count('clip_begin(plotx, ploty, plotw, ploth)')==2)
+check('channel rows clipped', 'clip_begin(chanx, listy, chanw, max(1, listh))' in gml)
+check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==3)
+check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('draw_line_ext(sx, sy, cx2, cy2, col, alpha)') < gml.index('clip_end()', gml.index('draw_line_ext(sx, sy')))
+check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plotx + plotw)' not in gml)
+check('grab only inside plot', gml.count('mouse_x <= plotx + plotw && mouse_y >= ploty && mouse_y <= ploty + ploth')==2)
+# A point above the plot (overshoot) is outside the clip rect
+check('overshoot point outside clip', py(200,*pos) < 24 and 24 <= py(100,*pos) <= 24+200)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)
