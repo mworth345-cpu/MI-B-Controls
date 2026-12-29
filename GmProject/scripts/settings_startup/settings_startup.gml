@@ -25,6 +25,11 @@ function settings_startup()
 	setting_spawn_cameras = true
 	setting_unlimited_values = false
 	
+	// Graph editor preferences (Program settings dropdown)
+	setting_graph_live_curve = true // object follows graph drags in real time
+	setting_graph_curve_resolution = 20 // most samples between two keys, 4-64
+	setting_graph_curve_thickness = 2 // curve line width in pixels, 1-6
+	
 	setting_watermark_custom = false
 	setting_watermark_fn = ""
 	setting_watermark_image = null

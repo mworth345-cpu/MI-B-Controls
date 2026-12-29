@@ -3601,6 +3601,13 @@
 			"scale": "Scale",
 			"opacity": "Opacity"
 		},
+		"graphpreferences": "Graph preferences",
+		"graphlivecurve": "Live curve",
+		"graphlivecurvetip": "While you drag a key or handle in the graph editor, the object in the viewport moves in real time, like the curve. Turn it off and the object only updates when you let go, which can be faster on big rigs.",
+		"graphcurveresolution": "Curve resolution",
+		"graphcurveresolutiontip": "How smooth curves are drawn: the most samples between two keys (4 to 64). Higher is smoother but slower, lower is faster on a weak laptop.",
+		"graphcurvethickness": "Curve thickness",
+		"graphcurvethicknesstip": "How thick the curve lines are drawn, in pixels (1 to 6).",
 		"spawncameras": "Copy work camera into new cameras",
 		"unlimitedvalues": "Allow unlimited values",
 		"sceneryremoveedges": "Remove edges of large scenery",

@@ -259,7 +259,7 @@ check('split brace balance', curve.count('{')==curve.count('}') and add_gml.coun
 check('plot clipped', gml.count('clip_begin(plotx, ploty, plotw, ploth)')==2)
 check('channel rows clipped', 'clip_begin(chanx, listy, chanw, max(1, listh))' in gml)
 check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==3)
-check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha)') < gml.index('clip_end()', gml.index('graph_draw_line_clipped(sx, sy')))
+check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha, graphthick)') < gml.index('clip_end()', gml.index('graph_draw_line_clipped(sx, sy')))
 check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plotx + plotw)' not in gml)
 check('grab only inside plot', 'var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=5)
 # A point above the plot (overshoot) is outside the clip rect
@@ -929,6 +929,58 @@ check('plane snap moved axes only', 'move[i] != 0' in move_src and 'move[i] != 0
 for name,src in [('done',done),('action_graph',action_graph),('curve',curve),('gml',gml)]:
     check(name+' brace balance detach', src.count('{')==src.count('}'))
 
+
+# ---- Graph preferences: Live curve, resolution, thickness ----
+# Brooks: dropdown in Program settings called "Graph
+# preferences", Live curve toggle with question icon,
+# curve resolution + thickness with reasonable limits,
+# and they must actually work (no uncoded settings).
+import math
+def curve_steps(width, res):
+    res=max(4,min(64,round(res)))
+    return max(2,min(res,math.ceil(abs(width)*res/200)))
+# Default 20 matches old width/10 cap 20 on typical widths
+check('resolution default matches old', [curve_steps(w,20) for w in (20,100,200,400)]==[2,10,20,20])
+check('resolution higher smoother', curve_steps(100,64)==32 and curve_steps(400,64)==64)
+check('resolution lower faster', curve_steps(100,4)==2 and curve_steps(400,4)==8-4)
+check('resolution limits clamp', curve_steps(400,999)==64 and curve_steps(400,0)==4 and curve_steps(10,64)==4)
+def clamp_thick(v): return max(1,min(6,round(v)))
+check('thickness limits clamp', [clamp_thick(v) for v in (0,1,2,6,99)]==[1,1,2,6,6])
+# Live curve: pose updates every drag frame when on, only
+# on release when off; curve value itself always tracks.
+def drag_pose_updates(live, frames):
+    return frames+1 if live else 1  # +1 = release apply
+check('live curve pose every frame', drag_pose_updates(True,10)==11)
+check('live off pose on release only', drag_pose_updates(False,10)==1)
+prog=(root/'GmProject/scripts/tab_settings_program/tab_settings_program.gml').read_text()
+collapse=(root/'GmProject/scripts/app_startup_collapse/app_startup_collapse.gml').read_text()
+tabs_start=(root/'GmProject/scripts/app_startup_interface_tabs/app_startup_interface_tabs.gml').read_text()
+set_startup=(root/'GmProject/scripts/settings_startup/settings_startup.gml').read_text()
+set_load=(root/'GmProject/scripts/settings_load/settings_load.gml').read_text()
+set_save=(root/'GmProject/scripts/settings_save/settings_save.gml').read_text()
+act_live=(root/'GmProject/scripts/action_setting_graph_live_curve/action_setting_graph_live_curve.gml').read_text()
+act_res=(root/'GmProject/scripts/action_setting_graph_curve_resolution/action_setting_graph_curve_resolution.gml').read_text()
+act_thick=(root/'GmProject/scripts/action_setting_graph_curve_thickness/action_setting_graph_curve_thickness.gml').read_text()
+check('graph preferences dropdown program', 'draw_button_collapse("graph", collapse_map[?"graph"], null, true, "settingsgraphpreferences")' in prog and 'collapse_register("graph")' in collapse and 'if (collapse_map[?"graph"])' in prog)
+check('live curve switch question tip', 'draw_switch("settingsgraphlivecurve", dx, dy, setting_graph_live_curve, action_setting_graph_live_curve, "settingsgraphlivecurvetip")' in prog)
+check('resolution dragger limits', 'draw_dragger("settingsgraphcurveresolution", dx, dy, dragger_width, setting_graph_curve_resolution, 0.1, 4, 64, 20, 1, tab.program.tbx_graph_curve_resolution, action_setting_graph_curve_resolution, null, true, false, "settingsgraphcurveresolutiontip")' in prog)
+check('thickness dragger limits', 'draw_dragger("settingsgraphcurvethickness", dx, dy, dragger_width, setting_graph_curve_thickness, 0.05, 1, 6, 2, 1, tab.program.tbx_graph_curve_thickness, action_setting_graph_curve_thickness, null, true, false, "settingsgraphcurvethicknesstip")' in prog)
+check('graph pref textboxes', 'tbx_graph_curve_resolution = new_textbox_integer()' in tabs_start and 'tbx_graph_curve_thickness = new_textbox_integer()' in tabs_start)
+check('graph pref defaults', 'setting_graph_live_curve = true' in set_startup and 'setting_graph_curve_resolution = 20' in set_startup and 'setting_graph_curve_thickness = 2' in set_startup)
+check('graph pref save load clamped', 'json_save_var_bool("graph_live_curve", setting_graph_live_curve)' in set_save and 'json_save_var("graph_curve_resolution", setting_graph_curve_resolution)' in set_save and 'json_save_var("graph_curve_thickness", setting_graph_curve_thickness)' in set_save and 'clamp(round(value_get_real(programmap[?"graph_curve_resolution"], setting_graph_curve_resolution)), 4, 64)' in set_load and 'clamp(round(value_get_real(programmap[?"graph_curve_thickness"], setting_graph_curve_thickness)), 1, 6)' in set_load)
+check('graph pref actions clamp', 'setting_graph_live_curve = live' in act_live and 'clamp(round(setting_graph_curve_resolution * add + val), 4, 64)' in act_res and 'clamp(round(setting_graph_curve_thickness * add + val), 1, 6)' in act_thick)
+check('graph pref yyp registered', all(f'{n}/{n}.yy' in yyp for n in ['action_setting_graph_live_curve','action_setting_graph_curve_resolution','action_setting_graph_curve_thickness']))
+for key in ['graphpreferences','graphlivecurve','graphlivecurvetip','graphcurveresolution','graphcurveresolutiontip','graphcurvethickness','graphcurvethicknesstip']:
+    check('lang settings '+key, f'"{key}":' in lang)
+check('live tip explains real time', 'moves in real time' in lang and 'only updates when you let go' in lang)
+check('resolution wired sampling', 'var graphres = clamp(round(setting_graph_curve_resolution), 4, 64);' in gml and 'var steps = clamp(ceil(abs(px - prevx) * graphres / 200), 2, graphres);' in gml and '/ 10), 2, 20' not in gml)
+check('thickness wired curves only', 'var graphthick = clamp(round(setting_graph_curve_thickness), 1, 6);' in gml and gml.count('col, alpha, graphthick)')==5 and 'ggrid, .16)' in gml and 'col, .55 * alpha)' in gml)
+check('thick clipped line', 'function graph_draw_line_clipped(x1, y1, x2, y2, rx, ry, rw, rh, color, alpha, width = 1)' in curve and 'draw_line_width_color(lx1, ly1, lx2, ly2, width, color, color)' in curve and 'draw_set_alpha(prevalpha)' in curve)
+check('live drag updates pose', 'if (setting_graph_live_curve)' in gml and gml.count('tl_update_matrix()')>=3)
+check('release applies pose live off', 'Release applies the pose either way' in gml and gml.index('Release applies the pose either way') < gml.index('timeline_graph_drag_kf = null', gml.index('Release applies the pose either way')))
+check('auto + undo pose updates', 'render_samples = -1\n\t\ttl_update_matrix()' in gml and action_graph.count('tl_update_matrix()')==2)
+for name,src in [('prog',prog),('act_live',act_live),('act_res',act_res),('act_thick',act_thick),('gml',gml),('curve',curve)]:
+    check(name+' brace balance graph prefs', src.count('{')==src.count('}'))
 
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

@@ -41,7 +41,7 @@
 /// Liang-Barsky: keep the parameter range inside all four edges;
 /// segments wholly outside draw nothing, crossing segments start
 /// exactly on the edge with the correct interpolated height.
-function graph_draw_line_clipped(x1, y1, x2, y2, rx, ry, rw, rh, color, alpha)
+function graph_draw_line_clipped(x1, y1, x2, y2, rx, ry, rw, rh, color, alpha, width = 1)
 {
 	var dx = x2 - x1, dy = y2 - y1;
 	var t0 = 0, t1 = 1;
@@ -69,7 +69,18 @@ function graph_draw_line_clipped(x1, y1, x2, y2, rx, ry, rw, rh, color, alpha)
 			}
 		}
 	}
-	draw_line_ext(x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1, color, alpha)
+	var lx1 = x1 + dx * t0, ly1 = y1 + dy * t0, lx2 = x1 + dx * t1, ly2 = y1 + dy * t1;
+	if (width <= 1)
+		draw_line_ext(lx1, ly1, lx2, ly2, color, alpha)
+	else
+	{
+		// Curve thickness setting: native wide line, same
+		// geometric clip above + clip shader, alpha kept
+		var prevalpha = draw_get_alpha();
+		draw_set_alpha(prevalpha * alpha)
+		draw_line_width_color(lx1, ly1, lx2, ly2, width, color, color)
+		draw_set_alpha(prevalpha)
+	}
 	return 1
 }
 

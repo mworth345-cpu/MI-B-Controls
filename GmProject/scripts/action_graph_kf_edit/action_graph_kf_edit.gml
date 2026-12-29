@@ -22,6 +22,10 @@ function action_graph_kf_edit(timeline, oldvalues)
 				graph_curve_snapshot_restore(tl, history_undo ? history_data.graph_snapshot_before : history_data.graph_snapshot_after)
 				project_changed = true
 				render_samples = -1
+				with (tl)
+					tl_update_values()
+				with (app)
+					tl_update_matrix()
 				app_update_tl_edit()
 			}
 			return 0
@@ -45,6 +49,8 @@ function action_graph_kf_edit(timeline, oldvalues)
 			tl_update_length()
 			with (tl)
 				tl_update_values()
+			with (app)
+				tl_update_matrix()
 		}
 	}
 	else

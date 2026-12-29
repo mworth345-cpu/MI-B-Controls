@@ -37,6 +37,12 @@
 /// transition. Dragging a point moves its keyframe in both
 /// X (frame, snapped, clamped between neighbouring keys)
 /// and Y (value) at once, in one undo entry.
+/// Graph preferences (Settings > Program > Graph
+/// preferences): Live curve updates the viewport object in
+/// real time while a key/handle is dragged (off = pose
+/// updates on release, faster on big rigs), Curve
+/// resolution caps samples between two keys, Curve
+/// thickness is the curve line width in pixels.
 /// Interpolation is per channel like Blender: picking a
 /// transition (Keyframe settings or right-click in the plot)
 /// with a channel selected sets that channel's own transition
@@ -69,6 +75,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var mouseinchannels = (chanw > 0 && app_mouse_box(chanx, listy, chanw, listh, "place"));
 	content_mouseon = (mouseinplot || mouseinchannels) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
 
+	// Graph preferences, clamped again here so a hand-edited
+	// settings file can never slow or break the graph
+	var graphres = clamp(round(setting_graph_curve_resolution), 4, 64);
+	var graphthick = clamp(round(setting_graph_curve_thickness), 1, 6);
+	
 	// Default timeline theme colours (same vars tab_timeline uses)
 	var ggrid = c_border;
 	var gselect = c_accent_overlay;
@@ -671,11 +682,14 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				{
 					// Linear (or flat under any ease) is one
 					// straight line: no sampling at all.
-					graph_draw_line_clipped(prevx, prevy, px, py, plotx, ploty, plotw, ploth, col, alpha)
+					graph_draw_line_clipped(prevx, prevy, px, py, plotx, ploty, plotw, ploth, col, alpha, graphthick)
 				}
 				else
 				{
-					var steps = clamp(floor(abs(px - prevx) / 10), 2, 20);
+					// Curve resolution: samples scale with segment
+					// width, capped at the setting (default 20
+					// matches the old width/10, cap 20 exactly)
+					var steps = clamp(ceil(abs(px - prevx) * graphres / 200), 2, graphres);
 					var sx = prevx, sy = prevy;
 					if (custom)
 					{
@@ -688,7 +702,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 							var cv = graph_curve_eval_handles(prevkf, kf, vid, tt, seghh);
 							var cx2 = prevx + (px - prevx) * tt;
 							var cy2 = ploty + ploth - (cv - lo2) / (hi2 - lo2) * ploth;
-							graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha)
+							graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha, graphthick)
 							sx = cx2; sy = cy2
 						}
 					}
@@ -721,7 +735,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 							var cv2 = prevv + (v2 - prevv) * cached[1][s2];
 							var cx3 = prevx + (px - prevx) * tt2;
 							var cy3 = ploty + ploth - (cv2 - lo2) / (hi2 - lo2) * ploth;
-							graph_draw_line_clipped(sx, sy, cx3, cy3, plotx, ploty, plotw, ploth, col, alpha)
+							graph_draw_line_clipped(sx, sy, cx3, cy3, plotx, ploty, plotw, ploth, col, alpha, graphthick)
 							sx = cx3; sy = cy3
 						}
 					}
@@ -793,9 +807,9 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 		// Curves run flat past the first/last key to the plot edge
 		if (firstx != null && firstx > plotx)
-			graph_draw_line_clipped(plotx, firsty, min(firstx, plotx + plotw), firsty, plotx, ploty, plotw, ploth, col, alpha)
+			graph_draw_line_clipped(plotx, firsty, min(firstx, plotx + plotw), firsty, plotx, ploty, plotw, ploth, col, alpha, graphthick)
 		if (lastx != null && lastx < plotx + plotw)
-			graph_draw_line_clipped(max(lastx, plotx), lasty, plotx + plotw, lasty, plotx, ploty, plotw, ploth, col, alpha)
+			graph_draw_line_clipped(max(lastx, plotx), lasty, plotx + plotw, lasty, plotx, ploty, plotw, ploth, col, alpha, graphthick)
 	}
 	clip_end()
 
@@ -937,8 +951,17 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			}
 			project_changed = true
 			render_samples = -1
-			with (timeline_graph_drag_tl)
-				tl_update_values()
+			// Live curve: the viewport object follows the drag
+			// in real time (values + matrices, children follow
+			// through tl_update_matrix). Off: the curve still
+			// tracks the mouse, but the pose only updates on
+			// release below, which is faster on big rigs.
+			if (setting_graph_live_curve)
+			{
+				with (timeline_graph_drag_tl)
+					tl_update_values()
+				tl_update_matrix()
+			}
 		}
 		else
 		{
@@ -972,6 +995,15 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				}
 				if (changed)
 					action_graph_kf_edit(timeline_graph_drag_tl, timeline_graph_drag_old)
+			}
+			// Release applies the pose either way, so Live
+			// curve off still lands exactly where it was let go
+			if (instance_exists(timeline_graph_drag_tl))
+			{
+				with (timeline_graph_drag_tl)
+					tl_update_values()
+				tl_update_matrix()
+				render_samples = -1
 			}
 			timeline_graph_drag_kf = null
 			timeline_graph_drag_kf2 = null
@@ -1043,6 +1075,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 		project_changed = true
 		render_samples = -1
+		tl_update_matrix()
 	}
 
 	// Right-click in the plot opens the transition menu for

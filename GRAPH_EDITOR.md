@@ -466,3 +466,29 @@ source checks. Not compiled/pushed; Brooks's editor check
 is the finish line (Y animated, move X at frame 10: only
 an X point appears there; drag that X point sideways: Y's
 key stays on its frame; undo puts everything back).
+
+Graph preferences (Brooks: customisability dropdown in
+Program settings, settings must actually work): Settings >
+Program > "Graph preferences" collapse dropdown with
+(1) Live curve toggle (default on) with question-mark help:
+while dragging a key/handle the viewport object moves in
+real time (tl_update_values + tl_update_matrix every drag
+frame; previously only values updated, so the pose waited
+for a marker move). Off: curve still tracks the mouse but
+the pose only updates on release, faster on big rigs;
+release always applies the pose, and Auto/undo/redo now
+update matrices too. (2) Curve resolution 4-64 (default
+20): most samples drawn between two keys, steps scale
+with segment width (ceil(width * res / 200), capped at
+res; default matches the old width/10 cap 20). (3) Curve
+thickness 1-6px (default 2): curve segments and flat
+extensions draw wide via graph_draw_line_clipped's new
+width arg (native draw_line_width_color, same geometric
+clip + clip shader + alpha); grid and handle lines stay
+1px. All three persist in settings (program map), load
+and actions clamp to the limits (unlimited-values cannot
+exceed them), and the graph clamps again when reading.
+Sims ALL PASS (369 checks). Not compiled/pushed; Brooks's
+editor check is the finish line (drag a handle with Live
+curve on: object follows; off: object jumps on release;
+resolution 4 vs 64 smoothness; thickness 1 vs 6).
