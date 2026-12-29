@@ -492,3 +492,17 @@ Sims ALL PASS (369 checks). Not compiled/pushed; Brooks's
 editor check is the finish line (drag a handle with Live
 curve on: object follows; off: object jumps on release;
 resolution 4 vs 64 smoothness; thickness 1 vs 6).
+
+Compiled 2026-12-29 (Brooks: compile): affected-key/X-detach
++ Graph preferences. Three Actions failures first, all
+CppGen typing: nested prune pairs flattened, variable named
+pi renamed (math constant clash), snapshot history written
+through its handle (with() gave the function no self scope;
+found by running CppGen/Linux locally and reading
+Scripts4.cpp). Run 52586930550 succeeded (~5m57s), artifact
+29,218,292 bytes, SHA256
+3dcd2cd3b1bf844e879a775c614daeae69afceb17a77674dd6618510a14e472e,
+saved to Desktop\Mine-imator MCP Builds\graph (size+hash
+verified via Tailscale). Main still 8cc2ba5 v41.1, no graph
+release. Not GUI-verified; Brooks's editor check is the
+finish line.
