@@ -280,8 +280,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				draw_box(chanx, ry, chanw, rowh, false, gselect, a_accent_overlay)
 
 			// Dropdown chevron on category rows only; the
-			// selected object has no dropdown
-			if (row[0] = 1)
+			// selected object has no dropdown. It gets the
+			// bulleted-list icon left of its name instead.
+			if (rselobj)
+				draw_image(spr_icons, icons.LIST_BULLETED_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)
+			else if (row[0] = 1)
 			{
 				if (draw_button_icon("timelinegraphrow" + rkey, indentx, ry + 1, 16, 16, false, ropen ? icons.CHEVRON_DOWN_TINY : icons.CHEVRON_RIGHT_TINY, null, false))
 					timeline_graph_group_open[?rkey] = !ropen
@@ -292,12 +295,12 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			// Label (click: category toggles its dropdown,
 			// channel selects it; selected object label just
 			// keeps it selected, with no chevron/eye room)
-			var labelx = indentx + (rselobj ? 0 : 16);
+			var labelx = indentx + 16;
 			var labelw = max(20, chanx + chanw - (rselobj ? 8 : 46) - labelx);
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
 			draw_label(string_limit(label, labelw), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
-			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, labelw), rowh, "place"))
+			if (content_mouseon && mouse_left_pressed && app_mouse_box(indentx, ry, max(26, labelw + 16), rowh, "place"))
 			{
 				if (row[0] = 0)
 					action_tl_select_single(rtl)

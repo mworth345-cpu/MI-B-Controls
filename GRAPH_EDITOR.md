@@ -183,3 +183,11 @@ single-pass equivalence on random data, window indices
 300 random handle sets, and eye cascade both ways. Not compiled;
 Brooks's editor check is the finish line (category eye closes
 X/Y/Z eyes; scrub a long animation zoomed in and compare FPS).
+
+Object icon pass (Brooks screenshot): the selected object's
+plain name header at the top left of graph mode now draws the
+stock bulleted-list icon in the accent colour immediately left
+of the object name. It is decorative only: still no dropdown
+and no eye on that row, and clicking the icon/name keeps the
+object selected. Sims ALL PASS, not compiled; Brooks's editor
+check is the finish line.
