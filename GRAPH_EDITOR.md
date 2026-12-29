@@ -12,9 +12,11 @@ source (app reports 2.0.2), no MI B-Controls features included.
 - **Channel tree** on the left lists every object. Each object is a
   dropdown expanding to **Position / Rotation / Scale / Bend**
   dropdowns, each expanding to **X / Y / Z** channels.
-- **Hide (eye) toggle on the right side of every row**: object,
-  category and channel. Hiding a category hides its channels;
-  hiding an object hides all of its curves.
+- **Hide (eye) toggle on the right side of rows**: object,
+  category and channel, except the selected object's row, which
+  is a plain name header with no dropdown chevron and no eye
+  (always expanded and visible). Hiding a category hides its
+  channels; hiding an object hides all of its curves.
 - **Independent channel graphs**: Normalize is on by default, so
   each channel fits its own value range to the plot height.
   Turning Normalize off shares one value scale across channels.

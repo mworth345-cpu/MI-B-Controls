@@ -10,8 +10,11 @@
 /// overlaps. Pop expands the default layout full width and
 /// hides the channel list.
 /// Each object expands to Position/Rotation/Scale/Bend
-/// dropdowns, each category to X/Y/Z channels, every row has a
-/// hide (eye) toggle on its right, and each channel has its own
+/// dropdowns, each category to X/Y/Z channels, and rows have a
+/// hide (eye) toggle on their right, except the selected
+/// object's row: it is just a name header, always expanded and
+/// visible, with no dropdown chevron and no eye. Each channel
+/// has its own
 /// absolute bezier handles (Option B, see graph_curve_eval):
 /// dragging a handle changes only that channel, never the
 /// others. Channels not customised keep the stock shared
@@ -84,8 +87,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		if (!instance_exists(otl))
 			continue
 		var okey = string(otl);
-		var oopen = ds_map_exists(timeline_graph_object_open, okey) ? timeline_graph_object_open[?okey] : (otl.selected || otl = tl_edit);
-		var ovis = ds_map_exists(timeline_graph_object_visible, okey) ? timeline_graph_object_visible[?okey] : true;
+		// Selected object: plain name header, no dropdown/eye,
+		// so it is always expanded and its curves always visible
+		var osel = (otl.selected || otl = tl_edit);
+		var oopen = osel || (ds_map_exists(timeline_graph_object_open, okey) ? timeline_graph_object_open[?okey] : false);
+		var ovis = osel || (ds_map_exists(timeline_graph_object_visible, okey) ? timeline_graph_object_visible[?okey] : true);
 		rows[array_length(rows)] = [0, otl, -1, -1]
 		// pinned curves stay in the graph while collapsed (pin);
 		// with nothing pinned, collapsed objects cost no keyframe scan
@@ -154,10 +160,12 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			var indentx = chanx + (row[0] = 0 ? 8 + min(rtl.indent_level, 4) * 12 : (row[0] = 1 ? 8 : 24));
 			var rkey = string(rtl) + (row[0] > 0 ? ":" + string(row[2]) : "") + (row[0] > 1 ? ":" + string(row[3]) : "");
 			var ropen = true, rvis = true;
+			// Selected object row: no dropdown, no hide button
+			var rselobj = (row[0] = 0 && (rtl.selected || rtl = tl_edit));
 			if (row[0] = 0)
 			{
-				ropen = ds_map_exists(timeline_graph_object_open, rkey) ? timeline_graph_object_open[?rkey] : (rtl.selected || rtl = tl_edit)
-				rvis = ds_map_exists(timeline_graph_object_visible, rkey) ? timeline_graph_object_visible[?rkey] : true
+				ropen = rselobj || (ds_map_exists(timeline_graph_object_open, rkey) ? timeline_graph_object_open[?rkey] : false)
+				rvis = rselobj || (ds_map_exists(timeline_graph_object_visible, rkey) ? timeline_graph_object_visible[?rkey] : true)
 			}
 			else if (row[0] = 1)
 			{
@@ -171,8 +179,9 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			if (rselected)
 				draw_box(chanx, ry, chanw, rowh, false, gselect, a_accent_overlay)
 
-			// Dropdown chevron (object and category rows)
-			if (row[0] < 2)
+			// Dropdown chevron (object and category rows, but not
+			// the selected object, which has no dropdown)
+			if (row[0] < 2 && !rselobj)
 			{
 				if (draw_button_icon("timelinegraphrow" + rkey, indentx, ry + 1, 16, 16, false, ropen ? icons.CHEVRON_DOWN_TINY : icons.CHEVRON_RIGHT_TINY, null, false))
 				{
@@ -182,19 +191,23 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 						timeline_graph_group_open[?rkey] = !ropen
 				}
 			}
-			else
+			else if (row[0] = 2)
 				draw_box(indentx, ry + 7, 7, 7, false, axiscolors[row[3]], rvis ? 1 : .25)
 
-			// Label (click: toggle dropdown, object rows also select)
-			var labelx = indentx + 16;
+			// Label (click: toggle dropdown, object rows also
+			// select; selected object label just selects, and
+			// needs no room reserved for chevron/eye)
+			var labelx = indentx + (rselobj ? 0 : 16);
+			var labelw = max(20, chanx + chanw - (rselobj ? 8 : 46) - labelx);
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
-			draw_label(string_limit(label, max(20, chanx + chanw - 46 - labelx)), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
-			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, chanx + chanw - 46 - labelx), rowh, "place"))
+			draw_label(string_limit(label, labelw), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
+			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, labelw), rowh, "place"))
 			{
 				if (row[0] = 0)
 				{
-					timeline_graph_object_open[?rkey] = !ropen
+					if (!rselobj)
+						timeline_graph_object_open[?rkey] = !ropen
 					action_tl_select_single(rtl)
 				}
 				else if (row[0] = 1)
@@ -214,8 +227,9 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				if (draw_button_icon("timelinegraphpin" + rkey, chanx + chanw - 42, ry + 2, 16, 16, rpinned, icons.PIN_SMALL, null, false, rpinned ? "timelinegraphunpintip" : "timelinegraphpintip"))
 					timeline_graph_channel_pinned[?rkey] = !rpinned
 			}
-			// Hide (eye) on the right side of every row
-			if (draw_button_icon("timelinegrapheye" + rkey, chanx + chanw - 24, ry + 2, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
+			// Hide (eye) on the right side of every row except
+			// the selected object, which has no hide button
+			if (!rselobj && draw_button_icon("timelinegrapheye" + rkey, chanx + chanw - 24, ry + 2, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
 			{
 				if (row[0] = 0)
 					timeline_graph_object_visible[?rkey] = !rvis

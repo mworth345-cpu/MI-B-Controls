@@ -78,7 +78,7 @@ check('rows keyframes swapped only', tab.count('!timeline_graph_show && t < ds_l
 check('frame bar reserves icons', 'dx < barw - 150' in tab and 'mouse_x >= barx + barw - 140' in tab)
 check('four categories', all(k in gml for k in ['timelinegraphposition','timelinegraphrotation','timelinegraphscale','timelinegraphbend']))
 check('category bases', all(k in gml for k in ['e_value.POS_X','e_value.ROT_X','e_value.SCA_X','e_value.BEND_ANGLE_X']))
-check('eye right side every row', 'chanx + chanw - 24' in gml and 'icons.VISIBLE_SMALL' in gml and 'icons.HIDDEN_SMALL' in gml)
+check('eye right side rows', 'chanx + chanw - 24' in gml and 'icons.VISIBLE_SMALL' in gml and 'icons.HIDDEN_SMALL' in gml)
 check('dropdown chevrons', 'CHEVRON_DOWN_TINY' in gml and 'CHEVRON_RIGHT_TINY' in gml)
 check('normalize shared default', 'timeline_graph_normalize = false' in startup)
 check('handles seed per channel', 'graph_curve_seed(grabkf, grabkf2, grabvid)' in gml and 'EASE_IN_X] =' not in gml)
@@ -108,7 +108,13 @@ check('previous icon toolbar', all(k in gml for k in ['icons.HELP_CIRCLE','icons
 check('icon toolbar order', gml.index('HELP_CIRCLE') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('EXTERNAL'))
 check('icons in default frame bar', 'barx + barw - 130' in gml and 'bary + 4' in gml)
 check('pop expands default layout', 'timeline_graph_fullscreen = !timeline_graph_fullscreen' in gml and 'timeline_graph_fullscreen = false' in startup and 'listw = 0' in tab and 'barx = content_x' in tab and 'tlx = content_x' in tab)
-check('object chevron, square channel only', 'if (row[0] < 2)' in gml and 'var labelx = indentx + 16' in gml)
+check('object chevron, square channel only', 'if (row[0] < 2 && !rselobj)' in gml and 'else if (row[0] = 2)' in gml)
+# Selected object row: plain name header, no dropdown, no eye,
+# always expanded + visible so it cannot be trapped collapsed/hidden
+check('selected object forced open+visible', 'var osel = (otl.selected || otl = tl_edit)' in gml and 'var oopen = osel ||' in gml and 'var ovis = osel ||' in gml)
+check('selected object no chevron', 'var rselobj = (row[0] = 0 && (rtl.selected || rtl = tl_edit))' in gml and 'row[0] < 2 && !rselobj' in gml)
+check('selected object no eye', 'if (!rselobj && draw_button_icon("timelinegrapheye"' in gml)
+check('selected object label no toggle', 'if (!rselobj)\n\t\t\t\t\t\ttimeline_graph_object_open[?rkey] = !ropen' in gml and 'var labelx = indentx + (rselobj ? 0 : 16)' in gml)
 check('default theme colours', all(c in gml for c in ['c_level_middle','c_border','c_accent_overlay','c_text_main','c_text_secondary']) and 'c_level_bottom' not in gml)
 check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_color_rgb(13, 47, 44)' not in gml and 'make_color_rgb(24, 224, 208)' not in gml and 'hcl' not in gml.lower().replace('no hcl replica',''))
 check('default row height', 'var rowh = itemh' in gml)
