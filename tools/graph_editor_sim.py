@@ -651,7 +651,47 @@ check('rotate keys rotation only', channel_edit(3, [3,4,5]) == [False]*3+[True]*
 check('first keyframe keys all base pose', channel_edit(1, [0]) == [True]*12)
 check('split custom channel stays keyed', channel_edit(3, [0], split_custom=[1])[1] is True)
 check('channelmode gate graph only', 'var channelmode = graph;' in set_start and 'timeline_graph_channels_show' not in set_start and 'ds_list_size(keyframe_list) > 1' in set_start and 'newkf.value[graph_curve_keyed_vid(c)] = 0' in set_start)
-check('set keys affected + history flag', 'app.timeline_graph_show) ? graph_curve_keyed_vid(graphchannel)' in value_set and 'timeline_graph_channels_show' not in value_set and 'value[keyedvid] = 1' in value_set and 'history_data.value[history_data.par_set_n] = keyedvid' in value_set)
+check('set keys affected + history flag', 'app.timeline_graph_show) ? graph_curve_keyed_vid(graphchannel)' in value_set and 'timeline_graph_channels_show' not in value_set and 'value[keyedvid] = flagnew[k]' in value_set and 'history_data.value[history_data.par_set_n] = keyedvid' in value_set)
+# Brooks: still keying all channels. Root cause: viewport move/
+# scale gizmos write all three axes every drag frame, zero delta
+# for untouched axes, and every write keyed its channel. Now a
+# channel keys only when its value actually changes.
+def gizmo_drag(deltas, keyed=None):
+    keyed = [False]*12 if keyed is None else list(keyed)
+    for c, d in enumerate(deltas):
+        if abs(d) > 1e-6:
+            keyed[c] = True
+    return keyed
+check('gizmo X drag keys X only', gizmo_drag([5,0,0]) == [True]+[False]*11)
+check('gizmo plane XY keys XY only', gizmo_drag([5,-3,0]) == [True,True]+[False]*10)
+check('gizmo snap residue no key', gizmo_drag([5,5e-7,-5e-7]) == [True]+[False]*11)
+check('gizmo zero drag keys nothing', gizmo_drag([0,0,0]) == [False]*12)
+check('change-only keying source', 'abs(value[vid] - oldval) > snap_min' in value_set and 'flagnew[k] = 1' in value_set)
+# History slots stable across combined drag frames: flag entry
+# recorded every call (flip or not), old flag preserved on
+# combine so undo unkeys a channel keyed mid-drag.
+def drag_history(frames):
+    slots = []          # value ids in slot order
+    old = {}; new = {}
+    keyed = [False]*3
+    for deltas in frames:
+        n = 0
+        for axis in range(3):
+            for vid in (f'POS_{axis}', f'KEY_{axis}'):
+                if n == len(slots):
+                    slots.append(vid)
+                    old[vid] = keyed[axis] if vid.startswith('KEY') else None
+                assert slots[n] == vid, (slots, vid)
+                if vid.startswith('KEY'):
+                    if abs(deltas[axis]) > 1e-6:
+                        keyed[axis] = True
+                    new[vid] = keyed[axis]
+                n += 1
+    return slots, old, new
+slots, hold, hnew = drag_history([[5,0,0],[5,3,0],[0,3,0]])
+check('drag history slots stable', slots == ['POS_0','KEY_0','POS_1','KEY_1','POS_2','KEY_2'])
+check('drag history undo unkeys mid-drag Y', hold['KEY_1'] is False and hnew['KEY_1'] is True and hold['KEY_2'] is False and hnew['KEY_2'] is False)
+check('flag entry always recorded source', 'if (keyedvid >= 0)\n\t\t{\n\t\t\tfor (var k2' in value_set and 'if (history_data.par_set_n = history_data.par_set_amount)\n\t\t\t\t\thistory_data.kf_set_old_value[k2, history_data.par_set_n] = flagold[k2]' in value_set)
 # Evaluation between own keyed keys: Y unkeyed at frame 10 (value
 # garbage 999) must not pin Y; X keyed there does key X.
 def chan_eval(keys, marker, default=0):

@@ -386,3 +386,23 @@ Picking Bezier with no channel selected keeps stock behaviour
 (shared bezier transition, modes cleared to inherit). Sims
 ALL PASS, not compiled; Brooks's editor check is the finish
 line.
+
+Affected-channel keying fix (Brooks: moving an object still
+keyed all the other channels): the viewport move/scale gizmos
+write all three axes every drag frame, including a zero delta
+for the axes not being dragged, and tl_value_set keyed every
+channel it was handed. A channel now keys only when its value
+actually changes (beyond snap_min residue), so dragging the X
+arrow keys Position X only, a plane drag keys its two axes,
+and a zero drag keys nothing. The keyed-flag history entry is
+now recorded on every call, flip or not, so combined-drag
+history slots stay in the same order every frame (previously
+a first-frame-only flag entry shifted the following axes'
+slots); the original old flag is preserved on combine frames,
+so undo still unkeys a channel keyed mid-drag. Note the build
+Brooks tested still required Channels + Graph together; graph
+mode alone carries affected keying since Show Channels was
+removed, and that change plus this fix are uncompiled. Sims
+ALL PASS including gizmo X/plane/zero drags and stable drag
+history slots. Not compiled; Brooks's editor check is the
+finish line.
