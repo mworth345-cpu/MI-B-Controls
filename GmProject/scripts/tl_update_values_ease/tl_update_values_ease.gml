@@ -35,15 +35,7 @@ function tl_update_values_ease(vid)
 			if (graph_curve_is_custom(prevkf, graphchannel))
 				val = graph_curve_eval_segment(prevkf, nextkf, vid, t)
 			else
-			{
-				var trans = prevkf.value[e_value.TRANSITION];
-				var prog;
-				if (trans = "bezier" && is_real(prevkf.value[e_value.EASE_IN_X]) && is_real(prevkf.value[e_value.EASE_IN_Y]) && is_real(prevkf.value[e_value.EASE_OUT_X]) && is_real(prevkf.value[e_value.EASE_OUT_Y]))
-					prog = ease_bezier_curve([0, 0], [prevkf.value[e_value.EASE_IN_X], prevkf.value[e_value.EASE_IN_Y]], [prevkf.value[e_value.EASE_OUT_X], prevkf.value[e_value.EASE_OUT_Y]], [1, 1], t)
-				else
-					prog = ease(is_string(trans) ? trans : "linear", t)
-				val = tl_value_interpolate(vid, prog, prevkf.value[vid], nextkf.value[vid])
-			}
+				val = tl_value_interpolate(vid, graph_curve_progress(prevkf, graphchannel, t), prevkf.value[vid], nextkf.value[vid])
 		}
 		else if (prevkf != null)
 			val = prevkf.value[vid]
@@ -77,7 +69,12 @@ function tl_update_values_ease(vid)
 			if ((oldval = curval) && (oldval = nextval))
 				return 0
 			
-			val = tl_value_interpolate(vid, keyframe_progress_ease, curval, nextval)
+			// MODE 2: this channel's own named transition.
+			// MODE 0 keeps the shared stock progress exactly.
+			var prog = keyframe_progress_ease;
+			if (graphchannel >= 0 && graph_curve_mode(keyframe_current, graphchannel) = 2)
+				prog = graph_curve_progress(keyframe_current, graphchannel, keyframe_progress)
+			val = tl_value_interpolate(vid, prog, curval, nextval)
 		}
 	}
 	else if (keyframe_next)

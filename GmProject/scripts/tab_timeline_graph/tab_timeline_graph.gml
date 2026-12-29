@@ -37,6 +37,11 @@
 /// dragging a handle changes only that channel, never the
 /// others. Channels not customised keep the stock shared
 /// transition. Dragging a point writes the normal keyframe value.
+/// Interpolation is per channel like Blender: picking a
+/// transition (Keyframe settings or right-click in the plot)
+/// with a channel selected sets that channel's own transition
+/// on the selected keyframe only; with no channel selected it
+/// sets the stock transition and clears custom modes.
 ///
 /// Performance (the earlier in-fork graph was scrapped as laggy):
 /// animated-channel detection and value ranges for all 12
@@ -178,7 +183,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			if (!graph_curve_is_keyed(kf3, c3))
 				continue
 			var cbase3 = e_value.GRAPH_POS_X_MODE + c3 * 5;
-			if (kval[cbase3] = 1)
+			if (kval[cbase3] = 1 || kval[cbase3] = 2)
 				chananimated[c3] = true
 			var vv = kval[chanvids[c3]];
 			if (!is_real(vv))
@@ -661,8 +666,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			if (prevkf != null && kf.position >= viewframe0 && prevkf.position <= viewframe1)
 			{
 				var custom = graph_curve_is_custom(prevkf, chanidx);
-				var trans = prevkf.value[e_value.TRANSITION];
-				if (!is_string(trans)) trans = "linear"
+				var chanmode = graph_curve_mode(prevkf, chanidx);
+				var trans = graph_curve_transition(prevkf, chanidx);
 				var seghh = null;
 				if (!custom && (trans = "linear" || prevv = v2))
 				{
@@ -697,7 +702,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 						// at the previous key (a channel with null
 						// values can span different keys, whose
 						// transition may differ).
-						var cached = (k2 > 0 && prevkf = tl.keyframe_list[|k2 - 1]) ? easecache[k2] : null;
+						var cached = (chanmode = 0 && k2 > 0 && prevkf = tl.keyframe_list[|k2 - 1]) ? easecache[k2] : null;
 						if (cached = null)
 						{
 							var isbez = (trans = "bezier" && is_real(prevkf.value[e_value.EASE_IN_X]) && is_real(prevkf.value[e_value.EASE_IN_Y]) && is_real(prevkf.value[e_value.EASE_OUT_X]) && is_real(prevkf.value[e_value.EASE_OUT_Y]));
@@ -708,7 +713,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 								eases[es] = isbez ? ease_bezier_curve([0, 0], [prevkf.value[e_value.EASE_IN_X], prevkf.value[e_value.EASE_IN_Y]], [prevkf.value[e_value.EASE_OUT_X], prevkf.value[e_value.EASE_OUT_Y]], [1, 1], ett) : ease(trans, ett)
 							}
 							cached = [steps, eases]
-							if (k2 > 0 && prevkf = tl.keyframe_list[|k2 - 1])
+							if (chanmode = 0 && k2 > 0 && prevkf = tl.keyframe_list[|k2 - 1])
 								easecache[k2] = cached
 						}
 						steps = cached[0]
@@ -728,7 +733,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				// key. Ghost handles on inherit segments show the
 				// seed positions; grabbing one makes only this
 				// channel custom.
-				if ((prevkf.selected || kf.selected || custom) && (!anychansel || chansel))
+				if ((prevkf.selected || kf.selected || custom) && (!anychansel || chansel) && (chanmode != 2 || trans = "bezier"))
 				{
 					var hh = (seghh != null) ? seghh : graph_curve_handles(prevkf, kf, vid);
 					var h1x = plotx + (prevkf.position + hh[0]) * timeline_zoom - timeline.hor_scroll.value;
@@ -959,6 +964,23 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 		project_changed = true
 		render_samples = -1
+	}
+
+	// Right-click in the plot opens the transition menu for
+	// the selected channel on the selected keyframe only
+	// (per-channel interpolation, see action_tl_frame_transition).
+	// No selected channel/key: no menu, nothing changes.
+	if (mouse_right_released && content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place") &&
+		timeline_settings_keyframes && instance_exists(tl_edit) && tl_edit.keyframe_select != null &&
+		array_length(graph_curve_selected_channels()) > 0)
+	{
+		menu_settings_set(mouse_x, mouse_y, "timelinelkeyframetransitions", 0)
+		settings_menu_script = menu_settings_transitions
+		settings_menu_w = 244
+		settings_menu_h = 438
+		settings_menu_quick = true
+		if (settings_menu_y + settings_menu_h + 32 > window_height)
+			settings_menu_y = (window_height - (settings_menu_h + 32))
 	}
 
 	// Value numbers down the left of the plot, over the curves

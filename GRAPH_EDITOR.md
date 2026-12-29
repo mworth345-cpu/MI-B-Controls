@@ -316,3 +316,34 @@ everything (stock); stock/Vexel ignore GRAPH_*_KEYED and
 would pin every channel at such keyframes (bake later).
 Sims ALL PASS (252 checks). Not compiled/pushed; Brooks is
 collecting bugs, his editor check is the finish line.
+
+Per-channel interpolation pass (Brooks: transition stopped
+working after graph-editing a channel; Blender interpolation
+is per channel; right-click transition = selected channel +
+selected key only, same in Show Channels mode): MODE is now
+the channel interpolation mode for the segment leaving a
+keyframe. 0 inherit stock shared TRANSITION, 1 custom
+absolute bezier handles, 2 named transition stored per
+channel in 12 new GRAPH_<channel>_TRANSITION values appended
+after the keyed flags (84 graph values total, default empty
+= inherit, only chosen names save). Picking a transition
+with graph channel(s) selected writes MODE 2 + name for
+those channels only on the selected keyframe(s), targeting
+the selected key segment instead of the graph marker key;
+other channels and the stock transition are untouched.
+Right-click in the graph plot opens the transition menu only
+when a channel and a keyframe are selected. Same rule when
+Show Channels mode is on without graph mode. Picking a
+transition with no channel selected (or both modes off)
+writes the stock transition and clears every channel to
+MODE 0, so the shared transition works again after graph
+handle edits. Evaluation and graph drawing use the channel
+transition for MODE 2 (bezier uses the stock ease sliders),
+MODE 0 keeps the shared progress/cache exactly, handles hide
+on named presets, split preserves MODE 2 on both halves,
+Keyframe settings and the transition menu show the selected
+channel's effective transition, and stock ease sliders hide
+for MODE 1 custom handles. Sims ALL PASS. Not compiled/
+pushed; Brooks is collecting bugs, his editor check is the
+finish line. Stock/Vexel ignore GRAPH_*_TRANSITION and fall
+back to the shared transition until Bake exists.

@@ -13,6 +13,11 @@ ease_gml = (root/'GmProject/scripts/tl_update_values_ease/tl_update_values_ease.
 enums = (root/'GmProject/scripts/enums/enums.gml').read_text()
 lists = (root/'GmProject/scripts/app_startup_lists/app_startup_lists.gml').read_text()
 lang = (root/'GmProject/datafiles/Data/Languages/english.milanguage').read_text()
+trans_action = (root/'GmProject/scripts/action_tl_frame_transition/action_tl_frame_transition.gml').read_text()
+frame_editor = (root/'GmProject/scripts/tab_frame_editor_keyframe/tab_frame_editor_keyframe.gml').read_text()
+trans_button = (root/'GmProject/scripts/draw_button_transition/draw_button_transition.gml').read_text()
+value_string = (root/'GmProject/scripts/tl_value_is_string/tl_value_is_string.gml').read_text()
+value_clamp = (root/'GmProject/scripts/tl_value_clamp/tl_value_clamp.gml').read_text()
 yyp = (root/'GmProject/Mine-imator.yyp').read_text()
 fails=[]
 def check(name, cond):
@@ -145,10 +150,10 @@ check('startup state', 'timeline_graph_channel_selected' in startup)
 # Storage: 60 appended values, enum order == save-name order
 chans=['POS_X','POS_Y','POS_Z','ROT_X','ROT_Y','ROT_Z','SCA_X','SCA_Y','SCA_Z','BEND_X','BEND_Y','BEND_Z']
 fields=['MODE','HANDLE_R_DX','HANDLE_R_DY','HANDLE_L_DX','HANDLE_L_DY']
-names=[f'GRAPH_{c}_{f}' for c in chans for f in fields]+[f'GRAPH_{c}_KEYED' for c in chans]
+names=[f'GRAPH_{c}_{f}' for c in chans for f in fields]+[f'GRAPH_{c}_KEYED' for c in chans]+[f'GRAPH_{c}_TRANSITION' for c in chans]
 enum_names=re.findall(r'\b(GRAPH_[A-Z_]+),',enums)
 list_names=re.findall(r'"(GRAPH_[A-Z_]+)"',lists)
-check('72 graph values appended in order', enum_names==names and list_names==names)
+check('84 graph values appended in order', enum_names==names and list_names==names)
 check('graph values after stock ease', enums.index('EASE_OUT_Y') < enums.index(names[0]) < enums.index('amount',enums.index(names[0])))
 
 # Cubic evaluator mirror (bisection on x(u), absolute handles)
@@ -630,8 +635,8 @@ check('show all source', 'animated[a2] = timeline_graph_channels_show || chanani
 # Enum + save names: 60 curve values then 12 keyed flags, in order
 graph_enum = re.findall(r'\b(GRAPH_[A-Z_]+),', enums)
 graph_names = re.findall(r'"(GRAPH_[A-Z_]+)"', lists)
-check('72 graph values enum=names order', len(graph_enum) == 72 and graph_enum == graph_names)
-check('keyed flags after handles', graph_enum[60] == 'GRAPH_POS_X_KEYED' and graph_enum[-1] == 'GRAPH_BEND_Z_KEYED')
+check('84 graph values enum=names order', len(graph_enum) == 84 and graph_enum == graph_names)
+check('keyed flags after handles', graph_enum[60] == 'GRAPH_POS_X_KEYED' and graph_enum[71] == 'GRAPH_BEND_Z_KEYED' and graph_enum[72] == 'GRAPH_POS_X_TRANSITION' and graph_enum[-1] == 'GRAPH_BEND_Z_TRANSITION')
 check('keyed default 1 legacy', 'valueid >= e_value.GRAPH_POS_X_KEYED && valueid <= e_value.GRAPH_BEND_Z_KEYED' in value_default)
 check('keyed helpers', 'function graph_curve_keyed_vid(channel)' in curve and 'function graph_curve_is_keyed(kf, channel)' in curve and 'return !is_real(v) || v != 0' in curve)
 # Affected-only: fresh kf starts unkeyed, changed channels key
@@ -676,6 +681,52 @@ check('graph stats+curve keyed only', 'if (!graph_curve_is_keyed(kf3, c3))' in g
 check('auto keyed only', 'graph_curve_is_keyed(kkf, achan)' in gml)
 check('split marks keyed', 'kfnew.value[graph_curve_keyed_vid(channel)] = 1' in curve)
 for name,src in [('set_start',set_start),('value_set',value_set)]:
+    check(name+' brace balance', src.count('{')==src.count('}'))
+
+# ---- Per-channel interpolation / transition ----
+# Brooks: transition stopped working after graph-editing a
+# channel (MODE 1 custom handles ignore the shared stock
+# transition), and Blender interpolation is per channel.
+# MODE 0 inherit stock, 1 custom handles, 2 named transition
+# stored per channel. Right-click transition = selected
+# channel + selected key only, same in Show Channels mode.
+def eff_transition(mode, stored, stock):
+    if mode == 1: return 'bezier'
+    if mode == 2 and stored: return stored
+    return stock or 'linear'
+check('mode0 inherits stock', eff_transition(0,'','easeoutquad')=='easeoutquad')
+check('mode1 custom reads bezier', eff_transition(1,'','linear')=='bezier')
+check('mode2 own transition', eff_transition(2,'easeinback','linear')=='easeinback')
+check('mode2 empty falls back stock', eff_transition(2,'','instant')=='instant')
+# Picking transition after graph edit: selected X gets MODE2,
+# Y custom + stock untouched; no selection clears all modes.
+def pick_transition(modes, stored, stock, selected, name):
+    modes=list(modes); stored=list(stored)
+    if selected:
+        for c in selected: modes[c]=2; stored[c]=name
+    else:
+        stock=name; modes=[0]*12; stored=['']*12
+    return modes,stored,stock
+m,st,stock=pick_transition([1,1]+[0]*10,['']*12,'linear',[0],'easeoutcubic')
+check('selected channel transition only', m[0]==2 and st[0]=='easeoutcubic' and m[1]==1 and stock=='linear')
+m,st,stock=pick_transition([1,2]+[0]*10,['','instant']+['']*10,'linear',[],'easeinquad')
+check('global pick clears custom modes', stock=='easeinquad' and m==[0]*12 and st==['']*12)
+m,st,stock=pick_transition([0]*12,['']*12,'linear',[0,1],'instant')
+check('multi channel pick', m[:2]==[2,2] and st[:2]==['instant','instant'] and stock=='linear')
+check('transition storage helpers', 'function graph_curve_transition_vid(channel)' in curve and 'function graph_curve_transition(kf, channel)' in curve and 'function graph_curve_progress(kf, channel, t)' in curve)
+check('transition default empty inherit', 'GRAPH_POS_X_TRANSITION && valueid <= e_value.GRAPH_BEND_Z_TRANSITION' in value_default and 'return ""' in value_default)
+check('transition string+clamp', 'GRAPH_BEND_Z_TRANSITION' in value_string and 'GRAPH_BEND_Z_TRANSITION' in value_clamp)
+check('eval mode2 own progress', 'graph_curve_mode(keyframe_current, graphchannel) = 2' in ease_gml and 'graph_curve_progress(keyframe_current, graphchannel, keyframe_progress)' in ease_gml and 'graph_curve_progress(prevkf, graphchannel, t)' in ease_gml)
+check('action selected channel only', 'tl_value_set(graph_curve_base(channels[i]), 2, false)' in trans_action and 'tl_value_set(graph_curve_transition_vid(channels[i]), name, false)' in trans_action)
+check('action global clears modes', 'tl_value_set(e_value.TRANSITION, name, false)' in trans_action and 'tl_value_set(graph_curve_base(c), 0, false)' in trans_action)
+check('action targets selected key not marker', 'app.timeline_graph_show = false' in trans_action and 'tl_value_set_start(action_tl_frame_transition, false)' in trans_action and 'app.timeline_graph_show = graphwas' in trans_action)
+check('same show channels mode', '(!app.timeline_graph_show && !app.timeline_graph_channels_show)' in curve)
+check('right click transition selected only', 'mouse_right_released' in gml and 'tl_edit.keyframe_select != null' in gml and 'array_length(graph_curve_selected_channels()) > 0' in gml and 'menu_settings_transitions' in gml)
+check('graph draw mode2 not shared cache', 'var chanmode = graph_curve_mode(prevkf, chanidx);' in gml and 'chanmode = 0 && k2 > 0' in gml and 'graph_curve_transition(prevkf, chanidx)' in gml)
+check('handles hidden named preset', '(chanmode != 2 || trans = "bezier")' in gml)
+check('settings shows effective transition', 'graph_curve_selected_transition()' in frame_editor and 'graph_curve_selected_transition() = transition' in trans_button)
+check('split preserves mode2', 'graph_curve_mode(kf0, channel) = 2' in curve and 'kfnew.value[graph_curve_transition_vid(channel)] = kf0.value[graph_curve_transition_vid(channel)]' in curve)
+for name,src in [('trans_action',trans_action),('frame_editor',frame_editor)]:
     check(name+' brace balance', src.count('{')==src.count('}'))
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

@@ -19,6 +19,19 @@
 /// Mine-imator ignores the unknown GRAPH_* value names on load
 /// and falls back to the shared transition (bake for sharing is
 /// a later stage).
+///
+/// Per-channel interpolation (Blender-style): MODE is the
+/// channel's interpolation mode for the segment leaving a
+/// keyframe. 0 = inherit the stock shared TRANSITION, 1 =
+/// custom absolute bezier handles, 2 = a named transition
+/// stored per channel in GRAPH_<channel>_TRANSITION (linear,
+/// instant, bezier, easeinquad, ...). Picking a transition
+/// with a graph channel selected writes MODE 2 + the name for
+/// that channel only, so it works even after the channel was
+/// graph-edited (MODE 1 used to ignore the transition menu).
+/// Picking one with no channel selected (or graph off) writes
+/// the stock transition and clears every channel back to
+/// MODE 0, so the shared transition works again everywhere.
 
 /// Draw a line clipped geometrically to a rectangle. The graph
 /// also uses the native clip shader, but segment endpoints are
@@ -104,6 +117,88 @@ function graph_curve_is_custom(kf, channel)
 	return kf.value[graph_curve_base(channel)] = 1
 }
 
+function graph_curve_transition_vid(channel)
+{
+	return e_value.GRAPH_POS_X_TRANSITION + channel
+}
+
+function graph_curve_mode(kf, channel)
+{
+	if (kf = null || channel < 0)
+		return 0
+	var m = kf.value[graph_curve_base(channel)];
+	return is_real(m) ? m : 0
+}
+
+/// Effective transition name for one channel's segment leaving
+/// kf: custom handles read as "bezier", MODE 2 reads its own
+/// stored name, MODE 0 inherits the stock shared transition.
+function graph_curve_transition(kf, channel)
+{
+	if (kf = null)
+		return "linear"
+	var mode = graph_curve_mode(kf, channel);
+	if (mode = 1)
+		return "bezier"
+	if (mode = 2)
+	{
+		var name = kf.value[graph_curve_transition_vid(channel)];
+		if (is_string(name) && name != "")
+			return name
+	}
+	var stock = kf.value[e_value.TRANSITION];
+	return is_string(stock) ? stock : "linear"
+}
+
+/// Eased progress for a non-custom segment of one channel.
+/// MODE 2 "bezier" uses the keyframe's stock ease-in/out
+/// values (the Keyframe settings sliders), like stock bezier.
+function graph_curve_progress(kf, channel, t)
+{
+	var trans = graph_curve_transition(kf, channel);
+	if (trans = "bezier" && is_real(kf.value[e_value.EASE_IN_X]) && is_real(kf.value[e_value.EASE_IN_Y]) && is_real(kf.value[e_value.EASE_OUT_X]) && is_real(kf.value[e_value.EASE_OUT_Y]))
+		return ease_bezier_curve([0, 0], [kf.value[e_value.EASE_IN_X], kf.value[e_value.EASE_IN_Y]], [kf.value[e_value.EASE_OUT_X], kf.value[e_value.EASE_OUT_Y]], [1, 1], t)
+	return ease(trans, t)
+}
+
+/// Channels selected in the graph channel tree for tl_edit,
+/// as channel indices 0..11. Empty when neither graph mode
+/// nor Show Channels mode is on, or no X/Y/Z row is selected.
+/// Same selected-channel rule in both modes.
+function graph_curve_selected_channels()
+{
+	var result = [];
+	if ((!app.timeline_graph_show && !app.timeline_graph_channels_show) || !instance_exists(app.tl_edit))
+		return result
+	for (var g = 0; g < 4; g++)
+	{
+		for (var a = 0; a < 3; a++)
+		{
+			var key = string(app.tl_edit) + ":" + string(g) + ":" + string(a);
+			if (ds_map_exists(app.timeline_graph_channel_selected, key) && app.timeline_graph_channel_selected[?key])
+				result[array_length(result)] = g * 3 + a
+		}
+	}
+	return result
+}
+
+/// Transition the Keyframe settings should show: the first
+/// selected graph channel's effective transition on the
+/// selected keyframe, else the stock shared transition.
+function graph_curve_selected_transition()
+{
+	var channels = graph_curve_selected_channels();
+	if (array_length(channels) > 0)
+	{
+		var kf = app.tl_edit.keyframe_select;
+		if (kf = null)
+			kf = app.tl_edit.keyframe_current;
+		if (kf != null)
+			return graph_curve_transition(kf, channels[0])
+	}
+	return app.tl_edit.value[e_value.TRANSITION]
+}
+
 /// Handles for a segment as [rdx, rdy, ldx, ldy]: the stored
 /// absolute handles when custom, otherwise the seed handles that
 /// reproduce the current shape (exact for linear and stock
@@ -122,7 +217,7 @@ function graph_curve_handles(kf0, kf1, vid)
 		var ldy = is_real(kf1.value[base + 4]) ? kf1.value[base + 4] : -dv / 3;
 		return [clamp(rdx, 0, len), rdy, clamp(ldx, -len, 0), ldy]
 	}
-	var trans = kf0.value[e_value.TRANSITION];
+	var trans = graph_curve_transition(kf0, channel);
 	if (trans = "bezier" && is_real(kf0.value[e_value.EASE_IN_X]) && is_real(kf0.value[e_value.EASE_IN_Y]) && is_real(kf0.value[e_value.EASE_OUT_X]) && is_real(kf0.value[e_value.EASE_OUT_Y]))
 		return [kf0.value[e_value.EASE_IN_X] * len, kf0.value[e_value.EASE_IN_Y] * dv,
 			(kf0.value[e_value.EASE_OUT_X] - 1) * len, (kf0.value[e_value.EASE_OUT_Y] - 1) * dv]
@@ -244,6 +339,7 @@ function graph_curve_split(kf0, kfnew, kf1)
 		kfnew.value[cbase + 2] = 0
 		kfnew.value[cbase + 3] = 0
 		kfnew.value[cbase + 4] = 0
+		kfnew.value[graph_curve_transition_vid(c)] = ""
 	}
 	var entries = [];
 	var x0 = kf0.position, x1 = kf1.position;
@@ -252,6 +348,13 @@ function graph_curve_split(kf0, kfnew, kf1)
 		return 0
 	for (var channel = 0; channel < 12; channel++)
 	{
+		if (graph_curve_mode(kf0, channel) = 2)
+		{
+			// Per-channel named transition: both halves keep it
+			kfnew.value[graph_curve_base(channel)] = 2
+			kfnew.value[graph_curve_transition_vid(channel)] = kf0.value[graph_curve_transition_vid(channel)]
+			continue
+		}
 		if (!graph_curve_is_custom(kf0, channel))
 			continue
 		var vid = graph_curve_vid(channel);

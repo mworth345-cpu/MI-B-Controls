@@ -8,6 +8,10 @@ function tl_value_default(valueid)
 	// unkeyed channel (0, from channel-mode editing) is saved.
 	if (valueid >= e_value.GRAPH_POS_X_KEYED && valueid <= e_value.GRAPH_BEND_Z_KEYED)
 		return 1
+	// Per-channel transition names default empty = inherit the
+	// stock shared transition; only a chosen name is saved.
+	if (valueid >= e_value.GRAPH_POS_X_TRANSITION && valueid <= e_value.GRAPH_BEND_Z_TRANSITION)
+		return ""
 	
 	switch (valueid)
 	{

@@ -2,9 +2,11 @@
 
 function tab_frame_editor_keyframe()
 {
-	// Transition
+	// Transition (selected graph channel's own transition
+	// when one is selected, else the stock shared one)
 	var trans, text;
-	trans = tl_edit.value[e_value.TRANSITION]
+	var rawtrans = graph_curve_selected_transition();
+	trans = rawtrans
 	
 	if (trans != "linear" && trans != "instant" && trans != "bezier")
 	{
@@ -30,11 +32,17 @@ function tab_frame_editor_keyframe()
 		text = text_get("transition" + trans)
 	
 	tab_control_menu(ui_large_height)
-	draw_button_menu("frameeditortransition", e_menu.TRANSITION_LIST, dx, dy, dw, ui_large_height, tl_edit.value[e_value.TRANSITION], text, menu_transitions, false, transition_texture_small_map[?tl_edit.value[e_value.TRANSITION]])
+	draw_button_menu("frameeditortransition", e_menu.TRANSITION_LIST, dx, dy, dw, ui_large_height, rawtrans, text, menu_transitions, false, transition_texture_small_map[?rawtrans])
 	tab_next()
 	
-	// Bezier curve (Advanced mode only)
-	if (tl_edit.value[e_value.TRANSITION] = "bezier" && setting_advanced_mode)
+	// Bezier curve (Advanced mode only). Hidden for custom
+	// graph handles (MODE 1): those handles are in the graph,
+	// the stock ease sliders would not change that channel.
+	var showease = (rawtrans = "bezier" && setting_advanced_mode);
+	if (showease && array_length(graph_curve_selected_channels()) > 0 && tl_edit.keyframe_select != null &&
+		graph_curve_mode(tl_edit.keyframe_select, graph_curve_selected_channels()[0]) = 1)
+		showease = false
+	if (showease)
 	{
 		tab_control(208)
 		

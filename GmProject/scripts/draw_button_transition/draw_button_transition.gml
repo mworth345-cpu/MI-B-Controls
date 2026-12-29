@@ -10,7 +10,7 @@ function draw_button_transition(xx, yy, transition)
 	press = mouseon && mouse_left
 	
 	if (tl_edit != null)
-		active = tl_edit.value[e_value.TRANSITION] = transition
+		active = graph_curve_selected_transition() = transition
 	else
 		active = false
 	
