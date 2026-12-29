@@ -381,24 +381,31 @@ function graph_curve_apply_bezier(timeline, channels)
 			var h = null;
 			if (kf1 != null && is_real(kf.value[vid]))
 				h = graph_curve_handles(kf, kf1, vid)
-			// Snapshot before writing, once per keyframe+value
-			var snap = [];
-			snap[array_length(snap)] = [k, base]
-			snap[array_length(snap)] = [k, transvid]
+			// Snapshot before writing, once per keyframe+value.
+			// Parallel int arrays: CppGen cannot type nested arrays here.
+			var snapk = [], snapv = [];
+			snapk[array_length(snapk)] = k
+			snapv[array_length(snapv)] = base
+			snapk[array_length(snapk)] = k
+			snapv[array_length(snapv)] = transvid
 			if (h != null)
 			{
-				snap[array_length(snap)] = [k, base + 1]
-				snap[array_length(snap)] = [k, base + 2]
-				snap[array_length(snap)] = [k1, base + 3]
-				snap[array_length(snap)] = [k1, base + 4]
+				snapk[array_length(snapk)] = k
+				snapv[array_length(snapv)] = base + 1
+				snapk[array_length(snapk)] = k
+				snapv[array_length(snapv)] = base + 2
+				snapk[array_length(snapk)] = k1
+				snapv[array_length(snapv)] = base + 3
+				snapk[array_length(snapk)] = k1
+				snapv[array_length(snapv)] = base + 4
 			}
-			for (var e = 0; e < array_length(snap); e++)
+			for (var e = 0; e < array_length(snapk); e++)
 			{
-				var key = string(snap[e][0]) + ":" + string(snap[e][1]);
+				var key = string(snapk[e]) + ":" + string(snapv[e]);
 				if (!ds_map_exists(seen, key))
 				{
 					seen[?key] = true
-					oldvalues[array_length(oldvalues)] = [snap[e][0], snap[e][1], timeline.keyframe_list[|snap[e][0]].value[snap[e][1]]]
+					oldvalues[array_length(oldvalues)] = [snapk[e], snapv[e], timeline.keyframe_list[|snapk[e]].value[snapv[e]]]
 				}
 			}
 			kf.value[base] = 1
