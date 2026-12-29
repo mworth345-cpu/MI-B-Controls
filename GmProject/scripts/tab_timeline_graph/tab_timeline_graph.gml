@@ -27,7 +27,7 @@
 function tab_timeline_graph(gx, gy, gw, gh)
 {
 	var chanw, plotx, ploty, plotw, ploth;
-	chanw = timeline_graph_fullscreen ? 0 : min(timeline.list_width, floor(gw * 0.45)) // default timeline list width
+	chanw = min(timeline.list_width, floor(gw * 0.45)) // default timeline list width
 	plotx = gx + chanw
 	ploty = gy + 24
 	plotw = gw - chanw
@@ -52,29 +52,46 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	if (chanw > 0)
 		draw_box(plotx - 1, gy, 1, gh, false, ggrid, 1)
 
-	// Top-right icons: help, normalize, auto, fit, panel
-	var ix = gx + gw - 130;
-	draw_button_icon("timelinegraphhelp", ix, gy, 24, 24, false, icons.HELP_CIRCLE, null, false, "timelinegraphhelptip")
-	ix += 26
-	if (draw_button_icon("timelinegraphnormalize", ix, gy, 24, 24, timeline_graph_normalize, icons.EASE_IN_OUT, null, false, "timelinegraphnormalizetip"))
-		timeline_graph_normalize = !timeline_graph_normalize
-	ix += 26
-	if (draw_button_icon("timelinegraphauto", ix, gy, 24, 24, false, icons.EASE_CUSTOM, null, false, "timelinegraphautotip"))
-		timeline_graph_auto_pending = true
-	ix += 26
-	if (draw_button_icon("timelinegraphfit", ix, gy, 24, 24, false, icons.MAXIMIZE, null, false, "timelinegraphfittip"))
+	// Top-right labelled buttons (plain words, no cryptic icons,
+	// no pop-out): Normalize toggle, Auto, Fit, help (?)
+	var toolkeys = ["timelinegraphnormalize", "timelinegraphauto", "timelinegraphfit"];
+	var toolwidths = [0, 0, 0];
+	var tooltotal = 26;
+	draw_set_font(font_value)
+	for (var ti = 0; ti < 3; ti++)
 	{
-		timeline_graph_pan_v = 0
-		timeline_graph_chan_scroll = 0
-		timeline_graph_chan_scroll_goal = 0
-		timeline.hor_scroll.value = 0
-		timeline.hor_scroll.value_goal = 0
-		if (timeline_length > 0)
-			timeline_zoom_goal = clamp(plotw / max(1, timeline_length), 0.25, 32)
+		toolwidths[ti] = string_width(text_get(toolkeys[ti])) + 16
+		tooltotal += toolwidths[ti] + 4
 	}
-	ix += 26
-	if (draw_button_icon("timelinegraphfullscreen", ix, gy, 24, 24, timeline_graph_fullscreen, icons.EXTERNAL, null, false, "timelinegraphfullscreentip"))
-		timeline_graph_fullscreen = !timeline_graph_fullscreen
+	var ix = gx + gw - 4 - tooltotal;
+	for (var ti = 0; ti < 3; ti++)
+	{
+		var toolon = (ti = 0 && timeline_graph_normalize);
+		var toolhover = content_mouseon && app_mouse_box(ix, gy + 2, toolwidths[ti], 20, "place");
+		if (toolon || toolhover)
+			draw_box(ix, gy + 2, toolwidths[ti], 20, false, gselect, a_accent_overlay)
+		draw_label(text_get(toolkeys[ti]), ix + toolwidths[ti] / 2, gy + 12, fa_center, fa_middle, toolon ? gaccent : gtext, 1, font_value)
+		tip_set(text_get(toolkeys[ti] + "tip"), ix, gy, toolwidths[ti], 24)
+		if (toolhover && mouse_left_pressed)
+		{
+			if (ti = 0)
+				timeline_graph_normalize = !timeline_graph_normalize
+			else if (ti = 1)
+				timeline_graph_auto_pending = true
+			else
+			{
+				timeline_graph_pan_v = 0
+				timeline_graph_chan_scroll = 0
+				timeline_graph_chan_scroll_goal = 0
+				timeline.hor_scroll.value = 0
+				timeline.hor_scroll.value_goal = 0
+				if (timeline_length > 0)
+					timeline_zoom_goal = clamp(plotw / max(1, timeline_length), 0.25, 32)
+			}
+		}
+		ix += toolwidths[ti] + 4
+	}
+	draw_button_icon("timelinegraphhelp", ix, gy, 24, 24, false, icons.HELP_CIRCLE, null, false, "timelinegraphhelptip")
 
 	var groupkeys = ["timelinegraphposition", "timelinegraphrotation", "timelinegraphscale", "timelinegraphbend"];
 	var groupbase = [e_value.POS_X, e_value.ROT_X, e_value.SCA_X, e_value.BEND_ANGLE_X];
@@ -181,8 +198,8 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			if (rselected)
 				draw_box(gx, ry, chanw, rowh, false, gselect, a_accent_overlay)
 
-			// Dropdown chevron (category rows; object label click toggles)
-			if (row[0] = 1)
+			// Dropdown chevron (object and category rows)
+			if (row[0] < 2)
 			{
 				if (draw_button_icon("timelinegraphrow" + rkey, indentx, ry + 1, 16, 16, false, ropen ? icons.CHEVRON_DOWN_TINY : icons.CHEVRON_RIGHT_TINY, null, false))
 				{
@@ -196,7 +213,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 				draw_box(indentx, ry + 7, 7, 7, false, axiscolors[row[3]], rvis ? 1 : .25)
 
 			// Label (click: toggle dropdown, object rows also select)
-			var labelx = indentx + (row[0] = 0 ? 0 : 16);
+			var labelx = indentx + 16;
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
 			draw_label(string_limit(label, max(20, gx + chanw - 46 - labelx)), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
