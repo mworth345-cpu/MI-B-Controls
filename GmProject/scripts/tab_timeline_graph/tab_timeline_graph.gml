@@ -292,9 +292,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 
 			// Dropdown chevron on category rows only; the
 			// selected object has no dropdown. It gets the
-			// bulleted-list icon left of its name instead.
+			// hierarchy icon left of its name instead, with
+			// a gap so the icon and name don't look joined.
 			if (rselobj)
-				draw_image(spr_icons, icons.LIST_BULLETED_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)
+				draw_image(spr_icons, icons.HIERARCHY_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)
 			else if (row[0] = 1)
 			{
 				if (draw_button_icon("timelinegraphrow" + rkey, indentx, ry + 1, 16, 16, false, ropen ? icons.CHEVRON_DOWN_TINY : icons.CHEVRON_RIGHT_TINY, null, false))
@@ -306,7 +307,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			// Label (click: category toggles its dropdown,
 			// channel selects it; selected object label just
 			// keeps it selected, with no chevron/eye room)
-			var labelx = indentx + 16;
+			var labelx = indentx + (rselobj ? 24 : 16);
 			var labelw = max(20, chanx + chanw - (rselobj ? 8 : 46) - labelx);
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
@@ -319,7 +320,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			// opened/closed. Object/channel rows keep the wider
 			// box so their icon/colour square stays clickable.
 			var clickx = (row[0] = 1) ? labelx : indentx;
-			var clickw = max(26, labelw + 16) - (clickx - indentx);
+			var clickw = max(26, labelw + (labelx - indentx)) - (clickx - indentx);
 			if (content_mouseon && mouse_left_pressed && app_mouse_box(clickx, ry, clickw, rowh, "place"))
 			{
 				if (row[0] = 0)

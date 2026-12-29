@@ -277,3 +277,13 @@ collapsed category's curves back in. Sims ALL PASS (223
 checks) including chevron/label single-toggle and collapsed
 inclusion. Not compiled/pushed; Brooks is collecting more
 bugs, his editor check is the finish line.
+
+Object icon correction (Brooks sent the wrong icon before):
+the selected object's name header now draws the stock
+hierarchy icon (icons.HIERARCHY_SMALL, verified against his
+screenshot frame) instead of the bulleted-list icon, and the
+name starts 8px further right (labelx indentx + 24 on the
+object row) so icon and name have a visible space between
+them instead of looking connected. Click box widened to
+match. Sims ALL PASS, not compiled/pushed; Brooks is
+collecting more bugs, his editor check is the finish line.

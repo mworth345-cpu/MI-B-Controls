@@ -121,14 +121,14 @@ check('graph objects selected only', 'var graphobjects = instance_exists(tl_edit
 check('selected object forced open+visible', 'var oopen = true;' in gml and 'var ovis = true;' in gml)
 check('selected object no chevron', 'var rselobj = (row[0] = 0);' in gml and 'timeline_graph_object_open' not in gml)
 check('selected object no eye', 'if (!rselobj && draw_button_icon("timelinegrapheye"' in gml and 'timeline_graph_object_visible' not in gml)
-check('selected object label no toggle', 'if (row[0] = 0)\n\t\t\t\t\taction_tl_select_single(rtl)' in gml and 'var labelx = indentx + 16;' in gml)
+check('selected object label no toggle', 'if (row[0] = 0)\n\t\t\t\t\taction_tl_select_single(rtl)' in gml and 'var labelx = indentx + (rselobj ? 24 : 16);' in gml)
 check('pin cannot restore other object', 'var graphobjects = instance_exists(tl_edit) ? [tl_edit] : [];' in gml and 'while its category is collapsed or hidden' in lang)
 check('channel selection scoped to selected object', 'var anychansel = false;' in gml and 'ds_map_size(timeline_graph_channel_selected) > 0' not in gml)
 check('default theme colours', all(c in gml for c in ['c_level_middle','c_border','c_accent_overlay','c_text_main','c_text_secondary']) and 'c_level_bottom' not in gml)
 check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_color_rgb(13, 47, 44)' not in gml and 'make_color_rgb(24, 224, 208)' not in gml and 'hcl' not in gml.lower().replace('like hcl','').replace('hcl behaviour',''))
 check('default row height', 'var rowh = itemh' in gml)
 check('no custom channels header/ruler', 'timelinegraphchannels' not in gml and 'spr_marker_playback' not in gml)
-check('selected object list icon left of name', 'draw_image(spr_icons, icons.LIST_BULLETED_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)' in gml and 'app_mouse_box(clickx, ry, clickw, rowh, "place")' in gml)
+check('selected object hierarchy icon left of name with gap', 'draw_image(spr_icons, icons.HIERARCHY_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)' in gml and 'icons.LIST_BULLETED_SMALL' not in gml and 'var labelx = indentx + (rselobj ? 24 : 16);' in gml and 'app_mouse_box(clickx, ry, clickw, rowh, "place")' in gml)
 check('value numbers left overlay', 'vallabels[array_length(vallabels)]' in gml and 'draw_label(vtext, plotx + 5' in gml)
 check('value grid labels', 'vstep' in gml and 'ceil(vmin / vstep)' in gml)
 check('grid lines faint', 'ggrid, .16' in gml and gml.count('ggrid, .26')==2 and 'ggrid, .8' not in gml and 'ggrid, .45' not in gml)
@@ -592,7 +592,7 @@ def dropdown_click(x, indentx=8, labelw=100):
 check('chevron click toggles once', dropdown_click(12) == 1)
 check('category label click toggles once', dropdown_click(60) == 1)
 check('dropdown click regions disjoint', all(dropdown_click(x) <= 1 for x in range(0, 200)))
-check('category label box right of chevron', 'var clickx = (row[0] = 1) ? labelx : indentx;' in gml and 'var clickw = max(26, labelw + 16) - (clickx - indentx);' in gml)
+check('category label box right of chevron', 'var clickx = (row[0] = 1) ? labelx : indentx;' in gml and 'var clickw = max(26, labelw + (labelx - indentx)) - (clickx - indentx);' in gml)
 # Collapsing a category must hide its curves; only that
 # channel's own pin keeps it plotted. Before, any pin in the
 # whole map let every collapsed category's curves back in.
