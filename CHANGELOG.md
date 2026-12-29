@@ -6,9 +6,9 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
-## v40.4 (2026-12-29)
+## v41 (2026-12-29)
 
-### New in v40.4
+### New in v41
 
 - IK Chain constraint in Constraints on the end object: Target, Pole
   target, Chain length, Joint mode Rotate, Bend or Both, and Blend.
