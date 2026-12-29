@@ -775,7 +775,8 @@ function graph_curve_split_restore_channels(kf, affected)
 /// the curve does not change. Affected channels, custom/
 /// named-transition channels (MODE 1/2), the first keyframe
 /// and real peaks (value off the curve) are kept. Returns
-/// [keyedvid, oldflag] pairs for the caller's history entry,
+/// flat [keyedvid, oldflag, keyedvid, oldflag...] pairs
+/// (nested arrays break CppGen typing) for the history entry,
 /// so undo rekeys them.
 function graph_curve_prune_redundant(timeline, kf, affected)
 {
@@ -818,7 +819,8 @@ function graph_curve_prune_redundant(timeline, kf, affected)
 		if (expected != null && abs(val - expected) <= 0.0001 + abs(expected) * 0.000001)
 		{
 			var keyedvid = graph_curve_keyed_vid(c);
-			pruned[array_length(pruned)] = [keyedvid, kf.value[keyedvid]]
+			pruned[array_length(pruned)] = keyedvid
+			pruned[array_length(pruned)] = kf.value[keyedvid]
 			kf.value[keyedvid] = 0
 		}
 	}

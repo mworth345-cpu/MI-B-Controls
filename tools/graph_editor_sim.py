@@ -785,7 +785,7 @@ check('drag x no room stays', drag_pos(20, 9, 11, 10) == 10)
 check('drag xy source', 'timeline_graph_drag_kf.position = clamp(mframe, timeline_graph_drag_min_pos, timeline_graph_drag_max_pos)' in gml and 'timeline_graph_drag_kf.value[timeline_graph_drag_vid] = mval' in gml)
 check('drag bounds source', 'grabtl.keyframe_list[|gidx - 1].position + 1' in gml and 'grabtl.keyframe_list[|gidx + 1].position - 1' in gml and 'timeline_graph_drag_min_pos = 0' in startup)
 check('drag undo position entry', 'timeline_graph_drag_old = [[gidx, -1, grabkf.position], [gidx, grabvid, grabkf.value[grabvid]]]' in gml)
-action_graph=(root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text()
+action_graph=(root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text()+(root/'GmProject/scripts/action_graph_snapshot_edit/action_graph_snapshot_edit.gml').read_text()
 check('undo restores position', 'kf.position = history_undo ? entry[2] : entry[3]' in action_graph and '(oldvalues[i][1] < 0) ? kf2.position' in action_graph)
 check('drag cursor size all', 'cr_size_all' in gml and 'cr_size_ns' not in gml)
 
@@ -895,7 +895,7 @@ r=detach_drag([[0,{0:0}],[10,{0:5}],[20,{0:9}]],0,12)
 check('x drag sole channel moves kf', [12,{0:5}] in r and len(r)==3)
 check('detach source', 'function graph_curve_detach_channel(timeline, kf, channel)' in curve and 'graph_curve_other_keyed(grabkf, timeline_graph_drag_chan)' in gml and 'graph_curve_merge_channel(timeline_graph_drag_tl, timeline_graph_drag_kf, timeline_graph_drag_orig_kf, timeline_graph_drag_chan)' in gml)
 check('detach bounds channel neighbours', 'graph_curve_is_keyed(dkf, timeline_graph_drag_chan)' in gml and 'graph_curve_sort_keyframes(timeline_graph_drag_tl)' in gml)
-action_graph=(root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text()
+action_graph=(root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text()+(root/'GmProject/scripts/action_graph_snapshot_edit/action_graph_snapshot_edit.gml').read_text()
 check('detach snapshot undo', 'function action_graph_snapshot_edit(timeline, before)' in action_graph and 'graph_curve_snapshot_restore(tl, history_undo ? history_data.graph_snapshot_before : history_data.graph_snapshot_after)' in action_graph and 'function graph_curve_snapshot(timeline)' in curve)
 # Prune redundant: existing shared kf at 10, Y animated 0->10,
 # rotation copied on-curve, X affected. Only X + real peaks stay.
