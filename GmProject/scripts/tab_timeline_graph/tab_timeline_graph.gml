@@ -472,8 +472,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		chanlo[pci] += timeline_graph_pan_v * prange
 		chanhi[pci] += timeline_graph_pan_v * prange
 	}
-	vmin += timeline_graph_pan_v * (vmax - vmin)
-	vmax += timeline_graph_pan_v * (vmax - vmin)
+	// Capture the shared range before shifting either end:
+	// updating vmin first made the vmax line recompute a
+	// smaller range, so plain wheel pan stretched/compressed
+	// the graph vertically instead of only moving it.
+	var panrange = vmax - vmin;
+	vmin += timeline_graph_pan_v * panrange
+	vmax += timeline_graph_pan_v * panrange
 
 	// Everything plot-shaped is clipped to the plot rect:
 	// curve/handle/point values can exceed the shown range

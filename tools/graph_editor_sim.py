@@ -508,5 +508,28 @@ check('right strip reserved in layout', 'tlw -= 12 * (1 - timeline.ver_scroll.ne
 check('stock vertical scrollbar still graph-off only', 'if (!timeline_graph_show && tlw > 16)' in tab)
 check('scrollbar strip is graph mouse', 'app_mouse_box(plotx, bary, plotw + 12, barh + ploth, "place")' in gml and 'app_mouse_box(plotx, ploty, plotw, ploth, "place")' in gml)
 check('scrollbar drawn before pan applies', gml.index('scrollbar_draw(gsb') < gml.index('chanlo[pci] += timeline_graph_pan_v * prange'))
+# ---- Wheel pan must move, never stretch ----
+# Shared-axis bug: vmin shifted first, then vmax recomputed
+# (vmax - new vmin), shrinking the shown range as |pan| grew,
+# so plain scrolling stretched/compressed curves vertically.
+def pan_shared(vmin, vmax, pan):
+    panrange = vmax - vmin
+    return vmin + pan * panrange, vmax + pan * panrange
+def pan_shared_old(vmin, vmax, pan):
+    vmin += pan * (vmax - vmin)
+    vmax += pan * (vmax - vmin)
+    return vmin, vmax
+check('old pan really stretched', abs((lambda a,b: b-a)(*pan_shared_old(50,80,.5)) - 30) > 1)
+for pan in [-1,-.5,-.1,0,.1,.5,1]:
+    lo,hi = pan_shared(50,80,pan)
+    check(f'wheel pan preserves span {pan}', abs((hi-lo)-30)<1e-9 and abs(lo-(50+30*pan))<1e-9 and abs(hi-(80+30*pan))<1e-9)
+# Ten wheel notches up then ten down return to the exact range.
+pan=0
+for _ in range(10): pan=max(-1,min(1,pan+.1))
+check('wheel pan clamps at one range', abs(pan-1)<1e-9 and all(abs(a-b)<1e-9 for a,b in zip(pan_shared(50,80,pan),(80,110))))
+for _ in range(20): pan=max(-1,min(1,pan-.1))
+check('wheel pan returns without stretch', abs(pan+1)<1e-9 and all(abs(a-b)<1e-9 for a,b in zip(pan_shared(50,80,pan),(20,50))))
+check('shared pan range captured first', 'var panrange = vmax - vmin;' in gml and 'vmin += timeline_graph_pan_v * panrange' in gml and 'vmax += timeline_graph_pan_v * panrange' in gml and 'vmax += timeline_graph_pan_v * (vmax - vmin)' not in gml)
+check('plain wheel only pans', 'timeline_graph_pan_v += mouse_wheel * 0.1' in gml)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

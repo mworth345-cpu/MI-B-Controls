@@ -227,3 +227,15 @@ timeline list scroll position is untouched. Sims ALL PASS
 including thumb centre/top/bottom mapping, drag-down-lowers,
 round-trip and clamp checks. Not compiled; Brooks's editor
 check is the finish line.
+
+Wheel-pan stretch pass (Brooks: scrolling stretched the graph
+up/down): the shared value axis shifted vmin first, then the
+vmax line recomputed (vmax - new vmin), so the shown range
+shrank as pan grew and plain wheel/middle-drag/scrollbar pan
+stretched or compressed curves vertically. The shared range is
+now captured once (panrange) before shifting both ends, like
+the per-channel Normalize ranges already did, so pan only
+moves the graph and never changes its height. Sims ALL PASS
+including span preserved at pan -1..1 and wheel-notch
+round-trip. Not compiled; Brooks's editor check is the finish
+line.
