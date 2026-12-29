@@ -1,0 +1,54 @@
+# Graph editor build (fresh stock Mine-imator 2.0.2)
+
+Separate tree so the graph editor can stabilise here before being
+ported into MI B-Controls. Based on David's original Mine-imator
+source (app reports 2.0.2), no MI B-Controls features included.
+
+## What was added
+
+- **Graph toggle in the timeline header** (right side, before the
+  pop-out button). On: the graph replaces the keyframe body, the
+  header (play controls etc.) stays.
+- **Channel tree** on the left lists every object. Each object is a
+  dropdown expanding to **Position / Rotation / Scale / Bend**
+  dropdowns, each expanding to **X / Y / Z** channels.
+- **Hide (eye) toggle on the right side of every row**: object,
+  category and channel. Hiding a category hides its channels;
+  hiding an object hides all of its curves.
+- **Independent channel graphs**: Normalize is on by default, so
+  each channel fits its own value range to the plot height.
+  Turning Normalize off shares one value scale across channels.
+- Curves sample the stock transitions. Dragging a point edits that
+  keyframe's normal value. Bezier handles appear on the selected
+  keyframe's outgoing segment and on segments already set to
+  bezier; dragging a handle writes the stock
+  `TRANSITION="bezier"` + `EASE_IN/OUT_X/Y` values (ghost handles
+  seed linear 1/3, 2/3). No custom curve data is saved, so edits
+  open in stock Mine-imator/Vexel as-is. One undo entry per drag.
+- Navigation mirrors the timeline: Ctrl+wheel zoom at cursor,
+  Shift+wheel horizontal, plain wheel value pan (channel-list
+  scroll over the panel), middle-drag pan, click ruler to move
+  the marker. Fit / Normalize / expand-plot / help icons top-right.
+
+## Performance
+
+The earlier in-fork graph editor was scrapped as laggy, so this
+one only ranges/draws expanded + visible channels, only samples
+segments intersecting the visible frame window, caps samples by
+segment pixel width (max 20), draws handles only where needed,
+and culls channel-tree rows outside the panel.
+
+## Files changed vs stock
+
+- New: `GmProject/scripts/tab_timeline_graph/`
+- New: `GmProject/scripts/action_graph_kf_edit/` (undo for drags)
+- `GmProject/scripts/tab_timeline/tab_timeline.gml` (header toggle
+  + graph body branch)
+- `GmProject/scripts/app_startup_interface_timeline/...` (state)
+- `GmProject/datafiles/Data/Languages/english.milanguage` (labels
+  under `timeline/`, keys `timelinegraph*`)
+- `GmProject/Mine-imator.yyp` (script registration)
+- `tools/graph_editor_sim.py` (logic + wiring sims, ALL PASS)
+
+Not compiled yet, per Brooks's gate. His editor check is the
+finish line once compiled.
