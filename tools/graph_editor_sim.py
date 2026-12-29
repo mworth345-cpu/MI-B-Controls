@@ -748,5 +748,31 @@ check('drag undo position entry', 'timeline_graph_drag_old = [[gidx, -1, grabkf.
 action_graph=(root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text()
 check('undo restores position', 'kf.position = history_undo ? entry[2] : entry[3]' in action_graph and '(oldvalues[i][1] < 0) ? kf2.position' in action_graph)
 check('drag cursor size all', 'cr_size_all' in gml and 'cr_size_ns' not in gml)
+
+# ---- Bezier button in OTHER unlocks graph handles ----
+# Brooks: named transitions hide the handles and lock the
+# channel out of handle editing; the Bezier button was also
+# hidden in Simple mode (OTHER showed only linear/instant).
+# Now Bezier shows in graph mode and picking it with a
+# channel selected writes MODE 1 seeded absolute handles.
+def pick_bezier(modes, stored, selected):
+    modes=list(modes); stored=list(stored)
+    for c in selected:
+        modes[c]=1; stored[c]=''
+    return modes,stored
+m,st=pick_bezier([2,2]+[0]*10,['easeoutcubic','instant']+['']*10,[0])
+check('bezier pick unlocks selected only', m[0]==1 and st[0]=='' and m[1]==2 and st[1]=='instant')
+m,st=pick_bezier([1]+[0]*11,['']*12,[0])
+check('bezier pick keeps custom mode', m[0]==1 and st[0]=='')
+check('bezier button shown in graph mode', '!setting_advanced_mode && !app.timeline_graph_show' in trans_button)
+check('bezier in other list', '"linear",\n\t\t"instant",\n\t\t"bezier",' in lists)
+check('bezier action branch', 'name = "bezier" && array_length(channels) > 0' in trans_action and 'graph_curve_apply_bezier(app.tl_edit, channels)' in trans_action and 'action_graph_kf_edit(app.tl_edit, oldvalues)' in trans_action)
+check('apply bezier seeds handles', 'function graph_curve_apply_bezier(timeline, channels)' in curve and 'h = graph_curve_handles(kf, kf1, vid)' in curve and 'kf.value[base] = 1' in curve and 'kf.value[transvid] = ""' in curve)
+check('apply bezier next keyed end', 'graph_curve_is_keyed(cand, channel) && is_real(cand.value[vid])' in curve)
+check('apply bezier undo snapshot dedupe', 'ds_map_exists(seen, key)' in curve and 'oldvalues[array_length(oldvalues)]' in curve)
+check('apply bezier selected keys', 'anyselected' in curve and 'kf != timeline.keyframe_select && kf != timeline.keyframe_current' in curve)
+for name,src in [('curve',curve),('trans_button',trans_button)]:
+    check(name+' brace balance bezier', src.count('{')==src.count('}'))
+
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

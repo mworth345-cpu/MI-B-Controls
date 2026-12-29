@@ -305,6 +305,85 @@ function graph_curve_eval_handles(kf0, kf1, vid, t, h)
 	return w2 * w2 * w2 * v0 + 3 * w2 * w2 * u * p1y + 3 * w2 * u * u * p2y + u * u * u * v1
 }
 
+/// Apply the Bezier interpolation to the selected channel(s)
+/// on the selected keyframe(s) of one timeline: MODE 1 with
+/// absolute handles seeded from each segment's current shape
+/// (exact for linear and stock bezier, linear-thirds for
+/// other easing presets, stored handles kept when already
+/// custom), transition name cleared. Other channels and the
+/// stock transition are untouched. Returns the undo snapshot
+/// ([keyframe index, valueid, oldvalue] entries, deduplicated
+/// when segments share a keyframe) for action_graph_kf_edit.
+function graph_curve_apply_bezier(timeline, channels)
+{
+	var oldvalues = [];
+	var seen = ds_map_create();
+	var nk = ds_list_size(timeline.keyframe_list);
+	var anyselected = false;
+	for (var k0 = 0; k0 < nk; k0++)
+		if (timeline.keyframe_list[|k0].selected)
+			anyselected = true
+	for (var k = 0; k < nk; k++)
+	{
+		var kf = timeline.keyframe_list[|k];
+		// Selected keyframe(s); with none selected, the
+		// keyframe Keyframe settings is showing.
+		if (!kf.selected && (anyselected || (kf != timeline.keyframe_select && kf != timeline.keyframe_current)))
+			continue
+		for (var i = 0; i < array_length(channels); i++)
+		{
+			var channel = channels[i];
+			var vid = graph_curve_vid(channel);
+			var base = graph_curve_base(channel);
+			var transvid = graph_curve_transition_vid(channel);
+			// Next keyed keyframe for this channel = segment end
+			var kf1 = null, k1 = -1;
+			for (var j = k + 1; j < nk; j++)
+			{
+				var cand = timeline.keyframe_list[|j];
+				if (graph_curve_is_keyed(cand, channel) && is_real(cand.value[vid]))
+				{
+					kf1 = cand
+					k1 = j
+					break
+				}
+			}
+			var h = null;
+			if (kf1 != null && is_real(kf.value[vid]))
+				h = graph_curve_handles(kf, kf1, vid)
+			// Snapshot before writing, once per keyframe+value
+			var snap = [[k, base], [k, transvid]];
+			if (h != null)
+			{
+				snap[array_length(snap)] = [k, base + 1]
+				snap[array_length(snap)] = [k, base + 2]
+				snap[array_length(snap)] = [k1, base + 3]
+				snap[array_length(snap)] = [k1, base + 4]
+			}
+			for (var e = 0; e < array_length(snap); e++)
+			{
+				var key = string(snap[e][0]) + ":" + string(snap[e][1]);
+				if (!ds_map_exists(seen, key))
+				{
+					seen[?key] = true
+					oldvalues[array_length(oldvalues)] = [snap[e][0], snap[e][1], timeline.keyframe_list[|snap[e][0]].value[snap[e][1]]]
+				}
+			}
+			kf.value[base] = 1
+			kf.value[transvid] = ""
+			if (h != null)
+			{
+				kf.value[base + 1] = h[0]
+				kf.value[base + 2] = h[1]
+				kf1.value[base + 3] = h[2]
+				kf1.value[base + 4] = h[3]
+			}
+		}
+	}
+	ds_map_destroy(seen)
+	return oldvalues
+}
+
 function graph_curve_vid(channel)
 {
 	if (channel < 9)

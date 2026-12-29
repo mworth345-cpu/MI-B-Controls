@@ -9,10 +9,29 @@
 /// shared transition, and every graph channel returns to
 /// MODE 0 inherit so the transition works again even after
 /// graph handle edits (MODE 1 custom used to ignore it).
+/// "bezier" with channel(s) selected is the exception: it
+/// writes MODE 1 custom absolute handles for those channels
+/// (seeded, one undo entry), so the Bezier button in OTHER
+/// unlocks the graph handles again after a named transition
+/// hid them.
 
 function action_tl_frame_transition(name)
 {
 	var channels = graph_curve_selected_channels();
+
+	if (name = "bezier" && array_length(channels) > 0)
+	{
+		var oldvalues = graph_curve_apply_bezier(app.tl_edit, channels);
+		if (array_length(oldvalues) > 0)
+			action_graph_kf_edit(app.tl_edit, oldvalues)
+		project_changed = true
+		render_samples = -1
+		with (app.tl_edit)
+			tl_update_values()
+		with (app)
+			tl_update_matrix()
+		return 0
+	}
 
 	// Transition picks target the selected keyframe segment,
 	// not the marker keyframe graph editing uses, so start

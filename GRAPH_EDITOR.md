@@ -365,3 +365,24 @@ transitions now belong to graph mode alone: moving/changing
 an object with Graph on keys only the affected channels.
 Sims ALL PASS, not compiled; Brooks's editor check is the
 finish line.
+
+Bezier button in OTHER (Brooks: named transitions locked him
+out of the bezier handles; screenshot showed OTHER with only
+linear/instant in Simple mode): the stock Bezier transition
+button was Advanced-mode-only, so it never appeared in OTHER
+for him. It now shows whenever graph mode is on, Simple mode
+included. Picking Bezier with channel(s) selected no longer
+writes a named MODE 2 transition; it writes MODE 1 custom
+absolute handles for the selected channel(s) on the selected
+keyframe(s), seeded from the segment's current shape (exact
+for linear/stock bezier, linear-thirds for other presets,
+stored handles kept when already custom), transition name
+cleared, other channels and the stock transition untouched,
+one undo entry (snapshot deduplicated when segments share a
+keyframe; segment end is the next keyframe keyed for that
+channel). So after picking e.g. Ease Out Cubic (handles
+hidden), Bezier in OTHER gives the handles straight back.
+Picking Bezier with no channel selected keeps stock behaviour
+(shared bezier transition, modes cleared to inherit). Sims
+ALL PASS, not compiled; Brooks's editor check is the finish
+line.
