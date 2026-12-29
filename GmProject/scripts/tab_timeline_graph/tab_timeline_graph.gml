@@ -231,8 +231,6 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				continue
 			if (oopen)
 				rows[array_length(rows)] = [1, otl, g, -1]
-			if (!gopen && ds_map_size(timeline_graph_channel_pinned) = 0)
-				continue
 			for (var a = 0; a < 3; a++)
 			{
 				if (!animated[a])
@@ -242,7 +240,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				if (oopen && gopen)
 					rows[array_length(rows)] = [2, otl, g, a]
 				var cpinned = ds_map_exists(timeline_graph_channel_pinned, ckey) && timeline_graph_channel_pinned[?ckey];
-				if ((ovis && gvis && cvis) || cpinned)
+				// Collapsing a category hides its curves too;
+				// only that channel's own pin keeps it plotted.
+				// (Any pin anywhere used to let every collapsed
+				// category's curves back in.)
+				if ((ovis && gopen && gvis && cvis) || cpinned)
 				{
 					var csel = ds_map_exists(timeline_graph_channel_selected, ckey) && timeline_graph_channel_selected[?ckey];
 					if (csel)
@@ -309,7 +311,16 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
 			draw_label(string_limit(label, labelw), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
-			if (content_mouseon && mouse_left_pressed && app_mouse_box(indentx, ry, max(26, labelw + 16), rowh, "place"))
+			// Category label clicks start right of the chevron:
+			// the chevron is a stock icon button (fires on mouse
+			// RELEASE) while this label fires on PRESS, and the
+			// old label box covered the chevron, so one chevron
+			// click toggled the dropdown twice and it never
+			// opened/closed. Object/channel rows keep the wider
+			// box so their icon/colour square stays clickable.
+			var clickx = (row[0] = 1) ? labelx : indentx;
+			var clickw = max(26, labelw + 16) - (clickx - indentx);
+			if (content_mouseon && mouse_left_pressed && app_mouse_box(clickx, ry, clickw, rowh, "place"))
 			{
 				if (row[0] = 0)
 					action_tl_select_single(rtl)

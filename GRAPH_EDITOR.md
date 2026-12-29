@@ -263,3 +263,17 @@ pan and Shift+wheel Y-scale shift/stretch the labels with the
 grid, so each number is the normalized value at its line.
 Sims ALL PASS, not compiled; Brooks is collecting more bugs,
 his editor check is the finish line.
+
+Transform dropdown pass (Brooks: dropdown for each transform
+is buggy): the category chevron is a stock icon button firing
+on mouse release, while the category label handler fires on
+press, and the label click box covered the chevron, so one
+chevron click toggled the dropdown twice and it never
+opened/closed. The category label box now starts right of the
+chevron (object/channel rows keep the wider box). Also,
+collapsing a category now hides its curves unless that
+channel itself is pinned; before, any pin anywhere let every
+collapsed category's curves back in. Sims ALL PASS (223
+checks) including chevron/label single-toggle and collapsed
+inclusion. Not compiled/pushed; Brooks is collecting more
+bugs, his editor check is the finish line.

@@ -128,7 +128,7 @@ check('default theme colours', all(c in gml for c in ['c_level_middle','c_border
 check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_color_rgb(13, 47, 44)' not in gml and 'make_color_rgb(24, 224, 208)' not in gml and 'hcl' not in gml.lower().replace('like hcl','').replace('hcl behaviour',''))
 check('default row height', 'var rowh = itemh' in gml)
 check('no custom channels header/ruler', 'timelinegraphchannels' not in gml and 'spr_marker_playback' not in gml)
-check('selected object list icon left of name', 'draw_image(spr_icons, icons.LIST_BULLETED_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)' in gml and 'app_mouse_box(indentx, ry, max(26, labelw + 16), rowh, "place")' in gml)
+check('selected object list icon left of name', 'draw_image(spr_icons, icons.LIST_BULLETED_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)' in gml and 'app_mouse_box(clickx, ry, clickw, rowh, "place")' in gml)
 check('value numbers left overlay', 'vallabels[array_length(vallabels)]' in gml and 'draw_label(vtext, plotx + 5' in gml)
 check('value grid labels', 'vstep' in gml and 'ceil(vmin / vstep)' in gml)
 check('grid lines faint', 'ggrid, .16' in gml and gml.count('ggrid, .26')==2 and 'ggrid, .8' not in gml and 'ggrid, .45' not in gml)
@@ -573,5 +573,35 @@ check('normalize labels 0 to 1', [norm_label(i) for i in range(5)] == [0, .25, .
 check('normalize labels pan shifts', [norm_label(i, pan=.5) for i in range(5)] == [.5, .75, 1, 1.25, 1.5])
 check('normalize labels scale stretches', [norm_label(i, scale=2) for i in range(5)] == [-.5, 0, .5, 1, 1.5])
 check('normalize labels source', 'for (var gyi = 0; gyi <= 4; gyi++)' in gml and 'var gnorm = 0.5 + (timeline_graph_pan_v + gyi / 4 - 0.5) * timeline_graph_scale_v;' in gml and 'vallabels[array_length(vallabels)] = [string(round(gnorm * 100) / 100), gyy2]' in gml)
+# ---- Transform dropdown (category chevron/label) ----
+# Bug (Brooks: dropdown for each transform is buggy): the
+# chevron is a stock icon button firing on mouse RELEASE,
+# while the category label handler fires on PRESS, and the
+# label click box started at indentx, covering the chevron.
+# One chevron click toggled twice (press + release) and the
+# dropdown never changed. Label box now starts at labelx for
+# category rows only; object/channel boxes stay wide.
+def dropdown_click(x, indentx=8, labelw=100):
+    labelx = indentx + 16
+    toggles = 0
+    if labelx <= x < labelx + max(26, labelw + 16) - 16:
+        toggles += 1  # label, on press
+    if indentx <= x < indentx + 16:
+        toggles += 1  # chevron button, on release
+    return toggles
+check('chevron click toggles once', dropdown_click(12) == 1)
+check('category label click toggles once', dropdown_click(60) == 1)
+check('dropdown click regions disjoint', all(dropdown_click(x) <= 1 for x in range(0, 200)))
+check('category label box right of chevron', 'var clickx = (row[0] = 1) ? labelx : indentx;' in gml and 'var clickw = max(26, labelw + 16) - (clickx - indentx);' in gml)
+# Collapsing a category must hide its curves; only that
+# channel's own pin keeps it plotted. Before, any pin in the
+# whole map let every collapsed category's curves back in.
+def chan_plotted(gopen, gvis, cvis, pinned):
+    return (gopen and gvis and cvis) or pinned
+check('collapsed category hides curves', not chan_plotted(False, True, True, False))
+check('collapsed pinned channel stays', chan_plotted(False, True, True, True))
+check('open visible channel plotted', chan_plotted(True, True, True, False))
+check('eye-closed channel hidden', not chan_plotted(True, True, False, False))
+check('collapsed inclusion source', 'if ((ovis && gopen && gvis && cvis) || cpinned)' in gml and 'ds_map_size(timeline_graph_channel_pinned) = 0' not in gml)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)
