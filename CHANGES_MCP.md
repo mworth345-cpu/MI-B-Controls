@@ -2073,3 +2073,21 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   v67/v70/bake_transform ALL PASS; per_constraint_bake_sim
   failures pre-date v71 (verified on clean tree). Not
   GUI-verified, not compiled.
+
+## v73 rotation mirror crash fix (code only)
+- Brooks 2026-12-29, v41: mirroring Steve's Left arm gave
+  fatal "Invalid id 0 in Asset::Find". Root timelines have
+  parent = app, not null, and app.parent is an unset
+  dynamic member (0). The v69 subtree walk only stopped at
+  null, so walking any timeline outside the edited subtree
+  went root -> app -> 0, then cur.parent on id 0 was the
+  fatal lookup. Laptop Data/log.txt had been overwritten
+  by the relaunch after the crash, no crash lines left.
+- Fix: mirror_in_subtree stops at app/null/non-instance,
+  and falls back to part_of when parent is app as well as
+  null. Mirror semantics unchanged. Position mirror never
+  walked parents and was unaffected.
+- Proof: tools/v73_mirror_crash_sim.py ALL PASS (old walk
+  crashes Invalid id 0, new walk subtree/part_of cases);
+  v69/v58/v59/v33 mirror sims ALL PASS. Not GUI-verified,
+  not compiled.

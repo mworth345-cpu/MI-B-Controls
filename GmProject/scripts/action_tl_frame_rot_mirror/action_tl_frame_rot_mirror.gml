@@ -32,17 +32,23 @@ function action_tl_frame_rot_mirror()
 /// mirror_in_subtree(tl)
 /// @desc True when tl is tl_edit or below it, following both
 /// the parent chain and part_of ownership.
+/// v73: root timelines have parent = app (not null), and
+/// app.parent is an unset dynamic member (0), so the v69
+/// walk went root -> app -> 0 and cur.parent on 0 was the
+/// fatal "Invalid id 0 in Asset::Find" Brooks hit mirroring
+/// Steve's Left arm in v41. Stop at app/null/non-instance,
+/// and fall back to part_of when parent is app as well.
 
 function mirror_in_subtree(tl)
 {
 	var cur = tl
 	var guard = 0
-	while (cur != null && guard < 128)
+	while (cur != null && cur != app && instance_exists(cur) && guard < 128)
 	{
 		if (cur = tl_edit)
 			return true
 		var nxt = cur.parent
-		if (nxt = null)
+		if (nxt = null || nxt = app)
 			nxt = cur.part_of
 		cur = nxt
 		guard++
