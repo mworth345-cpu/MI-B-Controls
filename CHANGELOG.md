@@ -6,6 +6,29 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v40.4 (2026-12-29)
+
+### New in v40.4
+
+- IK Chain constraint in Constraints on the end object: Target, Pole
+  target, Chain length, Joint mode Rotate, Bend or Both, and Blend.
+  It chains through parented objects and through body parts inside one
+  model the same way, keeps segment lengths fixed without stretching,
+  and the pole target chooses which way elbows and knees bend. Bake
+  and Remove writes normal rotation and bend keyframes for every
+  joint, so stock Mine-imator can play the result.
+- The Position and Rotation mirror buttons now actually mirror.
+  Rotation mirror applies to the whole subtree including bend, so
+  mirroring a posed character mirrors the pose.
+- Constraint offsets saved as -1000 by the old bug now display 0 on
+  load. Copy Position and Rotation offsets and Limit values are
+  untouched.
+- Constraint updates are faster: the constrained list is cached and
+  only rebuilt when targets or the timeline list change, instead of
+  rescanning every timeline on every update. Constraint behaviour
+  itself is unchanged.
+- Everything from v40.3 below is included.
+
 ## v40.3 (2026-12-28)
 
 Download `MI-B-Controls-Windows-v40.3.zip` from the GitHub release, unzip
