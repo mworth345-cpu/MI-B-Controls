@@ -181,6 +181,36 @@ function graph_curve_selected_channels()
 	return result
 }
 
+/// Delete the selected channel(s)' keys on the selected
+/// keyframe(s) of one timeline, Blender-style: only those
+/// channels are unkeyed (GRAPH_<channel>_KEYED = 0), so the
+/// keyframe itself and every other channel key on the same
+/// frame stay. The channel then interpolates between its
+/// neighbouring keyed keyframes (or holds/defaults when none
+/// remain, see tl_update_values_ease). Curve data is kept, so
+/// re-keying the channel at that frame brings its handles
+/// back. Returns the undo snapshot for action_graph_kf_edit;
+/// empty when none of the selected channels was keyed there.
+function graph_curve_delete_selected_channels(timeline, channels)
+{
+	var oldvalues = [];
+	for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
+	{
+		var kf = timeline.keyframe_list[|k];
+		if (!kf.selected)
+			continue
+		for (var i = 0; i < array_length(channels); i++)
+		{
+			if (!graph_curve_is_keyed(kf, channels[i]))
+				continue
+			var keyedvid = graph_curve_keyed_vid(channels[i]);
+			oldvalues[array_length(oldvalues)] = [k, keyedvid, kf.value[keyedvid]]
+			kf.value[keyedvid] = 0
+		}
+	}
+	return oldvalues
+}
+
 /// Transition the Keyframe settings should show: the first
 /// selected graph channel's effective transition on the
 /// selected keyframe, else the stock shared transition.

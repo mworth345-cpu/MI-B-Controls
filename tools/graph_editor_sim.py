@@ -814,5 +814,50 @@ check('apply bezier selected keys', 'anyselected' in curve and 'kf != timeline.k
 for name,src in [('curve',curve),('trans_button',trans_button)]:
     check(name+' brace balance bezier', src.count('{')==src.count('}'))
 
+# ---- Delete key in graph mode: channel only, keep object ----
+# Brooks: deleting a key in graph mode also deleted the rest
+# of the key on the same frame, and pressing Delete deselected
+# the object. Stock delete destroyed the whole shared
+# keyframe and tl_keyframes_remove deselected its timeline.
+# Now, with channel(s) selected, Delete unkeys only those
+# channels on the selected keyframe(s); the keyframe, other
+# channels and the object selection stay. No channel selected
+# keeps the stock whole-keyframe delete, but graph mode still
+# keeps the object selected.
+def delete_channels(keyed, selected_kfs, channels):
+    # keyed: list per keyframe of 12 flags (1 keyed, 0 unkeyed,
+    # None = legacy default keyed). Returns (new keyed, undo
+    # snapshot entries [kf index, channel, old flag]).
+    keyed=[list(k) for k in keyed]; old=[]
+    for k in selected_kfs:
+        for c in channels:
+            if keyed[k][c] == 0:
+                continue
+            old.append([k, c, keyed[k][c]])
+            keyed[k][c] = 0
+    return keyed, old
+kf_all=[None]*12
+keyed,old=delete_channels([kf_all, kf_all, kf_all],[1],[0])
+check('delete x only same frame', keyed[1][0]==0 and all(keyed[1][c] is None for c in range(1,12)) and keyed[0]==kf_all and keyed[2]==kf_all)
+check('delete undo snapshot', old==[[1,0,None]])
+keyed2,old2=delete_channels(keyed,[1],[0])
+check('second delete same channel no-op', keyed2==keyed and old2==[])
+keyed3,old3=delete_channels([kf_all,kf_all],[0,1],[0,1,9])
+check('delete multi channel multi key', all(keyed3[k][c]==0 for k in (0,1) for c in (0,1,9)) and keyed3[0][2] is None and len(old3)==6)
+# Undo restores the old flag (None = keyed again), redo unkeys.
+restored=[list(k) for k in keyed]
+for k,c,v in old: restored[k][c]=v
+check('delete undo rekeys', restored[1][0] is None)
+remove_action=(root/'GmProject/scripts/action_tl_keyframes_remove/action_tl_keyframes_remove.gml').read_text()
+remove_tl=(root/'GmProject/scripts/tl_keyframes_remove/tl_keyframes_remove.gml').read_text()
+check('delete helper unkeys only', 'function graph_curve_delete_selected_channels(timeline, channels)' in curve and 'kf.value[keyedvid] = 0' in curve and 'graph_curve_is_keyed(kf, channels[i])' in curve)
+check('delete action channel path', 'graph_curve_selected_channels()' in remove_action and 'graph_curve_delete_selected_channels(app.tl_edit, channels)' in remove_action and 'action_graph_kf_edit(app.tl_edit, oldvalues)' in remove_action)
+check('delete action no-op no history', 'if (array_length(oldvalues) > 0)' in remove_action)
+check('delete action undo redo stock', 'if (!history_undo && !history_redo)' in remove_action and 'history_restore_keyframes()' in remove_action and 'tl_keyframes_remove()' in remove_action)
+check('delete keeps object graph mode', 'if (app.timeline_graph_show)' in remove_tl and 'keyframe_select = null' in remove_tl and 'keyframe_select_amount = 0' in remove_tl and 'tl_deselect()' in remove_tl)
+check('delete keyboard route', 'KEYFRAMES_DELETE' in (root/'GmProject/scripts/app_update_keyboard/app_update_keyboard.gml').read_text())
+for name,src in [('remove_action',remove_action),('remove_tl',remove_tl),('curve',curve)]:
+    check(name+' brace balance delete', src.count('{')==src.count('}'))
+
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

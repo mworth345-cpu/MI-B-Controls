@@ -406,3 +406,26 @@ removed, and that change plus this fix are uncompiled. Sims
 ALL PASS including gizmo X/plane/zero drags and stable drag
 history slots. Not compiled; Brooks's editor check is the
 finish line.
+
+Delete key in graph mode (Brooks: deleting a key also
+deleted the rest of the key on the same frame, and pressing
+Delete deselected the object): stock delete destroyed the
+whole shared keyframe, and tl_keyframes_remove deselected
+the timeline that owned it. Now, with channel(s) selected,
+Delete (and the context-menu delete) unkeys only those
+channels on the selected keyframe(s) of the edited object
+(GRAPH_<channel>_KEYED = 0, one undo entry via
+action_graph_kf_edit); the keyframe, the other channel keys
+on the same frame and the object selection all stay, and
+the channel interpolates between its neighbouring keyed
+keyframes. Curve data is kept, so re-keying that channel at
+the frame brings its handles back; pressing Delete again on
+an already-unkeyed channel does nothing instead of falling
+through to a whole-keyframe delete. With no channel
+selected (or graph off) Delete keeps the stock
+whole-keyframe delete, except graph mode now keeps the
+object selected afterwards (only the keyframe selection is
+cleared in tl_keyframes_remove, which also covers cut in
+graph mode; cut still removes the whole keyframe). Sims ALL
+PASS (314 checks). Not compiled; Brooks's editor check is
+the finish line.
