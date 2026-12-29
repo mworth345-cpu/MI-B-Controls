@@ -825,22 +825,59 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		if (grabhandle = -1)
 		{
 			// Point drag moves the key in X and Y together.
-			// X is the whole keyframe's frame (Mine-imator
-			// keys are shared by every channel), snapped to
-			// a whole frame and clamped between the
-			// neighbouring keyframes, so it can never land
-			// on or cross another key and the list order
-			// (and this key's index, used by undo) holds.
-			// -1 in the undo snapshot means keyframe
-			// position, not a value id.
+			// Mine-imator keyframes are shared by every
+			// channel, so moving the whole keyframe in X
+			// also moved every other channel's key on the
+			// same frame. When other channels are keyed
+			// here, detach the grabbed channel onto its own
+			// carrier keyframe first: only that channel
+			// moves in X, the other keys stay on their
+			// frame, and release merges the carrier back
+			// if it lands on an existing frame. Bounds are
+			// the channel's own neighbouring keys. With no
+			// other channel keyed, the whole keyframe moves
+			// as before, clamped between its neighbours so
+			// list order (and undo index) holds; -1 in the
+			// undo snapshot means keyframe position.
+			timeline_graph_drag_detach = graph_curve_other_keyed(grabkf, timeline_graph_drag_chan)
+			timeline_graph_drag_orig_kf = grabkf
+			timeline_graph_drag_orig_pos = grabkf.position
+			timeline_graph_drag_orig_val = grabkf.value[grabvid]
+			if (timeline_graph_drag_detach)
+			{
+				timeline_graph_drag_snapshot = graph_curve_snapshot(grabtl)
+				timeline_graph_drag_min_pos = 0
+				timeline_graph_drag_max_pos = 1000000
+				for (var dk = 0; dk < ds_list_size(grabtl.keyframe_list); dk++)
+				{
+					var dkf = grabtl.keyframe_list[|dk];
+					if (dkf = grabkf || !graph_curve_is_keyed(dkf, timeline_graph_drag_chan))
+						continue
+					if (dkf.position < grabkf.position)
+						timeline_graph_drag_min_pos = max(timeline_graph_drag_min_pos, dkf.position + 1)
+					else if (dkf.position > grabkf.position)
+						timeline_graph_drag_max_pos = min(timeline_graph_drag_max_pos, dkf.position - 1)
+				}
+				if (timeline_graph_drag_max_pos < timeline_graph_drag_min_pos)
+				{
+					timeline_graph_drag_min_pos = grabkf.position
+					timeline_graph_drag_max_pos = grabkf.position
+				}
+				timeline_graph_drag_kf = graph_curve_detach_channel(grabtl, grabkf, timeline_graph_drag_chan)
+				timeline_graph_drag_old = []
+			}
+			else
+			{
+				timeline_graph_drag_snapshot = -1
 				timeline_graph_drag_min_pos = (gidx > 0) ? grabtl.keyframe_list[|gidx - 1].position + 1 : 0
 				timeline_graph_drag_max_pos = (gidx + 1 < ds_list_size(grabtl.keyframe_list)) ? grabtl.keyframe_list[|gidx + 1].position - 1 : 1000000
-			if (timeline_graph_drag_max_pos < timeline_graph_drag_min_pos)
-			{
-				timeline_graph_drag_min_pos = grabkf.position
-				timeline_graph_drag_max_pos = grabkf.position
+				if (timeline_graph_drag_max_pos < timeline_graph_drag_min_pos)
+				{
+					timeline_graph_drag_min_pos = grabkf.position
+					timeline_graph_drag_max_pos = grabkf.position
+				}
+				timeline_graph_drag_old = [[gidx, -1, grabkf.position], [gidx, grabvid, grabkf.value[grabvid]]]
 			}
-			timeline_graph_drag_old = [[gidx, -1, grabkf.position], [gidx, grabvid, grabkf.value[grabvid]]]
 		}
 		else
 		{
@@ -856,7 +893,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			// shared stock transition untouched.
 			graph_curve_seed(grabkf, grabkf2, grabvid)
 		}
-		action_tl_keyframe_select_single(grabtl, grabkf)
+		action_tl_keyframe_select_single(grabtl, timeline_graph_drag_kf)
 		// keep channel selection in sync with grabbed point/handle
 		ds_map_clear(timeline_graph_channel_selected)
 		timeline_graph_channel_selected[?(string(grabtl) + ":" + string(channels[grabci][1]) + ":" + string(channels[grabci][2]))] = true
@@ -878,6 +915,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				var mframe = round((mouse_x - timeline_graph_drag_dx - plotx + timeline.hor_scroll.value) / max(0.001, timeline_zoom));
 				timeline_graph_drag_kf.position = clamp(mframe, timeline_graph_drag_min_pos, timeline_graph_drag_max_pos)
 				timeline_graph_drag_kf.value[timeline_graph_drag_vid] = mval
+				if (timeline_graph_drag_detach)
+					graph_curve_sort_keyframes(timeline_graph_drag_tl)
 				tl_update_length()
 			}
 			else if (instance_exists(timeline_graph_drag_kf2))
@@ -904,7 +943,24 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		else
 		{
 			// Release: one undo entry if anything actually changed
-			if (instance_exists(timeline_graph_drag_tl))
+			if (timeline_graph_drag_detach && instance_exists(timeline_graph_drag_tl) && instance_exists(timeline_graph_drag_kf))
+			{
+				var dragchanged = (timeline_graph_drag_kf.position != timeline_graph_drag_orig_pos ||
+					timeline_graph_drag_kf.value[timeline_graph_drag_vid] != timeline_graph_drag_orig_val);
+				var mergedkf = graph_curve_merge_channel(timeline_graph_drag_tl, timeline_graph_drag_kf, timeline_graph_drag_orig_kf, timeline_graph_drag_chan);
+				graph_curve_sort_keyframes(timeline_graph_drag_tl)
+				with (obj_keyframe)
+					selected = false
+				timeline_graph_drag_tl.keyframe_select = null
+				timeline_graph_drag_tl.keyframe_select_amount = 0
+				tl_keyframe_select(mergedkf)
+				if (dragchanged)
+					action_graph_snapshot_edit(timeline_graph_drag_tl, timeline_graph_drag_snapshot)
+				timeline_graph_drag_detach = false
+				timeline_graph_drag_orig_kf = null
+				timeline_graph_drag_snapshot = -1
+			}
+			else if (instance_exists(timeline_graph_drag_tl))
 			{
 				var changed = false;
 				for (var oi = 0; oi < array_length(timeline_graph_drag_old); oi++)

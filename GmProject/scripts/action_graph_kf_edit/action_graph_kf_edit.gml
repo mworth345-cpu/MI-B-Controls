@@ -13,6 +13,19 @@ function action_graph_kf_edit(timeline, oldvalues)
 	if (history_undo || history_redo)
 	{
 		var tl = save_id_find(history_data.graph_tl_save_id);
+		// Detached point drag: whole-list snapshot undo/redo
+		// (keyframe count/order changed, indices cannot say it)
+		if (history_data.graph_snapshot_before >= 0)
+		{
+			if (tl != null && instance_exists(tl))
+			{
+				graph_curve_snapshot_restore(tl, history_undo ? history_data.graph_snapshot_before : history_data.graph_snapshot_after)
+				project_changed = true
+				render_samples = -1
+				app_update_tl_edit()
+			}
+			return 0
+		}
 		if (tl != null && instance_exists(tl))
 		{
 			for (var i = 0; i < array_length(history_data.graph_values); i++)
@@ -46,6 +59,25 @@ function action_graph_kf_edit(timeline, oldvalues)
 		{
 			graph_tl_save_id = save_id_get(timeline)
 			graph_values = entries
+			graph_snapshot_before = -1
+			graph_snapshot_after = -1
 		}
 	}
+}
+
+/// Undo entry for a detached channel point drag: before is a
+/// graph_curve_snapshot taken at grab time, the after snapshot
+/// is taken here at release. One undo entry restores the
+/// whole keyframe list (frames, values, channel keyed flags
+/// and selection) exactly.
+function action_graph_snapshot_edit(timeline, before)
+{
+	with (history_set(action_graph_kf_edit))
+	{
+		graph_tl_save_id = save_id_get(timeline)
+		graph_values = []
+		graph_snapshot_before = before
+		graph_snapshot_after = graph_curve_snapshot(timeline)
+	}
+	return 0
 }

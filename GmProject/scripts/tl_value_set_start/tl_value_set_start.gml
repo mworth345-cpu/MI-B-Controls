@@ -44,19 +44,18 @@ function tl_value_set_start(script, combine)
 			combine = false
 			if (channelmode && ds_list_size(keyframe_list) > 1)
 			{
-				// Start unkeyed on every transform channel;
+				// Start unkeyed on EVERY transform channel;
 				// tl_value_set keys only what actually
-				// changes. Channels the insert split a
-				// custom curve on stay keyed (split wrote
-				// a real key + handles there). The very
-				// first keyframe keys everything, so the
-				// object's current pose is the base pose
+				// changes. Even channels the insert split a
+				// custom curve on start unkeyed: moving X
+				// inside Y's custom segment must not add a
+				// Y point (tl_value_set_done restores Y's
+				// split handles if Y was not affected). The
+				// very first keyframe keys everything, so
+				// the object's current pose is the base pose
 				// instead of snapping to defaults.
 				for (var c = 0; c < 12; c++)
-				{
-					if (!graph_curve_is_custom(newkf, c))
-						newkf.value[graph_curve_keyed_vid(c)] = 0
-				}
+					newkf.value[graph_curve_keyed_vid(c)] = 0
 			}
 		}
 	}
@@ -107,6 +106,7 @@ function tl_value_set_start(script, combine)
 		history_data.par_script = script
 		
 		history_data.par_set_amount = 0
+		history_data.graph_pruned = false
 		history_data.kf_add_amount = 0
 		history_data.kf_set_amount = 0
 		

@@ -549,3 +549,267 @@ function graph_curve_split_restore(kf)
 		entries[i][0].value[entries[i][1]] = entries[i][2]
 	return 0
 }
+
+/// True when any OTHER transform channel is keyed on this
+/// keyframe. Mine-imator keyframes are shared by every
+/// channel, so dragging one channel's point in X used to move
+/// every other channel's key on the same frame with it. When
+/// this is true the point drag detaches the grabbed channel
+/// onto its own carrier keyframe first (below), so only that
+/// channel moves in X; the other keys stay on their frame.
+function graph_curve_other_keyed(kf, channel)
+{
+	for (var c = 0; c < 12; c++)
+	{
+		if (c != channel && graph_curve_is_keyed(kf, c))
+			return true
+	}
+	return false
+}
+
+/// Keep the keyframe list position-sorted after a detached
+/// carrier keyframe moves in X past its neighbours.
+function graph_curve_sort_keyframes(timeline)
+{
+	var list = timeline.keyframe_list;
+	for (var i = 1; i < ds_list_size(list); i++)
+	{
+		var kf = list[|i];
+		var j = i - 1;
+		while (j >= 0 && list[|j].position > kf.position)
+		{
+			list[|j + 1] = list[|j]
+			j--
+		}
+		list[|j + 1] = kf
+	}
+	return 0
+}
+
+/// Detach ONE channel from a shared keyframe onto a carrier
+/// keyframe at the same frame: the carrier copies every value
+/// but is keyed only for the grabbed channel, and the original
+/// keyframe is unkeyed for that channel, so every other
+/// channel's key stays exactly where it was. Dragging the
+/// carrier in X then moves only the grabbed channel's key.
+/// On release graph_curve_merge_channel folds the carrier back
+/// into the original (same frame) or into an existing keyframe
+/// at the target frame, so no duplicate frame is left behind.
+function graph_curve_detach_channel(timeline, kf, channel)
+{
+	var carrier = new_obj(obj_keyframe);
+	carrier.value = array_copy_1d(kf.value)
+	carrier.position = kf.position
+	carrier.timeline = timeline
+	carrier.selected = false
+	carrier.edit = false
+	carrier.created = false
+	carrier.sound_play_index = null
+	carrier.graph_split_restore = null
+	if (carrier.value[e_value.SOUND_OBJ] != null)
+		carrier.value[e_value.SOUND_OBJ].count++
+	for (var c = 0; c < 12; c++)
+		carrier.value[graph_curve_keyed_vid(c)] = (c = channel) ? 1 : 0
+	kf.value[graph_curve_keyed_vid(channel)] = 0
+	ds_list_insert(timeline.keyframe_list, ds_list_find_index(timeline.keyframe_list, kf) + 1, carrier)
+	return carrier
+}
+
+/// Release a detached carrier: same frame as the original (or
+/// an existing keyframe at the target frame) merges the
+/// channel's value/curve data into that keyframe and destroys
+/// the carrier; any other frame keeps the carrier as the
+/// channel's own keyframe. Returns the keyframe that now
+/// holds the channel's key.
+function graph_curve_merge_channel(timeline, carrier, original, channel)
+{
+	var target = null;
+	if (carrier.position = original.position)
+		target = original
+	else
+	{
+		for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
+		{
+			var kf = timeline.keyframe_list[|k];
+			if (kf != carrier && kf.position = carrier.position)
+			{
+				target = kf
+				break
+			}
+		}
+	}
+	if (target = null)
+		return carrier
+	var vid = graph_curve_vid(channel);
+	var base = graph_curve_base(channel);
+	target.value[vid] = carrier.value[vid]
+	for (var f = 0; f < 5; f++)
+		target.value[base + f] = carrier.value[base + f]
+	target.value[graph_curve_transition_vid(channel)] = carrier.value[graph_curve_transition_vid(channel)]
+	target.value[graph_curve_keyed_vid(channel)] = 1
+	carrier.graph_split_restore = null
+	with (carrier)
+		instance_destroy()
+	return target
+}
+
+/// Whole keyframe-list snapshot for undo of a detached point
+/// drag (keyframe count/order can change, so the index-based
+/// graph undo cannot describe it). A ds_list of ds_lists:
+/// [position, selected, value0, value1, ...]. ds_lists keep
+/// CppGen typing simple (no nested arrays).
+function graph_curve_snapshot(timeline)
+{
+	var snap = ds_list_create();
+	for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
+	{
+		var kf = timeline.keyframe_list[|k];
+		var entry = ds_list_create();
+		ds_list_add(entry, kf.position)
+		ds_list_add(entry, kf.selected ? 1 : 0)
+		for (var v = 0; v < e_value.amount; v++)
+			ds_list_add(entry, kf.value[v])
+		ds_list_add(snap, entry)
+	}
+	return snap
+}
+
+function graph_curve_snapshot_restore(timeline, snap)
+{
+	while (ds_list_size(timeline.keyframe_list) > 0)
+	{
+		var oldkf = timeline.keyframe_list[|0];
+		oldkf.graph_split_restore = null
+		with (oldkf)
+			instance_destroy()
+	}
+	timeline.keyframe_select = null
+	timeline.keyframe_select_amount = 0
+	for (var k = 0; k < ds_list_size(snap); k++)
+	{
+		var entry = snap[|k];
+		var kf = new_obj(obj_keyframe);
+		kf.position = entry[|0]
+		kf.selected = (entry[|1] > 0)
+		kf.edit = false
+		kf.created = false
+		kf.sound_play_index = null
+		kf.graph_split_restore = null
+		kf.timeline = timeline
+		kf.value = array_create(e_value.amount, null)
+		for (var v = 0; v < e_value.amount; v++)
+			kf.value[v] = entry[|v + 2]
+		if (kf.value[e_value.SOUND_OBJ] != null)
+			kf.value[e_value.SOUND_OBJ].count++
+		ds_list_add(timeline.keyframe_list, kf)
+		if (kf.selected)
+		{
+			timeline.keyframe_select = kf
+			timeline.keyframe_select_amount++
+		}
+	}
+	with (timeline)
+		tl_update_values()
+	tl_update_length()
+	return 0
+}
+
+/// Undo the insert split for channels an edit did NOT affect:
+/// a keyframe created by moving X inside Y's custom segment
+/// split Y's curve and keyed Y there, even though Y was not
+/// touched. Restoring Y's neighbour handles and unkeying Y on
+/// the new keyframe leaves Y's curve exactly as it was, with
+/// no Y point added. Channels the edit affected keep their
+/// split (their new key is real) and their restore entries,
+/// so undoing the insert still restores them on destroy.
+function graph_curve_split_restore_channels(kf, affected)
+{
+	if (!is_array(kf.graph_split_restore))
+		return 0
+	var data = kf.graph_split_restore;
+	var kf0 = data[0], kf1 = data[1], entries = data[2];
+	if (!instance_exists(kf0) || !instance_exists(kf1))
+		return 0
+	var kept = [];
+	for (var i = 0; i < array_length(entries); i++)
+	{
+		var entry = entries[i];
+		var channel = (entry[1] - e_value.GRAPH_POS_X_MODE) div 5;
+		if (channel >= 0 && channel < 12 && affected[channel])
+			kept[array_length(kept)] = entry
+		else
+			entry[0].value[entry[1]] = entry[2]
+	}
+	for (var c = 0; c < 12; c++)
+	{
+		if (!affected[c] && graph_curve_is_custom(kf, c))
+			kf.value[graph_curve_keyed_vid(c)] = 0
+	}
+	if (array_length(kept) > 0)
+		kf.graph_split_restore = [kf0, kf1, kept]
+	else
+		kf.graph_split_restore = null
+	return 0
+}
+
+/// Prune redundant channel keys on an existing shared
+/// keyframe when a graph-mode edit lands on it. Legacy/stock
+/// keyframes are keyed for every channel, so moving X at a
+/// frame where Y was animated showed points for every other
+/// animated channel too, even though the edit only affected
+/// X. A channel whose value here is exactly what its curve
+/// already passes through (interpolated between its own
+/// neighbouring keyed keys, or held from the previous key)
+/// carries no authored key at this frame, so it is unkeyed;
+/// the curve does not change. Affected channels, custom/
+/// named-transition channels (MODE 1/2), the first keyframe
+/// and real peaks (value off the curve) are kept. Returns
+/// [keyedvid, oldflag] pairs for the caller's history entry,
+/// so undo rekeys them.
+function graph_curve_prune_redundant(timeline, kf, affected)
+{
+	var pruned = [];
+	var index = ds_list_find_index(timeline.keyframe_list, kf);
+	if (index <= 0)
+		return pruned
+	for (var c = 0; c < 12; c++)
+	{
+		if (affected[c] || !graph_curve_is_keyed(kf, c) || graph_curve_mode(kf, c) != 0)
+			continue
+		var vid = graph_curve_vid(c);
+		var val = kf.value[vid];
+		if (!is_real(val))
+			continue
+		var prevkf = null, nextkf = null;
+		for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
+		{
+			var other = timeline.keyframe_list[|k];
+			if (other = kf || !graph_curve_is_keyed(other, c) || !is_real(other.value[vid]))
+				continue
+			if (other.position < kf.position)
+				prevkf = other
+			else if (other.position > kf.position && nextkf = null)
+				nextkf = other
+		}
+		var expected = null;
+		if (prevkf != null && nextkf != null)
+		{
+			var t = (kf.position - prevkf.position) / max(1, nextkf.position - prevkf.position);
+			if (graph_curve_is_custom(prevkf, c))
+				expected = graph_curve_eval_segment(prevkf, nextkf, vid, t)
+			else
+				expected = tl_value_interpolate(vid, graph_curve_progress(prevkf, c, t), prevkf.value[vid], nextkf.value[vid])
+		}
+		else if (prevkf != null)
+			expected = prevkf.value[vid]
+		else if (nextkf != null)
+			expected = nextkf.value[vid]
+		if (expected != null && abs(val - expected) <= 0.0001 + abs(expected) * 0.000001)
+		{
+			var keyedvid = graph_curve_keyed_vid(c);
+			pruned[array_length(pruned)] = [keyedvid, kf.value[keyedvid]]
+			kf.value[keyedvid] = 0
+		}
+	}
+	return pruned
+}

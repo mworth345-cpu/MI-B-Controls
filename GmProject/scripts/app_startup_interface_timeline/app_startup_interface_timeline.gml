@@ -108,6 +108,11 @@ function app_startup_interface_timeline()
 	timeline_graph_drag_dy = 0
 	timeline_graph_drag_min_pos = 0 // point drag X bounds: neighbouring keyframes
 	timeline_graph_drag_max_pos = 0
+	timeline_graph_drag_detach = false // point drag detached onto a carrier keyframe (other channels keyed on same frame)
+	timeline_graph_drag_orig_kf = null
+	timeline_graph_drag_orig_pos = 0
+	timeline_graph_drag_orig_val = 0
+	timeline_graph_drag_snapshot = -1 // ds_list snapshot handle, -1 = none
 	
 	timeline_search = ""
 	timeline_rename = null

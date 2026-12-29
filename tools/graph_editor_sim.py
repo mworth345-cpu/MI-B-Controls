@@ -859,5 +859,76 @@ check('delete keyboard route', 'KEYFRAMES_DELETE' in (root/'GmProject/scripts/ap
 for name,src in [('remove_action',remove_action),('remove_tl',remove_tl),('curve',curve)]:
     check(name+' brace balance delete', src.count('{')==src.count('}'))
 
+# ---- Affected key only + X drag detaches from same frame ----
+# Brooks: only Y animated; moving X at frame 10 must add a key
+# to X only, not other channels. And dragging one channel's
+# point in X must not move other channels' keys on that frame.
+# Model: shared keyframes with per-channel keyed flags.
+def detach_drag(kfs, chan, target, value=None):
+    # kfs: list of [pos, {chan: val}] keyed channels only
+    kfs=[[pos,dict(vals)] for pos,vals in kfs]
+    src=[k for k in kfs if chan in k[1] and k[0]==10][0]
+    others={c:v for c,v in src[1].items() if c!=chan}
+    if others:
+        # detach: carrier keyed only for chan, original unkeys it
+        carrier=[10,{chan:src[1][chan]}]; del src[1][chan]; kfs.append(carrier)
+    else:
+        carrier=src
+    carrier[0]=target
+    if value is not None: carrier[1][chan]=value
+    # merge into existing frame (or back into original)
+    for k in kfs:
+        if k is not carrier and k[0]==carrier[0]:
+            k[1][chan]=carrier[1][chan]; kfs.remove(carrier); break
+    return sorted(kfs)
+# Y key at 10, X key at 10: drag X to 14, Y stays at 10
+r=detach_drag([[0,{0:0,1:0}],[10,{0:5,1:5}],[20,{0:5,1:10}]],0,14)
+check('x drag leaves y same frame', [10,{1:5}] in r and [14,{0:5}] in r)
+# drag X back onto 10 merges, no duplicate frame
+r=detach_drag([[0,{0:0,1:0}],[10,{0:5,1:5}],[20,{0:5,1:10}]],0,10,7)
+check('x drag merge back same frame', r.count([10,{0:7,1:5}])==1 and len(r)==3)
+# drag X onto existing keyframe frame merges into it
+r=detach_drag([[0,{0:0,1:0}],[10,{0:5,1:5}],[16,{1:8}],[20,{0:5,1:10}]],0,16)
+check('x drag merges existing frame', [16,{1:8,0:5}] in r and all(not (k[0]==10 and 0 in k[1]) for k in r))
+# no other channel keyed: whole keyframe moves as before
+r=detach_drag([[0,{0:0}],[10,{0:5}],[20,{0:9}]],0,12)
+check('x drag sole channel moves kf', [12,{0:5}] in r and len(r)==3)
+check('detach source', 'function graph_curve_detach_channel(timeline, kf, channel)' in curve and 'graph_curve_other_keyed(grabkf, timeline_graph_drag_chan)' in gml and 'graph_curve_merge_channel(timeline_graph_drag_tl, timeline_graph_drag_kf, timeline_graph_drag_orig_kf, timeline_graph_drag_chan)' in gml)
+check('detach bounds channel neighbours', 'graph_curve_is_keyed(dkf, timeline_graph_drag_chan)' in gml and 'graph_curve_sort_keyframes(timeline_graph_drag_tl)' in gml)
+action_graph=(root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text()
+check('detach snapshot undo', 'function action_graph_snapshot_edit(timeline, before)' in action_graph and 'graph_curve_snapshot_restore(tl, history_undo ? history_data.graph_snapshot_before : history_data.graph_snapshot_after)' in action_graph and 'function graph_curve_snapshot(timeline)' in curve)
+# Prune redundant: existing shared kf at 10, Y animated 0->10,
+# rotation copied on-curve, X affected. Only X + real peaks stay.
+def prune(kfs, idx, affected):
+    # kfs: [(pos, {chan:val})] all channels keyed (legacy)
+    pos,vals=kfs[idx]; keep=set(affected)
+    for c,v in vals.items():
+        if c in keep: continue
+        prev=[k for k in kfs[:idx] if c in k[1]]; nxt=[k for k in kfs[idx+1:] if c in k[1]]
+        if prev and nxt:
+            p0,v0,p1,v1=prev[-1][0],prev[-1][1][c],nxt[0][0],nxt[0][1][c]
+            exp=v0+(v1-v0)*(pos-p0)/(p1-p0)
+        elif prev: exp=prev[-1][1][c]
+        elif nxt: exp=nxt[0][1][c]
+        else: exp=None
+        if exp is None or abs(v-exp)>1e-4: keep.add(c)
+    return keep
+# frame10: X affected, Y on-curve (5 of 0->10), Z flat, rot on-curve
+check('prune keeps affected only on curve', prune([(0,{0:0,1:0,2:0,3:0}),(10,{0:5,1:5,2:0,3:45}),(20,{0:5,1:10,2:0,3:90})],1,{0})=={0})
+# Y peak at 10 (8, off curve) is a real key and stays
+check('prune keeps real peak', prune([(0,{0:0,1:0}),(10,{0:5,1:8}),(20,{0:5,1:10})],1,{0})=={0,1})
+done=(root/'GmProject/scripts/tl_value_set_done/tl_value_set_done.gml').read_text()
+check('prune source + history slots', 'function graph_curve_prune_redundant(timeline, kf, affected)' in curve and 'graph_curve_prune_redundant(tl, kf, affected)' in done and 'history_data.par_set_amount++' in done and 'history_data.graph_pruned = true' in done)
+check('split restore unaffected source', 'function graph_curve_split_restore_channels(kf, affected)' in curve and 'graph_curve_split_restore_channels(kf, affected)' in done)
+check('fresh kf unkeys every channel', 'if (!graph_curve_is_custom(newkf, c))' not in set_start)
+check('delta affected source', 'affected = abs(val) > snap_min' in value_set and 'affected = abs(val - 1) > snap_min' in value_set)
+check('redo reapplies affected only', 'graph_curve_split_restore_channels(redokf, redoaffected)' in value_set)
+move_src=(root/'GmProject/scripts/view_control_move/view_control_move.gml').read_text()
+scale_src=(root/'GmProject/scripts/view_control_scale/view_control_scale.gml').read_text()
+check('plane snap moved axes only', 'move[i] != 0' in move_src and 'move[i] != 0' in scale_src)
+for name,src in [('done',done),('action_graph',action_graph),('curve',curve),('gml',gml)]:
+    check(name+' brace balance detach', src.count('{')==src.count('}'))
+
+
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

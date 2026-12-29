@@ -40,6 +40,36 @@ function tl_value_set()
 			with (save_id_find(history_data.kf_set_tl_save_id[k]).keyframe_list[|history_data.kf_set_index[k]])
 				for (var v = 0; v < history_data.par_set_amount; v++) 
 					value[history_data.value[v]] = tl_value_find_save_id(history_data.value[v], history_data.kf_set_old_value[k, v], history_data.kf_set_new_value[k, v])
+		
+		// Graph mode redo of an edit that created its keyframe:
+		// tl_keyframe_add above re-split every custom channel
+		// and defaulted every channel keyed again. Re-apply
+		// affected-only, like the original edit did, so redo
+		// does not add keys back onto untouched channels.
+		if (app.timeline_graph_show && history_data.kf_add_amount > 0)
+		{
+			for (var k3 = 0; k3 < history_data.kf_set_amount; k3++)
+			{
+				var redotl = save_id_find(history_data.kf_set_tl_save_id[k3]);
+				if (redotl = null || ds_list_size(redotl.keyframe_list) <= 1)
+					continue
+				var redokf = redotl.keyframe_list[|history_data.kf_set_index[k3]];
+				var redoaffected = array_create(12, false);
+				for (var v3 = 0; v3 < history_data.par_set_amount; v3++)
+				{
+					var redochan = graph_curve_channel(history_data.value[v3]);
+					if (redochan >= 0 && is_real(history_data.kf_set_old_value[k3, v3]) && is_real(history_data.kf_set_new_value[k3, v3]) &&
+						abs(history_data.kf_set_new_value[k3, v3] - history_data.kf_set_old_value[k3, v3]) > snap_min)
+						redoaffected[redochan] = true
+				}
+				graph_curve_split_restore_channels(redokf, redoaffected)
+				for (var c3 = 0; c3 < 12; c3++)
+				{
+					if (!redoaffected[c3])
+						redokf.value[graph_curve_keyed_vid(c3)] = 0
+				}
+			}
+		}
 	}
 	else
 	{
@@ -131,11 +161,25 @@ function tl_value_set()
 				if (keyedvid >= 0)
 				{
 					flagold[k] = is_real(value[keyedvid]) ? value[keyedvid] : 1
-					// Only a real change keys the channel.
-					// snap_min covers the sub-snap residue
-					// an untouched gizmo axis can carry.
+					// Only a channel the edit actually
+					// affects gets a key. Gizmo/camera
+					// writes are deltas (add): an untouched
+					// axis carries a zero delta, so it must
+					// not key, even when this keyframe's
+					// stored value for that channel is stale
+					// (copied when the keyframe was created
+					// for another channel) and differs from
+					// the curve. Absolute writes (property
+					// field, paste, reset) are the user
+					// setting that channel, so they key it.
+					// snap_min covers sub-snap residue.
+					var affected = true;
+					if (mul)
+						affected = abs(val - 1) > snap_min
+					else if (add)
+						affected = abs(val) > snap_min
 					flagnew[k] = flagold[k]
-					if (is_real(oldval) && is_real(value[vid]) && abs(value[vid] - oldval) > snap_min)
+					if (affected && is_real(oldval) && is_real(value[vid]) && abs(value[vid] - oldval) > snap_min)
 						flagnew[k] = 1
 					value[keyedvid] = flagnew[k]
 				}

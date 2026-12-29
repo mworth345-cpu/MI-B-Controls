@@ -429,3 +429,40 @@ cleared in tl_keyframes_remove, which also covers cut in
 graph mode; cut still removes the whole keyframe). Sims ALL
 PASS (314 checks). Not compiled; Brooks's editor check is
 the finish line.
+
+Affected-key + same-frame X drag fix (Brooks: still keying
+other channels; dragging a key in X also moved the other
+channels' keys on the same frame; example: only Y animated,
+move X at frame 10, only X should get a key). Root causes:
+Mine-imator keyframes are shared, legacy keyframes are keyed
+for every channel, an insert inside a custom segment split
+and keyed untouched channels, and point-drag X moved the
+whole shared keyframe. Fixes: (1) a fresh edit keyframe
+starts unkeyed on every channel, and tl_value_set_done
+restores the insert split + unkeys channels the edit did
+not affect, so moving X inside Y's custom segment adds no
+Y point and Y's curve is unchanged (redo re-applies this);
+(2) an edit landing on an existing shared keyframe prunes
+redundant channel keys there (value exactly on that
+channel's own curve between its neighbouring keyed keys);
+affected channels, MODE 1/2 channels, the first keyframe
+and real peaks stay, pruned flags ride the same history
+entry so undo rekeys them. Note a redundant authored key
+(value exactly on the curve) is pruned too; the curve does
+not change. (3) A channel keys only when the edit's delta
+actually moves it (absolute property/paste writes still
+key), and plane gizmos no longer snap untouched axes.
+(4) Point-drag X detaches the grabbed channel onto a
+carrier keyframe keyed only for that channel when other
+channels are keyed on the same frame, so only it moves in
+X (bounds are the channel's own neighbouring keys); release
+merges back into the original or an existing keyframe at
+the target frame, otherwise the carrier stays as that
+channel's own key. Undo is a whole keyframe-list snapshot
+(ds_lists) because count/order can change. Sims ALL PASS
+including Brooks's Y-only/X-at-10 example, detach/merge/
+merge-back, prune keeps peak, split-restore and redo
+source checks. Not compiled/pushed; Brooks's editor check
+is the finish line (Y animated, move X at frame 10: only
+an X point appears there; drag that X point sideways: Y's
+key stays on its frame; undo puts everything back).
