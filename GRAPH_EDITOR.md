@@ -287,3 +287,5 @@ object row) so icon and name have a visible space between
 them instead of looking connected. Click box widened to
 match. Sims ALL PASS, not compiled/pushed; Brooks is
 collecting more bugs, his editor check is the finish line.
+The object name itself is now drawn in the accent colour
+too, matching its hierarchy icon.

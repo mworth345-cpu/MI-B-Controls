@@ -311,7 +311,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			var labelw = max(20, chanx + chanw - (rselobj ? 8 : 46) - labelx);
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
-			draw_label(string_limit(label, labelw), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
+			draw_label(string_limit(label, labelw), labelx, ry + rowh / 2, fa_left, fa_middle, rselobj ? c_accent : (rvis ? gtext : gdim), 1, row[0] = 0 ? font_label : font_value)
 			// Category label clicks start right of the chevron:
 			// the chevron is a stock icon button (fires on mouse
 			// RELEASE) while this label fires on PRESS, and the

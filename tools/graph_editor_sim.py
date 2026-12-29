@@ -128,6 +128,7 @@ check('default theme colours', all(c in gml for c in ['c_level_middle','c_border
 check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_color_rgb(13, 47, 44)' not in gml and 'make_color_rgb(24, 224, 208)' not in gml and 'hcl' not in gml.lower().replace('like hcl','').replace('hcl behaviour',''))
 check('default row height', 'var rowh = itemh' in gml)
 check('no custom channels header/ruler', 'timelinegraphchannels' not in gml and 'spr_marker_playback' not in gml)
+check('selected object name accent colour', 'rselobj ? c_accent : (rvis ? gtext : gdim)' in gml)
 check('selected object hierarchy icon left of name with gap', 'draw_image(spr_icons, icons.HIERARCHY_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)' in gml and 'icons.LIST_BULLETED_SMALL' not in gml and 'var labelx = indentx + (rselobj ? 24 : 16);' in gml and 'app_mouse_box(clickx, ry, clickw, rowh, "place")' in gml)
 check('value numbers left overlay', 'vallabels[array_length(vallabels)]' in gml and 'draw_label(vtext, plotx + 5' in gml)
 check('value grid labels', 'vstep' in gml and 'ceil(vmin / vstep)' in gml)
