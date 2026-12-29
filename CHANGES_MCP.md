@@ -2143,3 +2143,26 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   v65/v66/v68/v71/v72/v74 sims ALL PASS. Not GUI-verified,
   not compiled. Brooks editor check: loop a constrained rig
   and compare FPS/poses loop 1 vs loop 2, edit mid-loop.
+## v76 graph editor + Bake port (build v42, Brooks 2026-12-29)
+
+Brooks confirmed the separate graph build works perfectly, then
+directed porting graph + Bake into main as v42 with no conflict,
+simulations only, no compile. Ported: tab_timeline_graph,
+graph_curve_eval (incl. Bake), graph history actions, Graph
+preferences settings, 84 GRAPH_* values appended after IK Chain
+(no existing index shifts; names match the graph build),
+affected-channel keying, channel Delete, per-channel
+transitions, split insert, plane-snap zero-axis guard.
+Conflict wiring: scene_edit_invalidate kept in tl_value_set and
+added to graph undo/redo (motion path + playback cache),
+copy_constraint_cache_dirty kept in tl_value_set and
+tl_update_values_ease, motion-path hash range extended to
+GRAPH_*, tab_timeline merge preserves ui_px scaling, keyframe
+colour tags, GG place guard, list-resize saved units and
+right-click select; graph strip is 12px at any UI scale.
+Proof: tools/v76_graph_editor_port_sim.py ALL PASS (430 checks,
+graph logic + Bake + conflict checks); v74/v75/v71/v65/v42-tag
+and motion_paths sims ALL PASS (v71 enum check updated for
+values appended after IK Chain); local CppGen Success
+(121424 lines). Not compiled, not pushed, not GUI-verified.
+Brooks editor check is the finish line, Bake on a copy first.

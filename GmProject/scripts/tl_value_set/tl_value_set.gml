@@ -34,13 +34,43 @@ function tl_value_set()
 		// Add keyframes
 		for (var k = 0; k < history_data.kf_add_amount; k++)
 			with (save_id_find(history_data.kf_add_tl_save_id[k]))
-				tl_keyframe_add(history_data.kf_add_pos[k])
+				tl_keyframe_add(history_data.kf_add_pos[k], null, true)
 		
 		// Restore keyframes
 		for (var k = 0; k < history_data.kf_set_amount; k++)
 			with (save_id_find(history_data.kf_set_tl_save_id[k]).keyframe_list[|history_data.kf_set_index[k]])
 				for (var v = 0; v < history_data.par_set_amount; v++) 
 					value[history_data.value[v]] = tl_value_find_save_id(history_data.value[v], history_data.kf_set_old_value[k, v], history_data.kf_set_new_value[k, v])
+		
+		// Graph mode redo of an edit that created its keyframe:
+		// tl_keyframe_add above re-split every custom channel
+		// and defaulted every channel keyed again. Re-apply
+		// affected-only, like the original edit did, so redo
+		// does not add keys back onto untouched channels.
+		if (app.timeline_graph_show && history_data.kf_add_amount > 0)
+		{
+			for (var k3 = 0; k3 < history_data.kf_set_amount; k3++)
+			{
+				var redotl = save_id_find(history_data.kf_set_tl_save_id[k3]);
+				if (redotl = null || ds_list_size(redotl.keyframe_list) <= 1)
+					continue
+				var redokf = redotl.keyframe_list[|history_data.kf_set_index[k3]];
+				var redoaffected = array_create(12, false);
+				for (var v3 = 0; v3 < history_data.par_set_amount; v3++)
+				{
+					var redochan = graph_curve_channel(history_data.value[v3]);
+					if (redochan >= 0 && is_real(history_data.kf_set_old_value[k3, v3]) && is_real(history_data.kf_set_new_value[k3, v3]) &&
+						abs(history_data.kf_set_new_value[k3, v3] - history_data.kf_set_old_value[k3, v3]) > snap_min)
+						redoaffected[redochan] = true
+				}
+				graph_curve_split_restore_channels(redokf, redoaffected)
+				for (var c3 = 0; c3 < 12; c3++)
+				{
+					if (!redoaffected[c3])
+						redokf.value[graph_curve_keyed_vid(c3)] = 0
+				}
+			}
+		}
 	}
 	else
 	{
@@ -87,6 +117,24 @@ function tl_value_set()
 			tlcount++
 		}
 		
+		// Graph mode: changing a transform
+		// channel keys that channel on the edited keyframes
+		// (a fresh keyframe started unkeyed everywhere, so
+		// only affected channels get a key). A channel only
+		// counts as affected when its value actually changes:
+		// the viewport move/scale gizmos write all three axes
+		// every drag frame, including a zero delta for the
+		// axes not being dragged, and those untouched axes
+		// must not get a key. Flag flips are recorded below
+		// as their own history value, so undo unkeys again.
+		// Combine only merges same script+axis edits, so a
+		// stale flag entry from the first call of a drag
+		// still describes that whole drag.
+		var graphchannel = graph_curve_channel(vid);
+		var keyedvid = (graphchannel >= 0 && app.timeline_graph_show) ? graph_curve_keyed_vid(graphchannel) : -1;
+		var flagold = [];
+		var flagnew = [];
+		
 		// Save and modify keyframes
 		for (var k = 0; k < history_data.kf_set_amount; k++)
 		{
@@ -98,6 +146,7 @@ function tl_value_set()
 				if (history_data.scale_link_drag)
 					value[vid] = history_data.kf_set_old_value[k, history_data.par_set_n]
 				
+				var oldval = value[vid];
 				var nval;
 				if (tl_value_is_string(vid) || tl_value_is_texture(vid) || tl_value_is_obj(vid))
 					nval = val
@@ -109,6 +158,32 @@ function tl_value_set()
 				value[vid] = tl_value_clamp(vid, nval)
 				
 				history_data.kf_set_new_value[k, history_data.par_set_n] = tl_value_get_save_id(vid, value[vid])
+				
+				if (keyedvid >= 0)
+				{
+					flagold[k] = is_real(value[keyedvid]) ? value[keyedvid] : 1
+					// Only a channel the edit actually
+					// affects gets a key. Gizmo/camera
+					// writes are deltas (add): an untouched
+					// axis carries a zero delta, so it must
+					// not key, even when this keyframe's
+					// stored value for that channel is stale
+					// (copied when the keyframe was created
+					// for another channel) and differs from
+					// the curve. Absolute writes (property
+					// field, paste, reset) are the user
+					// setting that channel, so they key it.
+					// snap_min covers sub-snap residue.
+					var affected = true;
+					if (mul)
+						affected = abs(val - 1) > snap_min
+					else if (add)
+						affected = abs(val) > snap_min
+					flagnew[k] = flagold[k]
+					if (affected && is_real(oldval) && is_real(value[vid]) && abs(value[vid] - oldval) > snap_min)
+						flagnew[k] = 1
+					value[keyedvid] = flagnew[k]
+				}
 			}
 		}
 		
@@ -117,6 +192,26 @@ function tl_value_set()
 		history_data.value[history_data.par_set_n] = vid
 		history_data.par_set_n++
 		history_data.par_set_amount = max(history_data.par_set_amount, history_data.par_set_n)
+		
+		// Always record the flag entry, flip or not: during a
+		// combined drag (viewport XYZ writes three axes per
+		// frame) the history slots must stay in the same order
+		// every frame, or a flag entry that only appears on
+		// the first frame shifts the following axes' slots.
+		// On combine frames keep the original old flag, so
+		// undo still unkeys a channel keyed mid-drag.
+		if (keyedvid >= 0)
+		{
+			for (var k2 = 0; k2 < history_data.kf_set_amount; k2++)
+			{
+				if (history_data.par_set_n = history_data.par_set_amount)
+					history_data.kf_set_old_value[k2, history_data.par_set_n] = flagold[k2]
+				history_data.kf_set_new_value[k2, history_data.par_set_n] = flagnew[k2]
+			}
+			history_data.value[history_data.par_set_n] = keyedvid
+			history_data.par_set_n++
+			history_data.par_set_amount = max(history_data.par_set_amount, history_data.par_set_n)
+		}
 		
 		return 0
 	}

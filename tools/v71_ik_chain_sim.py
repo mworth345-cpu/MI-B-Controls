@@ -154,7 +154,7 @@ check("spine applied end matches", length(sub(fin[-1],pos[-1]))<0.1)
 # --- source checks ---
 def read(p): return (ROOT/p).read_text()
 enums=read("GmProject/scripts/enums/enums.gml")
-check("enum appended before amount", "IK_CHAIN_MODE,\n\t\tamount" in enums)
+check("enum appended before amount", enums.index("IK_CHAIN_MODE,") < enums.index("GRAPH_POS_X_MODE,") < enums.index("\t\tamount", enums.index("GRAPH_POS_X_MODE,"))) # v76 graph values appended after, IK indices unchanged
 startup=read("GmProject/scripts/app_startup_lists/app_startup_lists.gml")
 check("startup names appended in enum order",
       startup.index('"MOTION_PATH_FRAME_NUMBER_TAG"')<startup.index('"IK_CHAIN_TARGET"')<startup.index('"IK_CHAIN_POLE_TARGET"')<startup.index('"IK_CHAIN_LENGTH"')<startup.index('"IK_CHAIN_BLEND"')<startup.index('"IK_CHAIN_MODE"'))

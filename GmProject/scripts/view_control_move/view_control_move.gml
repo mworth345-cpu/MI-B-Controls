@@ -90,8 +90,11 @@ function view_control_move(view)
 				// Clamp value
 				pos[i] = tl_value_clamp(e_value.POS_X + i, pos[i])
 				
-				// Snap final value? (Absolute snap)
-				if (setting_snap_absolute || !dragger_snap)
+				// Snap final value? (Absolute snap). Only an
+				// axis that actually moves: snapping an
+				// untouched axis would change/key it in
+				// graph mode (affected-channel keying).
+				if ((setting_snap_absolute || !dragger_snap) && move[i] != 0)
 					pos[i] = snap(pos[i], snapval)
 				
 				// Get difference

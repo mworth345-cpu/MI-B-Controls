@@ -76,6 +76,33 @@ function tab_timeline()
 		listw -= 5
 	}
 	
+	// Graph mode reuses this default timeline layout (bar, list,
+	// keyframe area, marker and scrollbars). It only swaps the
+	// list rows for channels and the keyframe area for curves.
+	// The stock vertical timeline scrollbar is replaced in
+	// graph mode by the graph value scrollbar, so a 12px strip
+	// at the right is always reserved for that; Pop expands
+	// the same layout full width (minus the strip). Main UI
+	// scaling (ui_px) is kept for everything else.
+	var graphfull = timeline_graph_show && timeline_graph_fullscreen;
+	if (timeline_graph_show)
+	{
+		tlw -= 12 - ui_px(12) * timeline.ver_scroll.needed
+		barw = tlw + (tlx - barx)
+		listh = tlh
+		if (graphfull)
+		{
+			listx = content_x
+			listw = 0
+			barx = content_x
+			tlx = content_x
+			tlw = content_width - 12 - ((tab.panel = panel_map[?"left"] || tab.panel = panel_map[?"left_secondary"]) ? 5 : 0)
+			barw = tlw
+		}
+		markerbarx = tlx
+		markerbarw = tlw
+	}
+	
 	tlstartpos = timeline.hor_scroll.value / timeline_zoom
 	timeline_list_first = round(timeline.ver_scroll.value / itemh)
 	timeline_list_visible = floor(tlh / itemh)
@@ -241,6 +268,14 @@ function tab_timeline()
 	draw_divide_vertical(buttonsx, buttonsy, 24)
 	buttonsx += 4
 	
+	// Graph editor toggle (timeline header)
+	if (draw_button_label("timelinegraph", buttonsx, buttonsy - 4, null, null, timeline_graph_show ? e_button.PRIMARY : e_button.SECONDARY))
+		timeline_graph_show = !timeline_graph_show
+	buttonsx += 72
+	
+	draw_divide_vertical(buttonsx, buttonsy, 24)
+	buttonsx += 4
+	
 	// Pop out/back button
 	if (window_get_current() = e_window.MAIN)
 	{
@@ -261,7 +296,7 @@ function tab_timeline()
 	content_mouseon = app_mouse_box(barx, bary, barw, barh, "place") && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
 
 	// Empty
-	if (project_file != "" && !instance_exists(obj_timeline) && content_height > 100 && (ds_list_size(timeline_marker_list) = 0))
+	if (!timeline_graph_show && project_file != "" && !instance_exists(obj_timeline) && content_height > 100 && (ds_list_size(timeline_marker_list) = 0))
 	{
 		var textwid;
 		
@@ -275,7 +310,7 @@ function tab_timeline()
 	
 	// Keyframe backgrounds
 	dy = tly
-	for (var t = timeline_list_first; t < ds_list_size(tree_visible_list); t++)
+	for (var t = timeline_list_first; !timeline_graph_show && t < ds_list_size(tree_visible_list); t++)
 	{
 		if (dy > tly + tlh)
 			break
@@ -394,14 +429,16 @@ function tab_timeline()
 				linecolor = c_accent
 				linealpha = .5
 				
-				draw_line_ext(linex, tly, linex, tly + (ds_list_size(tree_visible_list) * itemh), linecolor, linealpha)
+				draw_line_ext(linex, tly, linex, tly + (timeline_graph_show ? markerh : (ds_list_size(tree_visible_list) * itemh)), linecolor, linealpha)
 			}
 		}
 		
-		// Vertical notch in timeline bar
-		draw_line_ext(linex, (bary + barh - (highlight ? 6 : 3)), linex, bary + barh, linecolor, linealpha)
+		// Vertical notch in timeline bar (right end reserved
+		// for the graph icon toolbar in graph mode)
+		if (!timeline_graph_show || dx < barw - 150)
+			draw_line_ext(linex, (bary + barh - (highlight ? 6 : 3)), linex, bary + barh, linecolor, linealpha)
 		
-		if (highlight)
+		if (highlight && (!timeline_graph_show || dx < barw - 150))
 		{
 			var oldcol = draw_get_color();
 			var oldalpha = draw_get_alpha();
@@ -424,7 +461,7 @@ function tab_timeline()
 	
 	// Keyframes
 	dy = tly
-	for (var t = timeline_list_first; t < ds_list_size(tree_visible_list); t++)
+	for (var t = timeline_list_first; !timeline_graph_show && t < ds_list_size(tree_visible_list); t++)
 	{
 		if (dy > tly + tlh)
 			break
@@ -599,7 +636,7 @@ function tab_timeline()
 	}
 	
 	// Selecting keyframes
-	if (window_busy = "timelineselectkeyframes")
+	if (!timeline_graph_show && window_busy = "timelineselectkeyframes")
 	{
 		mouse_cursor = cr_handpoint
 		
@@ -828,6 +865,8 @@ function tab_timeline()
 	buttonsize = 16
 	buttonpad = (itemh - buttonsize)/2
 	
+	if (!graphfull)
+	{
 	draw_box(content_x, bary, listw, content_height - headerh, false, c_level_middle, 1)
 	draw_divide_vertical(content_x + listw, tly - barh, content_height - headerh)
 	draw_divide(content_x, bary, listw)
@@ -852,9 +891,16 @@ function tab_timeline()
 	searchwid = (setting_advanced_mode ? listw - (24 + 24) : listw - 16) 
 	timeline.tbx_search.text = timeline_search
 	draw_textfield("timelinesearch", searchx, bary + 4, searchwid, 24, timeline.tbx_search, action_tl_search, text_get("listsearch"), "none")
+	}
+	
+	// Graph channels/curves inside the default list/keyframe
+	// areas, value numbers down the left of the plot, icon
+	// toolbar at the right end of the default frame bar.
+	if (timeline_graph_show)
+		tab_timeline_graph(listx, listy, listw, listh, barx, bary, barw, barh, tlx, tly, tlw, markerh, itemh)
 	
 	// Context menu
-	if (mouseinnames)
+	if (!timeline_graph_show && mouseinnames)
 		context_menu_area(listx, listy, listw, listh, "timelinelist", mousetl, null, null, null)
 	
 	dy = listy
@@ -862,7 +908,7 @@ function tab_timeline()
 	var itemmaxw;
 	tlmaxw = 0
 	
-	for (var t = timeline_list_first; t < ds_list_size(tree_visible_list); t++)
+	for (var t = timeline_list_first; !timeline_graph_show && t < ds_list_size(tree_visible_list); t++)
 	{
 		if (dy > listy + listh)
 			break
@@ -1252,13 +1298,14 @@ function tab_timeline()
 	}
 	
 	// Timeline list scrollbar
-	if (timeline.hor_scroll_tl.needed)
+	if (!timeline_graph_show && timeline.hor_scroll_tl.needed)
 		draw_box(listx, listy + listh, listw, 12, false, c_level_middle, 1)
 	
-	scrollbar_draw(timeline.hor_scroll_tl, e_scroll.HORIZONTAL, listx, listy + listh, listw, tlmaxw)
+	if (!timeline_graph_show)
+		scrollbar_draw(timeline.hor_scroll_tl, e_scroll.HORIZONTAL, listx, listy + listh, listw, tlmaxw)
 	
 	// Resize list
-	if (app_mouse_box(tlx - 5, tly - barh, 5, content_height - headerh, "place"))
+	if (!graphfull && app_mouse_box(tlx - 5, tly - barh, 5, content_height - headerh, "place"))
 	{
 		mouse_cursor = cr_size_we
 		if (mouse_left_pressed)
@@ -1276,6 +1323,8 @@ function tab_timeline()
 			window_busy = ""
 	}
 	
+	if (!timeline_graph_show)
+	{
 	// Click timeline list
 	if (window_busy = "" && mouseinnames)
 	{
@@ -1560,8 +1609,10 @@ function tab_timeline()
 		}
 	}
 	
-	// Bar
-	if (app_mouse_box(barx, bary + 5 * (tab.panel = panel_map[?"bottom"]), barw, barh - 5 * (tab.panel = panel_map[?"bottom"]), "place") && !popup_mouseon && !context_menu_mouseon && !toast_mouseon)
+	}
+
+	// Bar (default marker/region drag; graph icons reserve the right end)
+	if (app_mouse_box(barx, bary + 5 * (tab.panel = panel_map[?"bottom"]), barw, barh - 5 * (tab.panel = panel_map[?"bottom"]), "place") && !(timeline_graph_show && mouse_x >= barx + barw - 140) && !popup_mouseon && !context_menu_mouseon && !toast_mouseon)
 	{
 		mouse_cursor = cr_handpoint
 		
@@ -1682,6 +1733,8 @@ function tab_timeline()
 		}
 	}
 	
+	if (!timeline_graph_show)
+	{
 	// Zoom
 	if (window_scroll_focus_prev = "timelinezoom" && window_busy = "" && mouse_wheel <> 0)
 	{
@@ -1731,6 +1784,8 @@ function tab_timeline()
 		timeline.ver_scroll.value_goal = timeline.ver_scroll.value
 	}
 	
+	}
+
 	// Move view when selecting/moving keyframes
 	if (window_busy = "timelineselectkeyframes" || 
 		window_busy = "timelinemovekeyframes" || 
@@ -1747,7 +1802,7 @@ function tab_timeline()
 		if (mouse_x > tlx + tlw)
 			timeline.hor_scroll.value += 15
 		
-		if (window_busy != "timelinemovemarker")
+		if (!timeline_graph_show && window_busy != "timelinemovemarker")
 		{
 			if (mouse_y < tly + 6)
 				timeline.ver_scroll.value -= 8
@@ -1764,7 +1819,7 @@ function tab_timeline()
 	}
 	
 	// Vertical scrollbar
-	if (tlw > 16)
+	if (!timeline_graph_show && tlw > 16)
 	{
 		if (timeline.ver_scroll.needed)
 			draw_box(content_x + content_width - 12, tly, 12, tlh, false, c_level_middle, 1)

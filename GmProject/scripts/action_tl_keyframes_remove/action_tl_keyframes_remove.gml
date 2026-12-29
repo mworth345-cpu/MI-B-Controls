@@ -1,8 +1,39 @@
 /// action_tl_keyframes_remove()
-/// @desc Removes selected keyframes.
+/// @desc Removes selected keyframes. In graph mode with
+/// channel(s) selected it deletes only those channels' keys
+/// on the selected keyframe(s), Blender-style: the keyframe
+/// and the other channel keys on the same frame stay, and
+/// the object stays selected. With no channel selected (or
+/// graph off) it is the stock whole-keyframe delete, except
+/// graph mode still keeps the object selected afterwards
+/// (see tl_keyframes_remove).
 
 function action_tl_keyframes_remove()
 {
+	if (!history_undo && !history_redo)
+	{
+		var channels = graph_curve_selected_channels();
+		if (array_length(channels) > 0 && instance_exists(app.tl_edit) && app.tl_edit.keyframe_select_amount > 0)
+		{
+			var oldvalues = graph_curve_delete_selected_channels(app.tl_edit, channels);
+			if (array_length(oldvalues) > 0)
+			{
+				action_graph_kf_edit(app.tl_edit, oldvalues)
+				project_changed = true
+				render_samples = -1
+				scene_edit_invalidate() // v74/v75: motion path + playback cache
+			}
+			with (obj_timeline)
+				tl_update_values()
+			
+			tl_update_matrix()
+			tl_update_length()
+			
+			app_update_tl_edit()
+			return 0
+		}
+	}
+	
 	if (history_undo)
 	{
 		with (history_data)

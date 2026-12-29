@@ -6,6 +6,35 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v42 (2026-12-29)
+
+### New in v42
+
+- Graph editor, ported from the separate graph build after Brooks
+  confirmed it works perfectly there. Graph toggle in the timeline
+  header, default Mine-imator timeline reused, selected object
+  only, animated Position/Rotation/Scale/Bend channels with
+  dropdowns, pin and eye toggles, real per-channel bezier handles
+  (dragging one channel's handle no longer changes the others),
+  per-channel transitions, Auto-Clamped, Normalize, Pop, value
+  scrollbar, Alt+wheel scales the value axis, Ctrl+wheel zooms
+  frames, Fit resets the view.
+- Only the channels you actually move get keyed in graph mode,
+  Delete removes just the selected channel's key, and dragging a
+  point in X and Y does not move other channels' keys.
+- Bake Graph Curves: the Bake icon at the top right of the graph
+  toolbar (accent coloured while its dropdown is open) bakes all
+  channels to plain stock keyframes with a Range and Step, so the
+  project plays the same in stock Mine-imator, HCl and Vexel.
+  One undo brings the graph curves back.
+- Settings, Program, Graph preferences: Live curve toggle,
+  Curve resolution and Curve thickness.
+- Everything from v41.1 below is included. Motion paths,
+  constraints, IK Chain, keyframe colour tags, Blender controls
+  and UI scaling are unchanged; graph curve edits now also
+  refresh motion paths and clear the playback cache like any
+  other edit.
+
 ## v41.1 (2026-12-29)
 
 ### New in v41.1

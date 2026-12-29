@@ -6,6 +6,8 @@
 
 function tl_value_interpolate(vid, p, val1, val2)
 {
+	if (vid >= e_value.GRAPH_POS_X_MODE)
+		return val1 // Graph curve data: no interpolation
 	switch (vid)
 	{
 		case e_value.RGB_ADD:

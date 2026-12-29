@@ -209,7 +209,7 @@ function view_update_surface(view, cam)
 		// resamples even if the hash terms happened to cancel.
 		var _kf_total = 0;
 		var _pos_sum = 0;
-		var _mp_ranges = [[0, e_value.BEND_ANGLE_Z], [e_value.PATH_OBJ, e_value.IK_ANGLE_OFFSET], [e_value.ROT_TARGET, e_value.LOOK_AT_OFFSET_Z]];
+		var _mp_ranges = [[0, e_value.BEND_ANGLE_Z], [e_value.PATH_OBJ, e_value.IK_ANGLE_OFFSET], [e_value.ROT_TARGET, e_value.LOOK_AT_OFFSET_Z], [e_value.GRAPH_POS_X_MODE, e_value.GRAPH_BEND_Z_TRANSITION]]; // v76: graph handles/transitions/keyed flags move the path too
 		for (var _ri = 0; _ri < array_length(_mp_rel); _ri++)
 		{
 			var _rtl = _mp_rel[_ri];

@@ -10,7 +10,7 @@ function draw_button_transition(xx, yy, transition)
 	press = mouseon && mouse_left
 	
 	if (tl_edit != null)
-		active = tl_edit.value[e_value.TRANSITION] = transition
+		active = graph_curve_selected_transition() = transition
 	else
 		active = false
 	
@@ -24,8 +24,11 @@ function draw_button_transition(xx, yy, transition)
 		tipname = "ease" + tipname
 	}
 	
-	// Advanced mode only
-	if (transition = "bezier" && !setting_advanced_mode)
+	// Advanced mode only, except in graph mode: Brooks needs
+	// the Bezier button in OTHER there to get the graph
+	// handles back after picking a named transition (which
+	// hides the handles), even in Simple mode.
+	if (transition = "bezier" && !setting_advanced_mode && !app.timeline_graph_show)
 		return 0
 	
 	return draw_button_icon("menu" + transition, xx, yy, 36, 36, active, null, null, false, "transition" + tipname, transition_texture_map[?transition])

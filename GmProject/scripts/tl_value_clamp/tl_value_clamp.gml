@@ -4,6 +4,8 @@
 
 function tl_value_clamp(vid, val)
 {
+	if (vid >= e_value.GRAPH_POS_X_TRANSITION && vid <= e_value.GRAPH_BEND_Z_TRANSITION)
+		return val
 	if (app.setting_unlimited_values)
 	{
 		if (tl_value_is_string(vid) || tl_value_is_bool(vid) || tl_value_is_obj(vid))

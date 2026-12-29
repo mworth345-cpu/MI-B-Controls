@@ -10,6 +10,7 @@ function app_startup_collapse()
 	
 	collapse_register("backup")
 	collapse_register("watermark")
+	collapse_register("graph") // v76 Graph preferences dropdown
 	
 	collapse_register("file")
 	collapse_register("edit")

@@ -112,8 +112,10 @@ function view_control_scale(view)
 				// Clamp value
 				scale[i] = tl_value_clamp(e_value.SCA_X + i, scale[i])
 				
-				// Snap final value? (Absolute snap)
-				if (setting_snap_absolute || !dragger_snap)
+				// Snap final value? (Absolute snap). Only an
+				// axis that actually moves, so an untouched
+				// axis is not changed/keyed by the snap.
+				if ((setting_snap_absolute || !dragger_snap) && move[i] != 0)
 					scale[i] = snap(scale[i], snapval)
 				
 				// Get difference

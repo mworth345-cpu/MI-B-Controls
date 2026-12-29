@@ -750,6 +750,8 @@ function app_startup_interface_tabs()
 		{
 			tbx_backup_time = new_textbox_integer()
 			tbx_backup_amount = new_textbox_integer()
+			tbx_graph_curve_resolution = new_textbox_integer()
+			tbx_graph_curve_thickness = new_textbox_integer()
 			
 			tbx_watermark_padding = new_textbox_integer()
 			tbx_watermark_padding.suffix = "%"
