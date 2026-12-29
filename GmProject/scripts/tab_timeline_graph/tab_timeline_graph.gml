@@ -27,7 +27,7 @@
 function tab_timeline_graph(gx, gy, gw, gh)
 {
 	var chanw, plotx, ploty, plotw, ploth;
-	chanw = min(timeline.list_width, floor(gw * 0.45)) // default timeline list width
+	chanw = timeline_graph_fullscreen ? 0 : min(timeline.list_width, floor(gw * 0.45)) // pop hides channels; otherwise default timeline list width
 	plotx = gx + chanw
 	ploty = gy + 24
 	plotw = gw - chanw
@@ -52,21 +52,21 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	if (chanw > 0)
 		draw_box(plotx - 1, gy, 1, gh, false, ggrid, 1)
 
-	// Top-right labelled buttons (plain words, no cryptic icons,
-	// no pop-out): Normalize toggle, Auto, Fit, help (?)
-	var toolkeys = ["timelinegraphnormalize", "timelinegraphauto", "timelinegraphfit"];
-	var toolwidths = [0, 0, 0];
+	// Top-right labelled buttons (plain words, no cryptic icons):
+	// Normalize toggle, Auto, Fit, Pop (hide channels), help (?)
+	var toolkeys = ["timelinegraphnormalize", "timelinegraphauto", "timelinegraphfit", "timelinegraphpop"];
+	var toolwidths = [0, 0, 0, 0];
 	var tooltotal = 26;
 	draw_set_font(font_value)
-	for (var ti = 0; ti < 3; ti++)
+	for (var ti = 0; ti < 4; ti++)
 	{
 		toolwidths[ti] = string_width(text_get(toolkeys[ti])) + 16
 		tooltotal += toolwidths[ti] + 4
 	}
 	var ix = gx + gw - 4 - tooltotal;
-	for (var ti = 0; ti < 3; ti++)
+	for (var ti = 0; ti < 4; ti++)
 	{
-		var toolon = (ti = 0 && timeline_graph_normalize);
+		var toolon = (ti = 0 && timeline_graph_normalize) || (ti = 3 && timeline_graph_fullscreen);
 		var toolhover = content_mouseon && app_mouse_box(ix, gy + 2, toolwidths[ti], 20, "place");
 		if (toolon || toolhover)
 			draw_box(ix, gy + 2, toolwidths[ti], 20, false, gselect, a_accent_overlay)
@@ -78,6 +78,8 @@ function tab_timeline_graph(gx, gy, gw, gh)
 				timeline_graph_normalize = !timeline_graph_normalize
 			else if (ti = 1)
 				timeline_graph_auto_pending = true
+			else if (ti = 3)
+				timeline_graph_fullscreen = !timeline_graph_fullscreen
 			else
 			{
 				timeline_graph_pan_v = 0

@@ -28,7 +28,7 @@ source (app reports 2.0.2), no MI B-Controls features included.
 - Navigation mirrors the timeline: Ctrl+wheel zoom at cursor,
   Shift+wheel horizontal, plain wheel value pan (channel-list
   scroll over the panel), middle-drag pan, click ruler to move
-  the marker. Labelled Normalize / Auto / Fit buttons + help (?) top-right, no pop-out.
+  the marker. Labelled Normalize / Auto / Fit / Pop buttons + help (?) top-right; Pop hides the channel panel so the plot takes the full width.
 
 ## Performance
 
