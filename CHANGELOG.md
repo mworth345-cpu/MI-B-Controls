@@ -6,6 +6,23 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v41.1 (2026-12-29)
+
+### New in v41.1
+
+- Rotation mirror no longer crashes with Invalid id 0. The subtree
+  walk now stops at the root instead of walking past it.
+- Motion paths are faster: the list of objects that can move yours
+  is remembered and only rebuilt when you edit something, instead of
+  being re-read every frame while scrubbing or playing. The path
+  itself looks the same.
+- Playback loop cache for constraints: while playing, each frame's
+  final pose is remembered, so the second loop onwards looks frames
+  up instead of redoing Copy, Bend IK, IK Chain, Driver and Limit
+  maths. Any edit clears the cache, editing while paused stays live
+  and exact, and export is untouched.
+- Everything from v41 below is included.
+
 ## v41 (2026-12-29)
 
 ### New in v41
