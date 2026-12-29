@@ -1,22 +1,26 @@
-/// action_graph_kf_edit(timeline, keyframe, oldvalues)
+/// action_graph_kf_edit(timeline, oldvalues)
 /// @arg timeline
-/// @arg keyframe
-/// @arg oldvalues  Array of [valueid, oldvalue] taken before a
-///                 graph-editor drag; current values become the
-///                 redo state. One undo entry per drag.
+/// @arg oldvalues  Array of [keyframe index, valueid, oldvalue]
+///                 taken before a graph-editor drag or Auto;
+///                 current values become the redo state. Entries
+///                 may span several keyframes (a handle drag
+///                 touches both segment ends). One undo entry.
 
-function action_graph_kf_edit(timeline, keyframe, oldvalues)
+function action_graph_kf_edit(timeline, oldvalues)
 {
 	if (history_undo || history_redo)
 	{
 		var tl = save_id_find(history_data.graph_tl_save_id);
-		if (tl != null && instance_exists(tl) && history_data.graph_kf_index < ds_list_size(tl.keyframe_list))
+		if (tl != null && instance_exists(tl))
 		{
-			var kf = tl.keyframe_list[|history_data.graph_kf_index];
 			for (var i = 0; i < array_length(history_data.graph_values); i++)
 			{
 				var entry = history_data.graph_values[i];
-				kf.value[entry[0]] = history_undo ? entry[1] : entry[2]
+				if (entry[0] < ds_list_size(tl.keyframe_list))
+				{
+					var kf = tl.keyframe_list[|entry[0]];
+					kf.value[entry[1]] = history_undo ? entry[2] : entry[3]
+				}
 			}
 			project_changed = true
 			render_samples = -1
@@ -28,11 +32,13 @@ function action_graph_kf_edit(timeline, keyframe, oldvalues)
 	{
 		var entries = [];
 		for (var i = 0; i < array_length(oldvalues); i++)
-			entries[array_length(entries)] = [oldvalues[i][0], oldvalues[i][1], keyframe.value[oldvalues[i][0]]]
+		{
+			var kf2 = timeline.keyframe_list[|oldvalues[i][0]];
+			entries[array_length(entries)] = [oldvalues[i][0], oldvalues[i][1], oldvalues[i][2], kf2.value[oldvalues[i][1]]]
+		}
 		with (history_set(action_graph_kf_edit))
 		{
 			graph_tl_save_id = save_id_get(timeline)
-			graph_kf_index = ds_list_find_index(timeline.keyframe_list, keyframe)
 			graph_values = entries
 		}
 	}

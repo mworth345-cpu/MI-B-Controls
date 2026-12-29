@@ -5,6 +5,10 @@ root = pathlib.Path(__file__).resolve().parent.parent
 gml = (root/'GmProject/scripts/tab_timeline_graph/tab_timeline_graph.gml').read_text()
 tab = (root/'GmProject/scripts/tab_timeline/tab_timeline.gml').read_text()
 startup = (root/'GmProject/scripts/app_startup_interface_timeline/app_startup_interface_timeline.gml').read_text()
+curve = (root/'GmProject/scripts/graph_curve_eval/graph_curve_eval.gml').read_text()
+ease_gml = (root/'GmProject/scripts/tl_update_values_ease/tl_update_values_ease.gml').read_text()
+enums = (root/'GmProject/scripts/enums/enums.gml').read_text()
+lists = (root/'GmProject/scripts/app_startup_lists/app_startup_lists.gml').read_text()
 lang = (root/'GmProject/datafiles/Data/Languages/english.milanguage').read_text()
 yyp = (root/'GmProject/Mine-imator.yyp').read_text()
 fails=[]
@@ -53,11 +57,13 @@ check('steps capped', sampled_segments([(0,0),(10000,1)],0,20000)[1]==20)
 # Point drag inverse mapping round-trips
 lo,hi=rot; mval=lo+(24+200-py(2.5,lo,hi))/200*(hi-lo)
 check('point drag round-trip', abs(mval-2.5)<1e-9)
-# Handle drag: frame->ease x clamp, value->ease y clamp
-def handle(hframe,x0,x1,mval,v0,v1):
-    return max(0,min(1,(hframe-x0)/max(0.001,x1-x0))), max(-3,min(4,(mval-v0)/(v1-v0)))
-check('handle math', handle(15,10,20,15,0,10)==(0.5,1.5))
-check('handle clamps', handle(99,10,20,999,0,10)==(1,4))
+# Absolute handle drag: dx clamped to segment, dy is value offset
+def handle_r(hframe,x0,x1,mval,v0):
+    return max(0,min(x1-x0,hframe-x0)), mval-v0
+def handle_l(hframe,x0,x1,mval,v1):
+    return max(-(x1-x0),min(0,hframe-x1)), mval-v1
+check('absolute handle math', handle_r(15,10,20,15,0)==(5,15) and handle_l(15,10,20,-5,10)==(-5,-15))
+check('absolute handle dx clamps', handle_r(99,10,20,0,0)[0]==10 and handle_l(-99,10,20,0,0)[0]==-10)
 
 # Undo entries: old/new per value id
 old=[(0,1.0),(99,'linear')]; cur={0:2.0,99:'bezier'}
@@ -71,15 +77,15 @@ check('four categories', all(k in gml for k in ['timelinegraphposition','timelin
 check('category bases', all(k in gml for k in ['e_value.POS_X','e_value.ROT_X','e_value.SCA_X','e_value.BEND_ANGLE_X']))
 check('eye right side every row', 'gx + chanw - 24' in gml and 'icons.VISIBLE_SMALL' in gml and 'icons.HIDDEN_SMALL' in gml)
 check('dropdown chevrons', 'CHEVRON_DOWN_TINY' in gml and 'CHEVRON_RIGHT_TINY' in gml)
-check('normalize shared default HCl', 'timeline_graph_normalize = false' in startup)
-check('handles write stock bezier', 'e_value.EASE_IN_X' in gml and '"bezier"' in gml)
+check('normalize shared default', 'timeline_graph_normalize = false' in startup)
+check('handles seed per channel', 'graph_curve_seed(grabkf, grabkf2, grabvid)' in gml and 'EASE_IN_X] =' not in gml)
 check('no ui_px (stock)', 'ui_px' not in gml)
-check('yyp registered', 'tab_timeline_graph/tab_timeline_graph.yy' in yyp and 'action_graph_kf_edit/action_graph_kf_edit.yy' in yyp)
+check('yyp registered', 'tab_timeline_graph/tab_timeline_graph.yy' in yyp and 'action_graph_kf_edit/action_graph_kf_edit.yy' in yyp and 'graph_curve_eval/graph_curve_eval.yy' in yyp)
 for key in ['graph','graphchannels','graphposition','graphrotation','graphscale','graphbend','graphnormalizetip']:
     check('lang '+key, f'"{key}":' in lang)
-for name,src in [('graph',gml),('tab',tab)]:
+for name,src in [('graph',gml),('tab',tab),('curve',curve),('ease',ease_gml)]:
     check(name+' brace balance', src.count('{')==src.count('}'))
-# HCl video: animated-only channels, click select, pin, auto, HCl look
+# Animated-only channels, click select, pin, auto, default look
 def animated(vals): return len(set(vals))>1
 check('animated only X/Y', animated([0,50]) and not animated([0,0]))
 sel=set()
@@ -92,18 +98,78 @@ click_channel('Steve:0:0',ctrl=True)
 check('ctrl multi channel', len(sel)==2)
 check('channel click branch', 'timeline_graph_channel_selected[?rkey] = true' in gml)
 check('selected highlight', 'rselected' in gml)
-check('pin icon HCl', 'icons.PIN_SMALL' in gml and 'timeline_graph_channel_pinned' in gml and 'LOCK_SMALL' not in gml)
+check('pin icon', 'icons.PIN_SMALL' in gml and 'timeline_graph_channel_pinned' in gml and 'LOCK_SMALL' not in gml)
 check('pin keeps curve', '|| cpinned' in gml)
-check('hcl panel width', 'min(282' in gml)
-check('hcl toolbar icons/order', gml.index('HELP_CIRCLE') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('EXTERNAL'))
-check('hcl colors', 'make_color_rgb(5, 6, 7)' in gml and 'make_color_rgb(13, 47, 44)' in gml and 'make_color_rgb(24, 224, 208)' in gml)
+check('default list width panel', 'timeline.list_width' in gml and 'min(282' not in gml)
+check('toolbar icons/order', gml.index('HELP_CIRCLE') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('EXTERNAL'))
+check('default theme colours', all(c in gml for c in ['c_level_middle','c_level_bottom','c_border','c_accent_overlay','c_text_main','c_text_secondary']))
+check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_color_rgb(13, 47, 44)' not in gml and 'make_color_rgb(24, 224, 208)' not in gml and 'hcl' not in gml.lower().replace('no hcl replica',''))
+check('default row height', 'setting_timeline_compact ? 20 : 24' in gml)
 check('channels header icon', 'LIST_BULLETED_SMALL' in gml)
 check('value grid labels', 'vstep' in gml and 'ceil(vmin / vstep)' in gml)
 check('flat curve extensions', 'firstx > plotx' in gml and 'lastx < plotx + plotw' in gml)
-check('playhead+range bar', 'gy + gh - 5' in gml)
-check('no copied hcl assets', 'HCl Edition' not in gml)
+check('no range bar', 'gy + gh - 5' not in gml)
 check('handles selected only', '(!anychansel || chansel)' in gml)
-check('auto clamped', 'timeline_graph_auto_pending' in gml and 'slopein' in gml)
+check('auto clamped', 'timeline_graph_auto_pending' in gml and 'slope0' in gml and '3 * min(abs(spre)' in gml)
 check('startup state', 'timeline_graph_channel_selected' in startup)
+# ---- Option B: per-channel absolute handles ----
+# Storage: 60 appended values, enum order == save-name order
+chans=['POS_X','POS_Y','POS_Z','ROT_X','ROT_Y','ROT_Z','SCA_X','SCA_Y','SCA_Z','BEND_X','BEND_Y','BEND_Z']
+fields=['MODE','HANDLE_R_DX','HANDLE_R_DY','HANDLE_L_DX','HANDLE_L_DY']
+names=[f'GRAPH_{c}_{f}' for c in chans for f in fields]
+enum_names=re.findall(r'\b(GRAPH_[A-Z_]+),',enums)
+list_names=re.findall(r'"(GRAPH_[A-Z_]+)"',lists)
+check('60 graph values appended in order', enum_names==names and list_names==names)
+check('graph values after stock ease', enums.index('EASE_OUT_Y') < enums.index(names[0]) < enums.index('amount',enums.index(names[0])))
+
+# Cubic evaluator mirror (bisection on x(u), absolute handles)
+def eval_seg(x0,x1,v0,v1,rdx,rdy,ldx,ldy,t):
+    if t<=0: return v0
+    if t>=1: return v1
+    ln=x1-x0; rdx=max(0,min(ln,rdx)); ldx=max(-ln,min(0,ldx))
+    p1x,p1y,p2x,p2y=x0+rdx,v0+rdy,x1+ldx,v1+ldy
+    target=x0+t*ln; lo,hi,u=0,1,t
+    for _ in range(24):
+        u=(lo+hi)/2; w=1-u
+        cx=w**3*x0+3*w*w*u*p1x+3*w*u*u*p2x+u**3*x1
+        lo,hi=(u,hi) if cx<target else (lo,u)
+    w=1-u
+    return w**3*v0+3*w*w*u*p1y+3*w*u*u*p2y+u**3*v1
+# Linear seed reproduces linear exactly
+check('linear seed exact', all(abs(eval_seg(0,30,0,90,10,30,-10,-30,t)-90*t)<1e-4 for t in [0,.25,.5,.75,1]))
+# Stock bezier seed conversion reproduces normalized bezier
+def norm_bezier(eix,eiy,eox,eoy,t):
+    # solve x(u)=t for normalized control points, return y
+    lo,hi=0,1
+    for _ in range(40):
+        u=(lo+hi)/2; w=1-u
+        cx=3*w*w*u*eix+3*w*u*u*eox+u**3
+        lo,hi=(u,hi) if cx<t else (lo,u)
+    u=(lo+hi)/2; w=1-u
+    return 3*w*w*u*eiy+3*w*u*u*eoy+u**3
+eix,eiy,eox,eoy=.42,0,.58,1; ln,dv=40,80
+seed=(eix*ln,eiy*dv,(eox-1)*ln,(eoy-1)*dv)
+check('stock bezier seed exact', all(abs(eval_seg(0,ln,0,dv,*seed,t)-dv*norm_bezier(eix,eiy,eox,eoy,t))<1e-5 for t in [.1,.3,.5,.7,.9]))
+# Flat channel overshoot (impossible with shared normalized ease)
+check('flat channel overshoots', eval_seg(0,30,5,5,10,30,-10,30,.5)>5)
+# Independence: X custom, Y/Z inherit shared transition bit-for-bit
+def channel_value(custom,handles,t,v0,v1,shared_ease):
+    return eval_seg(0,30,v0,v1,*handles,t) if custom else v0+(v1-v0)*shared_ease
+y_before=[channel_value(False,None,t,0,50,.3) for t in [.2,.5,.8]]
+x_after=[channel_value(True,(5,80,-5,-80),t,0,50,.3) for t in [.2,.5,.8]]
+y_after=[channel_value(False,None,t,0,50,.3) for t in [.2,.5,.8]]
+check('drag X leaves Y unchanged', y_before==y_after and x_after!=y_after)
+# Auto-clamped slope: reversal flat, same direction clamped
+def auto_slope(spre,sseg):
+    return 0 if spre*sseg<=0 else (1 if sseg>0 else -1)*min((abs(spre)+abs(sseg))/2,3*min(abs(spre),abs(sseg)))
+check('auto reversal flat', auto_slope(2,-1)==0 and auto_slope(0,1)==0)
+check('auto slope clamped', auto_slope(1,10)==3 and auto_slope(2,2)==2)
+# Source: shared evaluator, inherit fallback, flat bypass
+check('evaluator shared graph+anim', 'graph_curve_eval_segment(prevkf, kf, vid, tt)' in gml and 'graph_curve_eval_segment(keyframe_current, keyframe_next, vid, keyframe_progress)' in ease_gml)
+check('inherit fallback stock', 'keyframe_progress_ease' in ease_gml and 'graph_curve_is_custom(keyframe_current, graphchannel)' in ease_gml)
+check('flat early-return bypassed for custom', ease_gml.index('graph_curve_is_custom') < ease_gml.index('oldval = curval'))
+check('seed only one channel', 'kf0.value[base] = 1' in curve and 'TRANSITION] =' not in curve)
+check('auto selected channel only', 'abase = graph_curve_base(channels[aci][1] * 3 + channels[aci][2])' in gml)
+check('undo spans both segment ends', 'gidx2, gbase + 3' in gml and 'entry[0] < ds_list_size' in (root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text())
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

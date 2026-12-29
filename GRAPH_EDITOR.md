@@ -53,3 +53,25 @@ and culls channel-tree rows outside the panel.
 HCl video pass: only animated channels listed (Position X/Y, no flat Z), click X/Y/Z row selects that channel (Ctrl multi), selected row/curve highlighted, other curves dim, handles only on selected channel, pin + eye icons right of channel (pin keeps the curve plotted while its object/category is collapsed or hidden), Auto (Auto Clamped) toolbar button smooths selected channel keys.
 
 HCl look pass: 282px near-black channel panel with list icon + Channels header, black plot, value grid with labels, frame ruler ticks, toolbar order help / normalize (curve icon) / auto (handle-curve icon) / frame-all (expand icon) / panel (external icon), teal selected channel row and playhead with top handle, cyan bottom range bar, curves run flat past first/last key. Icons are the closest stock Mine-imator spr_icons (HELP_CIRCLE, EASE_IN_OUT, EASE_CUSTOM, MAXIMIZE, EXTERNAL, PIN_SMALL, VISIBLE_SMALL/HIDDEN_SMALL, LIST_BULLETED_SMALL, chevrons): the HCl folder on hand has no loose icon files, its icons are embedded in the closed HCl exe, so none were copied. Not compiled yet, per Brooks's gate. His editor check is the finish line once compiled.
+
+Option B pass (Brooks confirmed): real Blender-style absolute
+handles per channel. 60 GRAPH_* values appended at the end of
+e_value (12 transform channels x MODE + right/left handle frame
+and value offsets); MODE 0 inherits the stock shared transition
+(old projects unchanged, only changed values saved), MODE 1 on a
+keyframe makes the outgoing segment custom for that one channel
+only. graph_curve_eval_segment is shared by graph drawing and
+tl_update_values_ease, so dragging Position X cannot change Y/Z,
+Rotation, Scale or Bend; flat channels can overshoot. Seeding
+from linear/stock-bezier is exact, other easing presets seed
+linear thirds (approximation). Auto writes Auto-Clamped absolute
+handles for the selected channel only, with one undo entry;
+handle drags undo across both segment ends. UI is back to the
+default Mine-imator timeline look (theme colours, default list
+width and row height) with the graph icons/layout added, no HCl
+replica styling. Caveats: stock/Vexel ignore GRAPH_* values and
+fall back to the shared transition (Bake Graph Curves is a later
+stage); inserting a keyframe mid-curve does not split the curve
+yet; handle types (aligned/vector/free), box select and
+multi-key dragging are later stages. Sims ALL PASS, not compiled
+per Brooks's gate; his editor check is the finish line.
