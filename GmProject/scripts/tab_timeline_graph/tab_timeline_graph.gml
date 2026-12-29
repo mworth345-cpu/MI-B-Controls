@@ -340,7 +340,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	vmin += timeline_graph_pan_v * (vmax - vmin)
 	vmax += timeline_graph_pan_v * (vmax - vmin)
 
-	// Grid in the default keyframe area. Frame numbers/ticks are
+	// Grid in the default keyframe area, faint so curves
+	// stand out (low alpha over the plot background). Frame numbers/ticks are
 	// already on the default frame bar above; vertical lines use
 	// the same frame step as that ruler. Value numbers go down
 	// the left of the plot, drawn over the curves at the end.
@@ -355,7 +356,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		var fx = plotx + fr * timeline_zoom - timeline.hor_scroll.value;
 		if (fx < plotx)
 			continue
-		draw_line_ext(fx, ploty, fx, ploty + ploth, ggrid, .45)
+		draw_line_ext(fx, ploty, fx, ploty + ploth, ggrid, .16)
 	}
 	var vallabels = [];
 	if (!timeline_graph_normalize && vmax > vmin)
@@ -369,13 +370,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		for (var gv = ceil(vmin / vstep) * vstep; gv <= vmax; gv += vstep)
 		{
 			var gyy = ploty + ploth - (gv - vmin) / (vmax - vmin) * ploth;
-			draw_line_ext(plotx, gyy, plotx + plotw, gyy, ggrid, .8)
+			draw_line_ext(plotx, gyy, plotx + plotw, gyy, ggrid, .26)
 			vallabels[array_length(vallabels)] = [string(round(gv * 100) / 100), gyy]
 		}
 	}
 	else
 		for (var gyi = 1; gyi < 4; gyi++)
-			draw_line_ext(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, ggrid, .8)
+			draw_line_ext(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, ggrid, .26)
 
 	// Visible frame window: segments outside it are never sampled
 	var viewframe0 = timeline.hor_scroll.value / timeline_zoom;
