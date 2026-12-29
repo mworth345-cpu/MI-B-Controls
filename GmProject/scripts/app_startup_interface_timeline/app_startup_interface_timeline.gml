@@ -101,6 +101,8 @@ function app_startup_interface_timeline()
 	timeline_graph_drag_lo = 0
 	timeline_graph_drag_hi = 1
 	timeline_graph_drag_old = []
+	timeline_graph_drag_dx = 0
+	timeline_graph_drag_dy = 0
 	
 	timeline_search = ""
 	timeline_rename = null

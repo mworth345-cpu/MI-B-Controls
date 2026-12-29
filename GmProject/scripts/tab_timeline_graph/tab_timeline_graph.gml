@@ -395,6 +395,16 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// segments sample the stock shared transition.
 	var grabkf = null, grabkf2 = null, grabtl = null, grabvid = null, grabci = -1, grabhandle = -2;
 	var grabx0 = 0, grabx1 = 1, grabv0 = 0, grabv1 = 1;
+	// Points/handles are small on screen, so grabbing uses a
+	// generous 12px radius and the NEAREST candidate wins when
+	// channels overlap (first-drawn used to win, which made the
+	// wrong X/Y/Z point easy to grab). Handles get a small
+	// distance penalty so a point beats its own handle when
+	// both are under the mouse.
+	var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");
+	var grabdist = 1000000;
+	var grabdx = 0, grabdy = 0;
+	var hoverpoint = false;
 	// Channel selection from a previously selected object must
 	// not dim this object's curves or hide its handles
 	var anychansel = false;
@@ -464,28 +474,49 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					var h2y = ploty + ploth - ((v2 + hh[3]) - lo2) / (hi2 - lo2) * ploth;
 					draw_line_ext(prevx, prevy, h1x, h1y, col, .55 * alpha)
 					draw_line_ext(px, py, h2x, h2y, col, .55 * alpha)
-					draw_box(h1x - 2, h1y - 2, 5, 5, false, gtext, custom ? alpha : .6 * alpha)
-					draw_box(h2x - 2, h2y - 2, 5, 5, false, gtext, custom ? alpha : .6 * alpha)
-					if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_x <= plotx + plotw && mouse_y >= ploty && mouse_y <= ploty + ploth)
+					var h1dist = sqr(mouse_x - h1x) + sqr(mouse_y - h1y);
+					var h2dist = sqr(mouse_x - h2x) + sqr(mouse_y - h2y);
+					var h1hover = plotmouseon && timeline_graph_drag_kf = null && h1dist <= 144;
+					var h2hover = plotmouseon && timeline_graph_drag_kf = null && h2dist <= 144;
+					if (h1hover || h2hover)
+						hoverpoint = true
+					if (h1hover)
+						draw_box(h1x - 7, h1y - 7, 15, 15, true, gaccent, alpha)
+					if (h2hover)
+						draw_box(h2x - 7, h2y - 7, 15, 15, true, gaccent, alpha)
+					draw_box(h1x - 3, h1y - 3, 7, 7, false, gtext, custom ? alpha : .6 * alpha)
+					draw_box(h2x - 3, h2y - 3, 7, 7, false, gtext, custom ? alpha : .6 * alpha)
+					if (mouse_left_pressed && timeline_graph_drag_kf = null && plotmouseon)
 					{
-						if (app_mouse_box(h1x - 6, h1y - 6, 12, 12, "place"))
+						if (h1dist <= 144 && h1dist + 25 < grabdist)
 						{
+							grabdist = h1dist + 25; grabdx = mouse_x - h1x; grabdy = mouse_y - h1y
 							grabkf = prevkf; grabkf2 = kf; grabtl = tl; grabvid = vid; grabci = ci2; grabhandle = 0
 							grabx0 = prevkf.position; grabx1 = kf.position; grabv0 = prevv; grabv1 = v2
 						}
-						else if (app_mouse_box(h2x - 6, h2y - 6, 12, 12, "place"))
+						if (h2dist <= 144 && h2dist + 25 < grabdist)
 						{
+							grabdist = h2dist + 25; grabdx = mouse_x - h2x; grabdy = mouse_y - h2y
 							grabkf = prevkf; grabkf2 = kf; grabtl = tl; grabvid = vid; grabci = ci2; grabhandle = 1
 							grabx0 = prevkf.position; grabx1 = kf.position; grabv0 = prevv; grabv1 = v2
 						}
 					}
 				}
 			}
-			if (px >= plotx - 8 && px <= plotx + plotw + 8)
+			if (px >= plotx - 12 && px <= plotx + plotw + 12)
 			{
-				draw_box(px - 2, py - 2, 5, 5, false, kf.selected ? gaccent : col, alpha)
-				if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_x <= plotx + plotw && mouse_y >= ploty && mouse_y <= ploty + ploth && app_mouse_box(px - 6, py - 6, 12, 12, "place"))
+				var pdist = sqr(mouse_x - px) + sqr(mouse_y - py);
+				var phover = plotmouseon && timeline_graph_drag_kf = null && pdist <= 144;
+				if (phover)
 				{
+					hoverpoint = true
+					draw_box(px - 7, py - 7, 15, 15, true, gaccent, alpha)
+				}
+				var psize = kf.selected ? 9 : 7;
+				draw_box(px - floor(psize / 2), py - floor(psize / 2), psize, psize, false, kf.selected ? gaccent : col, alpha)
+				if (mouse_left_pressed && timeline_graph_drag_kf = null && plotmouseon && pdist <= 144 && pdist < grabdist)
+				{
+					grabdist = pdist; grabdx = mouse_x - px; grabdy = mouse_y - py
 					grabkf = kf; grabkf2 = null; grabtl = tl; grabvid = vid; grabci = ci2; grabhandle = -1
 				}
 			}
@@ -500,6 +531,9 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			draw_line_ext(max(lastx, plotx), lasty, plotx + plotw, lasty, col, alpha)
 	}
 	clip_end()
+
+	if (hoverpoint && timeline_graph_drag_kf = null)
+		mouse_cursor = cr_handpoint
 
 	// Start a drag: snapshot old values for one undo entry, freeze
 	// the channel range so the point tracks the mouse exactly.
@@ -516,6 +550,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		timeline_graph_drag_v0 = grabv0
 		timeline_graph_drag_v1 = grabv1
 		timeline_graph_drag_lo = timeline_graph_normalize ? chanlo[grabci] : vmin
+		timeline_graph_drag_dx = grabdx
+		timeline_graph_drag_dy = grabdy
 		timeline_graph_drag_hi = timeline_graph_normalize ? chanhi[grabci] : vmax
 		var gbase = graph_curve_base(timeline_graph_drag_chan);
 		var gidx = ds_list_find_index(grabtl.keyframe_list, grabkf);
@@ -550,12 +586,12 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		{
 			var dlo = timeline_graph_drag_lo;
 			var dhi = timeline_graph_drag_hi;
-			var mval = dlo + (ploty + ploth - mouse_y) / ploth * (dhi - dlo);
+			var mval = dlo + (ploty + ploth - (mouse_y - timeline_graph_drag_dy)) / ploth * (dhi - dlo);
 			if (timeline_graph_drag_handle = -1)
 				timeline_graph_drag_kf.value[timeline_graph_drag_vid] = mval
 			else if (instance_exists(timeline_graph_drag_kf2))
 			{
-				var hframe = (mouse_x - plotx + timeline.hor_scroll.value) / max(0.001, timeline_zoom);
+				var hframe = (mouse_x - timeline_graph_drag_dx - plotx + timeline.hor_scroll.value) / max(0.001, timeline_zoom);
 				var seglen = max(0.001, timeline_graph_drag_x1 - timeline_graph_drag_x0);
 				var dbase = graph_curve_base(timeline_graph_drag_chan);
 				if (timeline_graph_drag_handle = 0)

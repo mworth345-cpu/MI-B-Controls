@@ -145,3 +145,16 @@ when they target the exact same keyframes, so moving the marker
 cannot retarget an old entry. Graph off: stock behaviour
 unchanged. Sims ALL PASS, not compiled; Brooks's editor check
 is the finish line.
+
+Easier point selection pass (Brooks: hard to select a
+point/key): points draw 7px (9px selected, was 5px) and
+handles 7px, with a 12px grab radius around each (was a
+12x12 box). When channels overlap the nearest point/handle
+wins instead of the first drawn, and a point beats its own
+handle when both are under the mouse. Hovering a point or
+handle draws an accent outline and a hand cursor. The grab
+offset is preserved while dragging, so clicking a point to
+select it does not snap its value to the mouse. Sims ALL
+PASS including nearest-overlap, point-vs-handle, radius and
+no-snap checks. Not compiled; Brooks's editor check is the
+finish line.

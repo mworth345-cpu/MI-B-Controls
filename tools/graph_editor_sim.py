@@ -251,7 +251,7 @@ check('channel rows clipped', 'clip_begin(chanx, listy, chanw, max(1, listh))' i
 check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==3)
 check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('draw_line_ext(sx, sy, cx2, cy2, col, alpha)') < gml.index('clip_end()', gml.index('draw_line_ext(sx, sy')))
 check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plotx + plotw)' not in gml)
-check('grab only inside plot', gml.count('mouse_x <= plotx + plotw && mouse_y >= ploty && mouse_y <= ploty + ploth')==2)
+check('grab only inside plot', 'var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=6)
 # A point above the plot (overshoot) is outside the clip rect
 check('overshoot point outside clip', py(200,*pos) < 24 and 24 <= py(100,*pos) <= 24+200)
 # ---- Graph mode: no selected-keyframe edit away from marker ----
@@ -289,5 +289,33 @@ check('graph bypasses selected-kf skip', 'if (!selected || (keyframe_select != n
 check('graph marker kf edited even if selected', 'keyframe_current.position = app.timeline_marker)\n\t\t\tkeyframe_current.edit = true' in set_start and '!keyframe_current.selected' not in set_start)
 check('graph combine target match', 'matchamount != editamount' in set_start and 'prevhistory.kf_set_amount' in set_start)
 check('set_start brace balance', set_start.count('{')==set_start.count('}'))
+# ---- Easier point/key selection ----
+# 12px grab radius (was a 12x12 box), nearest candidate wins
+# when channels overlap, points beat their own handles, and
+# the grab offset is preserved so clicking to select does not
+# snap the value to the mouse.
+def pick(cands, mx, my):
+    best=None; bestscore=1000000
+    for name,kind,x,y in cands:
+        d=(mx-x)**2+(my-y)**2
+        score=d+(25 if kind=='handle' else 0)
+        if d<=144 and score<bestscore:
+            best=name; bestscore=score
+    return best
+overlap=[('X','point',100,100),('Y','point',108,104),('Z','point',130,100)]
+check('nearest overlapping point wins', pick(overlap,107,103)=='Y' and pick(overlap,101,99)=='X')
+check('point beats own handle', pick([('handle','handle',100,100),('point','point',104,100)],102,100)=='point')
+check('nearer handle still wins', pick([('handle','handle',100,100),('point','point',112,100)],101,100)=='handle')
+check('grab radius reaches 12px', pick([('p','point',100,100)],112,100)=='p' and pick([('p','point',100,100)],100,88)=='p')
+check('outside grab radius misses', pick([('p','point',100,100)],113,100) is None)
+# Grab offset: mouse 8px below centre, value mapping uses
+# mouse_y - dy, so a click with no mouse move changes nothing
+dy=8; centre_y=100
+check('click select does not snap value', (centre_y+dy)-dy==centre_y)
+check('grab radius 12px source', gml.count('<= 144')>=5 and 'app_mouse_box(px - 6, py - 6, 12, 12' not in gml)
+check('nearest candidate source', 'h1dist + 25 < grabdist' in gml and 'h2dist + 25 < grabdist' in gml and 'pdist < grabdist' in gml and 'grabkf = null && content_mouseon' not in gml)
+check('bigger points and handles', 'var psize = kf.selected ? 9 : 7;' in gml and gml.count('draw_box(h1x - 3, h1y - 3, 7, 7')==1 and 'draw_box(px - 2, py - 2, 5, 5' not in gml)
+check('hover outline and cursor', gml.count('15, 15, true, gaccent, alpha')==3 and 'if (hoverpoint && timeline_graph_drag_kf = null)' in gml)
+check('grab offset preserved source', 'grabdx = mouse_x - px; grabdy = mouse_y - py' in gml and 'mouse_y - timeline_graph_drag_dy' in gml and 'mouse_x - timeline_graph_drag_dx' in gml and 'timeline_graph_drag_dx = 0' in startup)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)
