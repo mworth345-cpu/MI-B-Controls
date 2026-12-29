@@ -362,7 +362,10 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	// Value grid with labels down the left of the plot (HCl)
 	if (!timeline_graph_normalize && vmax > vmin)
 	{
-		var vstep = power(10, floor(log10(max(0.001, vmax - vmin))));
+		var vrange = max(0.001, vmax - vmin);
+		var vstep = 1;
+		while (vstep * 10 <= vrange) vstep *= 10;
+		while (vstep > vrange) vstep /= 10;
 		if ((vmax - vmin) / vstep > 8) vstep *= 2;
 		if ((vmax - vmin) / vstep < 3) vstep /= 2;
 		for (var gv = ceil(vmin / vstep) * vstep; gv <= vmax; gv += vstep)
