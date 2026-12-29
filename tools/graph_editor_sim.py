@@ -507,7 +507,7 @@ check('right scrollbar own object', 'timeline_graph_ver_scroll = new_obj(obj_scr
 check('right strip reserved in layout', 'tlw -= 12 * (1 - timeline.ver_scroll.needed)' in tab and 'tlw = content_width - 12 -' in tab and 'tlw += 12 * timeline.ver_scroll.needed' not in tab)
 check('stock vertical scrollbar still graph-off only', 'if (!timeline_graph_show && tlw > 16)' in tab)
 check('scrollbar strip is graph mouse', 'app_mouse_box(plotx, bary, plotw + 12, barh + ploth, "place")' in gml and 'app_mouse_box(plotx, ploty, plotw, ploth, "place")' in gml)
-check('scrollbar drawn before pan applies', gml.index('scrollbar_draw(gsb') < gml.index('chanlo[pci] += timeline_graph_pan_v * prange'))
+check('scrollbar drawn before pan applies', gml.index('scrollbar_draw(gsb') < gml.index('chanlo[pci] = pcentre'))
 # ---- Wheel pan must move, never stretch ----
 # Shared-axis bug: vmin shifted first, then vmax recomputed
 # (vmax - new vmin), shrinking the shown range as |pan| grew,
@@ -529,7 +529,38 @@ for _ in range(10): pan=max(-1,min(1,pan+.1))
 check('wheel pan clamps at one range', abs(pan-1)<1e-9 and all(abs(a-b)<1e-9 for a,b in zip(pan_shared(50,80,pan),(80,110))))
 for _ in range(20): pan=max(-1,min(1,pan-.1))
 check('wheel pan returns without stretch', abs(pan+1)<1e-9 and all(abs(a-b)<1e-9 for a,b in zip(pan_shared(50,80,pan),(20,50))))
-check('shared pan range captured first', 'var panrange = vmax - vmin;' in gml and 'vmin += timeline_graph_pan_v * panrange' in gml and 'vmax += timeline_graph_pan_v * panrange' in gml and 'vmax += timeline_graph_pan_v * (vmax - vmin)' not in gml)
+check('shared pan range captured first', 'var panrange = (vmax - vmin) * timeline_graph_scale_v;' in gml and 'vmin = vcentre - panrange / 2 + timeline_graph_pan_v * panrange' in gml and 'vmax = vcentre + panrange / 2 + timeline_graph_pan_v * panrange' in gml and 'vmax += timeline_graph_pan_v * (vmax - vmin)' not in gml)
 check('plain wheel only pans', 'timeline_graph_pan_v += mouse_wheel * 0.1' in gml)
+# ---- Shift+wheel scales Y around cursor ----
+# scale_v multiplies shown range: wheel up x0.8 (taller),
+# down x1.25 (shorter), clamped 0.05..20. Pan is fraction of
+# scaled range; pan adjusts so cursor value stays put.
+def yrange(lo,hi,scale,pan):
+    c=(lo+hi)/2; r=(hi-lo)*scale
+    return c-r/2+pan*r, c+r/2+pan*r
+def shift_wheel(scale,pan,wheel,frac):
+    new=max(.05,min(20,scale*(1.25 if wheel==1 else .8)))
+    pan=max(-1,min(1,(scale/new)*(pan+frac-.5)-frac+.5))
+    return new,pan
+for frac in [0,.25,.5,.8,1]:
+    for wheel in [1,-1]:
+        ns,npan=shift_wheel(1,0,wheel,frac)
+        olo,ohi=yrange(50,80,1,0); nlo,nhi=yrange(50,80,ns,npan)
+        check(f'shift wheel cursor value fixed {wheel} {frac}', abs((olo+frac*(ohi-olo))-(nlo+frac*(nhi-nlo)))<1e-9)
+check('shift wheel up taller', abs(yrange(50,80,shift_wheel(1,0,-1,.5)[0],0)[1]-yrange(50,80,shift_wheel(1,0,-1,.5)[0],0)[0]-24)<1e-9)
+check('shift wheel down shorter', abs(yrange(50,80,shift_wheel(1,0,1,.5)[0],0)[1]-yrange(50,80,shift_wheel(1,0,1,.5)[0],0)[0]-37.5)<1e-9)
+sc,pan=1,0
+for _ in range(5): sc,pan=shift_wheel(sc,pan,-1,.7)
+for _ in range(5): sc,pan=shift_wheel(sc,pan,1,.7)
+check('shift wheel inverse notches restore', abs(sc-1)<1e-9 and abs(pan)<1e-9)
+sc=1
+for _ in range(50): sc,_=shift_wheel(sc,0,-1,.5)
+check('shift wheel scale clamps tall', sc==.05)
+for _ in range(100): sc,_=shift_wheel(sc,0,1,.5)
+check('shift wheel scale clamps short', sc==20)
+check('shift wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'keyboard_check(vk_shift)' in gml)
+check('shift wheel no longer horizontal', 'timeline.hor_scroll.value_goal += mouse_wheel * 120' not in gml)
+check('y scale applied shared+channels', 'var panrange = (vmax - vmin) * timeline_graph_scale_v;' in gml and '(chanhi[pci] - chanlo[pci]) * timeline_graph_scale_v' in gml)
+check('fit resets y scale', 'timeline_graph_scale_v = 1' in gml and 'timeline_graph_scale_v = 1' in startup)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

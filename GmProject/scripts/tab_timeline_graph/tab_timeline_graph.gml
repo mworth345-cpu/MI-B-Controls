@@ -10,6 +10,9 @@
 /// 12px strip at the right of the plot (thumb centred = no
 /// pan, drag down = lower values; wheel/middle-drag pan and
 /// the thumb stay in sync, pan clamped to one range each way).
+/// Shift+wheel scales the Y axis around the cursor value
+/// (wheel up = taller graph, wheel down = shorter), Fit
+/// resets pan and Y scale.
 /// The frame bar's ruler labels/ticks reserve the toolbar
 /// space, so nothing overlaps. Pop expands the default layout full width and
 /// hides the channel list.
@@ -75,6 +78,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	if (draw_button_icon("timelinegraphfit", ix, bary + 4, 24, 24, false, icons.MAXIMIZE, null, false, "timelinegraphfittip"))
 	{
 		timeline_graph_pan_v = 0
+		timeline_graph_scale_v = 1
 		timeline_graph_chan_scroll = 0
 		timeline_graph_chan_scroll_goal = 0
 		timeline.hor_scroll.value = 0
@@ -379,9 +383,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	}
 	if (vmax - vmin < 0.001) { vmax += 0.5; vmin -= 0.5 }
 
-	// Navigation mirrors the timeline: Ctrl+wheel zoom at cursor,
-	// Shift+wheel horizontal, plain wheel vertical (channel list
-	// over the panel, value pan over the plot), middle-drag pan.
+	// Navigation: Ctrl+wheel zooms frames at cursor,
+	// Shift+wheel scales the Y axis around the cursor value
+	// (up = taller graph, down = shorter), plain wheel pans
+	// values (channel list over the panel), middle-drag pans.
 	var graphmouseon = content_mouseon;
 	if (mouse_wheel != 0 && graphmouseon && window_busy = "")
 	{
@@ -397,10 +402,16 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 		else if (keyboard_check(vk_shift))
 		{
-			if (timeline.hor_scroll.snap_value = 0)
-				timeline.hor_scroll.value_goal += mouse_wheel * 120
-			else
-				timeline.hor_scroll.value_goal += (mouse_wheel * timeline.hor_scroll.snap_value) * 4
+			// Scale Y around the value under the cursor, so
+			// that value stays under the mouse while the graph
+			// grows/shrinks vertically. mouse_wheel is +1 down,
+			// -1 up: up multiplies the shown range by 0.8
+			// (taller), down by 1.25 (shorter), exact inverses.
+			var oldscale = timeline_graph_scale_v;
+			var newscale = clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20);
+			var cursorfrac = clamp((ploty + ploth - mouse_y) / max(1, ploth), 0, 1);
+			timeline_graph_pan_v = clamp((oldscale / newscale) * (timeline_graph_pan_v + cursorfrac - 0.5) - cursorfrac + 0.5, -1, 1)
+			timeline_graph_scale_v = newscale
 		}
 		else if (mouseinchannels)
 			timeline_graph_chan_scroll_goal = clamp(timeline_graph_chan_scroll_goal + mouse_wheel * 48, 0, 100000)
@@ -464,21 +475,26 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	scrollbar_draw(gsb, e_scroll.VERTICAL, plotx + plotw, ploty, ploth, ploth * 3)
 	timeline_graph_pan_v = clamp(1 - gsb.value_goal / max(1, ploth), -1, 1)
 
-	// Vertical pan as a fraction of each channel's own range, so
-	// independent graphs pan together without sharing a scale.
+	// Y scale (Shift+wheel) shrinks/grows every range around
+	// its centre; pan is then a fraction of the SCALED range,
+	// so the right scrollbar always pans one shown range each
+	// way whatever the scale. Plain wheel pan still only
+	// moves the graph, never stretches it.
 	for (var pci = 0; pci < array_length(channels); pci++)
 	{
-		var prange = chanhi[pci] - chanlo[pci];
-		chanlo[pci] += timeline_graph_pan_v * prange
-		chanhi[pci] += timeline_graph_pan_v * prange
+		var pcentre = (chanlo[pci] + chanhi[pci]) / 2;
+		var prange = (chanhi[pci] - chanlo[pci]) * timeline_graph_scale_v;
+		chanlo[pci] = pcentre - prange / 2 + timeline_graph_pan_v * prange
+		chanhi[pci] = pcentre + prange / 2 + timeline_graph_pan_v * prange
 	}
 	// Capture the shared range before shifting either end:
 	// updating vmin first made the vmax line recompute a
 	// smaller range, so plain wheel pan stretched/compressed
 	// the graph vertically instead of only moving it.
-	var panrange = vmax - vmin;
-	vmin += timeline_graph_pan_v * panrange
-	vmax += timeline_graph_pan_v * panrange
+	var vcentre = (vmin + vmax) / 2;
+	var panrange = (vmax - vmin) * timeline_graph_scale_v;
+	vmin = vcentre - panrange / 2 + timeline_graph_pan_v * panrange
+	vmax = vcentre + panrange / 2 + timeline_graph_pan_v * panrange
 
 	// Everything plot-shaped is clipped to the plot rect:
 	// curve/handle/point values can exceed the shown range

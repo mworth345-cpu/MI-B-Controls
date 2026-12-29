@@ -239,3 +239,17 @@ moves the graph and never changes its height. Sims ALL PASS
 including span preserved at pan -1..1 and wheel-notch
 round-trip. Not compiled; Brooks's editor check is the finish
 line.
+
+Shift+wheel Y-scale pass (Brooks: "shift + scroll wheel scale
+the graph on the y axis"): Shift+wheel over the graph now
+scales the Y axis around the value under the cursor instead
+of scrolling horizontally. Wheel up multiplies the shown
+value range by 0.8 (graph taller), wheel down by 1.25
+(shorter), exact inverses, clamped 0.05..20; pan adjusts so
+the cursor value stays under the mouse. Pan is now a
+fraction of the scaled range, so the right scrollbar always
+pans one shown range each way at any scale, and plain wheel
+still only pans. Fit resets pan and Y scale. Works on the
+shared axis and per-channel Normalize ranges. Sims ALL PASS
+including cursor-value fixed at five heights both directions,
+inverse notches restore, and scale clamps.
