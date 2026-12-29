@@ -158,6 +158,8 @@ function tl_value_default(valueid)
 		case e_value.DRIVER4_TARGET:
 		case e_value.DRIVER5_TARGET:
 		case e_value.LOOK_AT_TARGET:
+		case e_value.IK_CHAIN_TARGET:
+		case e_value.IK_CHAIN_POLE_TARGET:
 		case e_value.BEND_IK_TARGET:
 		case e_value.IK_TARGET:
 		case e_value.IK_TARGET_ANGLE:
@@ -186,6 +188,7 @@ function tl_value_default(valueid)
 		case e_value.COPY_SCALE_Z:
 		case e_value.COPY_BEND_BLEND:
 		case e_value.LOOK_AT_BLEND:
+		case e_value.IK_CHAIN_BLEND:
 		case e_value.BEND_IK_INFLUENCE:
 		case e_value.COPY_BEND_X:
 		case e_value.COPY_BEND_Y:
@@ -244,6 +247,8 @@ function tl_value_default(valueid)
 		case e_value.LIMIT_BEND_MAX_X:
 		case e_value.LIMIT_BEND_MAX_Y:
 		case e_value.LIMIT_BEND_MAX_Z: return 180
+		case e_value.IK_CHAIN_LENGTH: return 3
+		case e_value.IK_CHAIN_MODE: return 0
 		case e_value.DRIVER1_SOURCE: return 6
 		case e_value.DRIVER2_SOURCE: return 6
 		case e_value.DRIVER3_SOURCE: return 6

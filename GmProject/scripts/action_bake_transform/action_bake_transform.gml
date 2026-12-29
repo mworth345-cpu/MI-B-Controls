@@ -36,14 +36,14 @@
 /// hold a raw instance id that breaks if the target is deleted).
 function bake_value_store(vid, val)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET || driver_value_is_target(vid))
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET || vid = e_value.IK_CHAIN_TARGET || vid = e_value.IK_CHAIN_POLE_TARGET || driver_value_is_target(vid))
 		return save_id_get(val)
 	return tl_value_get_save_id(vid, val)
 }
 
 function bake_value_restore(vid, stored)
 {
-	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET || driver_value_is_target(vid))
+	if (vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET || vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET || vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET || vid = e_value.IK_CHAIN_TARGET || vid = e_value.IK_CHAIN_POLE_TARGET || driver_value_is_target(vid))
 		return save_id_find(stored)
 	return tl_value_find_save_id(vid, null, stored)
 }
@@ -131,7 +131,7 @@ function bake_transform(remove_constraint, kind = "all")
 	// v24 per-constraint kinds: fixed channels per kind (Bake
 	// section checkboxes only apply to kind "all").
 	var kind_chan = [true, true, true, true];
-	var kind_name = "all constraints (Copy Transform, Drivers, Limit, Bend IK, Look-at, IK, Follow path)";
+	var kind_name = "all constraints (Copy Transform, Drivers, Limit, Bend IK, Look-at, IK, IK Chain, Follow path)";
 	if (kind = "copypos") { kind_chan = [true, false, false, false]; kind_name = "Copy position" }
 	else if (kind = "copyrot") { kind_chan = [false, true, false, false]; kind_name = "Copy rotation" }
 	else if (kind = "copyscale") { kind_chan = [false, false, true, false]; kind_name = "Copy scale" }
@@ -142,6 +142,8 @@ function bake_transform(remove_constraint, kind = "all")
 	else if (kind = "ik") { kind_chan = [true, true, false, true]; kind_name = "Inverse kinematics" }
 	else if (kind = "path") { kind_chan = [true, true, false, false]; kind_name = "Follow path" }
 	else if (kind = "lookat") { kind_chan = [false, true, false, false]; kind_name = "Look-at constraint" }
+	else if (kind = "ikchain")
+		return bake_ik_chain(remove_constraint)
 	var use_paths = (kind = "path" || kind = "all");
 	if (tl_edit = null)
 	{
@@ -301,6 +303,7 @@ function bake_transform(remove_constraint, kind = "all")
 		if (kind = "all" || kind = "copybend") remove_null[array_length(remove_null)] = e_value.BEND_TARGET
 		if (kind = "all" || kind = "bendik") remove_null[array_length(remove_null)] = e_value.BEND_IK_TARGET
 		if (kind = "all" || kind = "lookat") remove_null[array_length(remove_null)] = e_value.LOOK_AT_TARGET
+	if (kind = "all") { remove_null[array_length(remove_null)] = e_value.IK_CHAIN_TARGET; remove_null[array_length(remove_null)] = e_value.IK_CHAIN_POLE_TARGET }
 		if (kind = "all" || kind = "ik") { remove_null[array_length(remove_null)] = e_value.IK_TARGET; remove_null[array_length(remove_null)] = e_value.IK_TARGET_ANGLE }
 		if (kind = "all" || kind = "path") remove_null[array_length(remove_null)] = e_value.PATH_OBJ
 		if (kind = "all" || kind = "drivers")
@@ -441,17 +444,25 @@ function bake_transform_history()
 	var tl = save_id_find(history_data.bake_tl_save_id);
 	if (tl = null || !instance_exists(tl))
 		return 0
+	// v71: IK Chain bake entries span several timelines; each
+	// entry carries its timeline save id at index 5. Older
+	// entries have no index 5 and use the bake timeline.
 	var entries = history_data.bake_entries;
 	var vids = history_data.bake_vids;
 	if (history_undo)
 	{
 		for (var i = array_length(entries) - 1; i >= 0; i--)
 		{
+			var etl = tl;
+			if (array_length(entries[i]) > 5)
+				etl = save_id_find(entries[i][5])
+			if (etl = null || !instance_exists(etl))
+				continue
 			var kf = null;
-			for (var k = 0; k < ds_list_size(tl.keyframe_list); k++)
-				if (tl.keyframe_list[|k].position = entries[i][0])
+			for (var k = 0; k < ds_list_size(etl.keyframe_list); k++)
+				if (etl.keyframe_list[|k].position = entries[i][0])
 				{
-					kf = tl.keyframe_list[|k]
+					kf = etl.keyframe_list[|k]
 					break
 				}
 			if (kf = null)
@@ -468,16 +479,21 @@ function bake_transform_history()
 	{
 		for (var i = 0; i < array_length(entries); i++)
 		{
+			var etl = tl;
+			if (array_length(entries[i]) > 5)
+				etl = save_id_find(entries[i][5])
+			if (etl = null || !instance_exists(etl))
+				continue
 			var kf = null;
-			for (var k = 0; k < ds_list_size(tl.keyframe_list); k++)
-				if (tl.keyframe_list[|k].position = entries[i][0])
+			for (var k = 0; k < ds_list_size(etl.keyframe_list); k++)
+				if (etl.keyframe_list[|k].position = entries[i][0])
 				{
-					kf = tl.keyframe_list[|k]
+					kf = etl.keyframe_list[|k]
 					break
 				}
 			if (kf = null)
 			{
-				with (tl)
+				with (etl)
 					kf = tl_keyframe_add(entries[i][0])
 				if (entries[i][4] != null)
 					for (var v = 0; v < e_value.amount; v++)
@@ -495,4 +511,211 @@ function bake_transform_history()
 		tl_update_matrix()
 		app_update_tl_edit()
 	}
+}
+
+/// bake_ik_chain(remove_constraint)
+/// @desc v71 IK Chain Bake & Remove (Brooks): bakes every
+/// joint's final rotation and bend (authored + chain delta)
+/// to normal ROT/BEND keyframes across all chain timelines,
+/// then clears IK_CHAIN_TARGET/POLE on the end timeline, so
+/// stock Mine-imator plays the result. Same two-phase,
+/// one-history-entry structure as bake_transform; entries
+/// carry their timeline save id at index 5. Other
+/// constraints stay live and re-apply on top (warned).
+function bake_ik_chain(remove_constraint)
+{
+	if (tl_edit = null)
+	{
+		toast_new(e_toast.WARNING, "Bake: no timeline selected")
+		return 0
+	}
+	if (view_control_modal)
+	{
+		toast_new(e_toast.WARNING, "Bake: finish the modal transform first")
+		return 0
+	}
+	var tl = tl_edit;
+	var joints = ik_chain_collect(tl, tl.value[e_value.IK_CHAIN_LENGTH]);
+	if (array_length(joints) < 2)
+	{
+		toast_new(e_toast.WARNING, "Bake: IK Chain needs at least 2 joints (parent this object first)")
+		return 0
+	}
+	var start_frame = max(0, round(bake_start));
+	var end_frame = round(bake_end);
+	if (end_frame < 0)
+		end_frame = round(timeline_length)
+	var step = max(1, round(bake_step));
+	if (end_frame < start_frame)
+	{
+		toast_new(e_toast.WARNING, "Bake: end frame is before start frame")
+		return 0
+	}
+	var frames = [];
+	for (var f = start_frame; f <= end_frame; f += step)
+		frames[array_length(frames)] = f
+	if (array_length(frames) > 5000)
+	{
+		toast_new(e_toast.WARNING, "Bake: range too large (" + string(array_length(frames)) + " frames, max 5000), increase step")
+		return 0
+	}
+	var msg = "Bake IK Chain (" + string(array_length(joints)) + " joints) " + string(array_length(frames)) + " frame(s) (" + string(start_frame) + "-" + string(end_frame) + ", step " + string(step) + ") to rotation/bend keyframes?";
+	if (remove_constraint)
+	{
+		msg += " IK Chain will be removed from ALL keyframes of this timeline. Other constraints stay live and will re-apply on top of the baked keyframes."
+		if (start_frame > 0 || end_frame < round(timeline_length))
+			msg += " Frames outside the bake range will lose the chain effect."
+	}
+	if (!question(msg))
+		return 0
+	
+	// Phase 1: evaluate every frame, store joint finals.
+	var marker_save = timeline_marker;
+	var finals = []; // [frame][joint] = [rot, bend]
+	var snapshots = []; // [frame][joint] = authored values
+	var prev_rots = [];
+	for (var j = 0; j < array_length(joints); j++)
+		prev_rots[j] = point3D(joints[j].value[e_value.ROT_X], joints[j].value[e_value.ROT_Y], joints[j].value[e_value.ROT_Z])
+	for (var i = 0; i < array_length(frames); i++)
+	{
+		bake_transform_evaluate(frames[i])
+		finals[i] = []
+		snapshots[i] = []
+		for (var j = 0; j < array_length(joints); j++)
+		{
+			var jt = joints[j];
+			var world_orient = array_copy_1d(jt.matrix);
+			matrix_remove_scale(world_orient)
+			world_orient[12] = 0
+			world_orient[13] = 0
+			world_orient[14] = 0
+			var parent_rot = array_copy_1d(jt.matrix_parent);
+			matrix_remove_scale(parent_rot)
+			parent_rot[12] = 0
+			parent_rot[13] = 0
+			parent_rot[14] = 0
+			var own_final = matrix_multiply(world_orient, matrix_inverse(parent_rot));
+			var f_rot = view_control_rotate_euler_from_own(own_final, prev_rots[j]);
+			prev_rots[j] = f_rot
+			if (!jt.value_type[e_value_type.TRANSFORM_ROT])
+				f_rot = point3D(jt.value[e_value.ROT_X], jt.value[e_value.ROT_Y], jt.value[e_value.ROT_Z])
+			var f_bend = point3D(jt.driver_bend_x, jt.driver_bend_y, jt.driver_bend_z);
+			if (is_array(jt.ik_chain_bend_delta))
+				for (var a = X; a <= Z; a++)
+					f_bend[a] += jt.ik_chain_bend_delta[a]
+			if (!jt.value_type[e_value_type.TRANSFORM_BEND] || jt.model_part = null || jt.model_part.bend_part = null)
+				f_bend = point3D(jt.value[e_value.BEND_ANGLE_X], jt.value[e_value.BEND_ANGLE_Y], jt.value[e_value.BEND_ANGLE_Z])
+			finals[i][j] = [f_rot, f_bend]
+			snapshots[i][j] = array_copy_1d(jt.value)
+		}
+	}
+	bake_transform_evaluate(marker_save)
+	timeline_marker_previous = marker_save
+	
+	// Phase 2: history + writes, one entry for all joints.
+	action_tl_play_break()
+	history_pop()
+	history_push()
+	history_data = new_history(bake_transform_history)
+	history_data.bake_tl_save_id = save_id_get(tl)
+	var vids = [e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z, e_value.BEND_ANGLE_X, e_value.BEND_ANGLE_Y, e_value.BEND_ANGLE_Z];
+	if (remove_constraint)
+	{
+		vids[array_length(vids)] = e_value.IK_CHAIN_TARGET
+		vids[array_length(vids)] = e_value.IK_CHAIN_POLE_TARGET
+	}
+	history_data.bake_vids = vids
+	var entries = [];
+	var created = 0;
+	for (var j = 0; j < array_length(joints); j++)
+	{
+		var jt = joints[j];
+		for (var i = 0; i < array_length(frames); i++)
+		{
+			var kf = null;
+			for (var k = 0; k < ds_list_size(jt.keyframe_list); k++)
+				if (jt.keyframe_list[|k].position = frames[i])
+				{
+					kf = jt.keyframe_list[|k]
+					break
+				}
+			var was_created = false;
+			if (kf = null)
+			{
+				with (jt)
+					kf = tl_keyframe_add(frames[i])
+				was_created = true
+				created++
+				if (kf.value[e_value.SOUND_OBJ] != snapshots[i][j][e_value.SOUND_OBJ])
+				{
+					if (kf.value[e_value.SOUND_OBJ] != null)
+						kf.value[e_value.SOUND_OBJ].count--
+					if (snapshots[i][j][e_value.SOUND_OBJ] != null)
+						snapshots[i][j][e_value.SOUND_OBJ].count++
+				}
+				for (var v = 0; v < e_value.amount; v++)
+					kf.value[v] = snapshots[i][j][v]
+			}
+			var old_values = [];
+			var new_values = [];
+			for (var slot = 0; slot < array_length(vids); slot++)
+			{
+				var vid = vids[slot];
+				old_values[slot] = bake_value_store(vid, kf.value[vid])
+				if (slot < 3)
+					kf.value[vid] = tl_value_clamp(vid, finals[i][j][0][slot])
+				else if (slot < 6)
+					kf.value[vid] = tl_value_clamp(vid, finals[i][j][1][slot - 3])
+				else if (jt = tl)
+					kf.value[vid] = null
+				new_values[slot] = bake_value_store(vid, kf.value[vid])
+			}
+			var full_new = null;
+			if (was_created)
+			{
+				full_new = []
+				for (var v = 0; v < e_value.amount; v++)
+					full_new[v] = bake_value_store(v, kf.value[v])
+			}
+			entries[array_length(entries)] = [frames[i], was_created, old_values, new_values, full_new, save_id_get(jt)]
+		}
+		if (remove_constraint && jt = tl)
+		{
+			for (var k = 0; k < ds_list_size(jt.keyframe_list); k++)
+			{
+				var kf2 = jt.keyframe_list[|k];
+				var in_range = false;
+				for (var i = 0; i < array_length(frames); i++)
+					if (frames[i] = kf2.position)
+						in_range = true
+				if (in_range)
+					continue
+				var old2 = [];
+				var new2 = [];
+				for (var slot = 0; slot < array_length(vids); slot++)
+				{
+					var vid2 = vids[slot];
+					old2[slot] = bake_value_store(vid2, kf2.value[vid2])
+					if (slot >= 6)
+						kf2.value[vid2] = null
+					new2[slot] = bake_value_store(vid2, kf2.value[vid2])
+				}
+				entries[array_length(entries)] = [kf2.position, false, old2, new2, null, save_id_get(jt)]
+			}
+			tl.value[e_value.IK_CHAIN_TARGET] = null
+			tl.value[e_value.IK_CHAIN_POLE_TARGET] = null
+		}
+	}
+	history_data.bake_entries = entries
+	history[0] = history_data
+	render_samples = -1
+	history_resource_update = true
+	log("Action", "bake_ik_chain")
+	with (obj_timeline)
+		update_matrix = true
+	tl_update_length()
+	bake_transform_evaluate(marker_save)
+	timeline_marker_previous = marker_save
+	toast_new(e_toast.POSITIVE, "Baked IK Chain " + string(array_length(frames)) + " frame(s) across " + string(array_length(joints)) + " joints, created " + string(created) + " keyframe(s)" + (remove_constraint ? ", IK Chain removed" : ""))
+	return 1
 }

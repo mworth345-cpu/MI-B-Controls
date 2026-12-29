@@ -496,6 +496,15 @@ function enums()
 		MOTION_PATH_KEYED_ONLY,
 		KEYFRAME_TAG,
 		MOTION_PATH_FRAME_NUMBER_TAG, // v40: frame-number tag filter (0 = all)
+		// v71 IK Chain constraint (Brooks): multi-joint chain
+		// across parented objects and body parts. MODE 0 =
+		// rotate joints, 1 = bend joints, 2 = both (split).
+		// Appended at end so existing indices do not shift.
+		IK_CHAIN_TARGET,
+		IK_CHAIN_POLE_TARGET,
+		IK_CHAIN_LENGTH,
+		IK_CHAIN_BLEND,
+		IK_CHAIN_MODE,
 		amount
 	} // Update app_startup_lists() when adding values
 	

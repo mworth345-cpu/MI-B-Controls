@@ -214,5 +214,14 @@ function tl_event_create()
 	part_joints_bone_matrix = []
 	part_joint_bend_angle = 0
 	
+	// v71 IK Chain constraint state (solver in tl_update_matrix)
+	ik_chain_delta_mat = null
+	ik_chain_bend_delta = null
+	ik_chain_authored_mat = null
+	ik_chain_total_mat = null
+	ik_chain_in_chain = false
+	ik_chain_owner = null
+	ik_chain_prev_joints = []
+	
 	tl_update_path()
 }

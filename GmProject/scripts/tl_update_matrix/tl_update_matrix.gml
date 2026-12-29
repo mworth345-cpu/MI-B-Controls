@@ -99,7 +99,9 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			_targets[8] = curtl.value[e_value.DRIVER4_TARGET]
 			_targets[9] = curtl.value[e_value.DRIVER5_TARGET]
 			_targets[10] = curtl.value[e_value.LOOK_AT_TARGET]
-			for (var _ti = 0; _ti < 11; _ti++)
+			_targets[11] = curtl.value[e_value.IK_CHAIN_TARGET]
+			_targets[12] = curtl.value[e_value.IK_CHAIN_POLE_TARGET]
+			for (var _ti = 0; _ti < 13; _ti++)
 			{
 				var _tgt = _targets[_ti];
 				// v66: a target whose ancestor is dirty will move
@@ -354,6 +356,42 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			// authored + parent/IK/pose + Drivers + Copy Transform.
 			tl_limit_apply_pos_rot()
 			
+			// v71 IK Chain (Brooks): apply the solver delta for
+			// this joint (rotation about its authored origin,
+			// composed after the parent chain total so children
+			// settle same frame), capture the authored matrix
+			// (pre-delta, ancestor deltas removed) the solver
+			// reads, then run the solver when this timeline is
+			// a chain end. Only tracked timelines pay for the
+			// matrix inverses; plain scenes skip this entirely.
+			var _ikc_parent_total = null;
+			if (parent != app && is_array(parent.ik_chain_total_mat))
+				_ikc_parent_total = parent.ik_chain_total_mat
+			if (is_array(ik_chain_delta_mat) || ik_chain_in_chain || value[e_value.IK_CHAIN_TARGET] != null || _ikc_parent_total != null)
+			{
+				var _ikc_pre = array_copy_1d(matrix);
+				if (_ikc_parent_total != null)
+					ik_chain_authored_mat = matrix_multiply(_ikc_pre, matrix_inverse(array_copy_1d(_ikc_parent_total)))
+				else
+					ik_chain_authored_mat = _ikc_pre
+				// Stored delta is the joint total: final =
+				// authored * delta, so ancestor corrections are
+				// already inside it and children settle exactly.
+				if (is_array(ik_chain_delta_mat))
+				{
+					matrix = matrix_multiply(ik_chain_authored_mat, ik_chain_delta_mat)
+					ik_chain_total_mat = ik_chain_delta_mat
+				}
+				else
+					ik_chain_total_mat = _ikc_parent_total
+			}
+			else
+			{
+				ik_chain_authored_mat = null
+				ik_chain_total_mat = null
+			}
+			tl_update_ik_chain_constraint()
+			
 			// Create rotation point
 			if (type = e_tl_type.CAMERA && value[e_value.CAM_ROTATE])
 			{
@@ -552,6 +590,11 @@ function tl_update_matrix(usepaths = false, updateik = true, updatepose = false)
 			bend_pre_copy_x = value_inherit[e_value.BEND_ANGLE_X]; bend_pre_copy_y = value_inherit[e_value.BEND_ANGLE_Y]; bend_pre_copy_z = value_inherit[e_value.BEND_ANGLE_Z];
 			tl_update_bend_ik_constraint()
 			tl_update_copy_bend_constraint()
+			// v71 IK Chain bend share (mode Bend/Both): added
+			// before Limit Bend so the limit still clamps it.
+			if (is_array(ik_chain_bend_delta))
+				for (var _ikbj = X; _ikbj <= Z; _ikbj++)
+					value_inherit[e_value.BEND_ANGLE_X + _ikbj] += ik_chain_bend_delta[_ikbj]
 			// v23 Limit Bend: after driver bend, Bend IK, Copy Bend.
 			tl_limit_apply_bend()
 			
@@ -826,9 +869,9 @@ function copy_constraint_mark_dirty(rebuild = true)
 		for (var i = 0; i < amount; i++)
 		{
 			var tl = app.project_timeline_list[|i];
-			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET]];
+			var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET], tl.value[e_value.IK_CHAIN_TARGET], tl.value[e_value.IK_CHAIN_POLE_TARGET]];
 			var constrained = false;
-			for (var t = 0; t < 11; t++)
+			for (var t = 0; t < 13; t++)
 				if (targets[t] != null)
 				{
 					constrained = true
@@ -854,8 +897,8 @@ function copy_constraint_mark_dirty(rebuild = true)
 			var tl = constrained[i];
 			if (!tl.update_matrix)
 			{
-				var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET]];
-				for (var t = 0; t < 11; t++)
+				var targets = [tl.value[e_value.POS_TARGET], tl.value[e_value.ROT_TARGET], tl.value[e_value.SCALE_TARGET], tl.value[e_value.BEND_TARGET], tl.value[e_value.BEND_IK_TARGET], tl.value[e_value.LOOK_AT_TARGET], tl.value[e_value.DRIVER1_TARGET], tl.value[e_value.DRIVER2_TARGET], tl.value[e_value.DRIVER3_TARGET], tl.value[e_value.DRIVER4_TARGET], tl.value[e_value.DRIVER5_TARGET], tl.value[e_value.IK_CHAIN_TARGET], tl.value[e_value.IK_CHAIN_POLE_TARGET]];
+				for (var t = 0; t < 13; t++)
 				{
 					var tgt = targets[t];
 					if (tgt != null && !instance_exists(tgt))
@@ -1466,4 +1509,322 @@ function tl_limit_apply_bend()
 	for (var i = X; i <= Z; i++)
 		value_inherit[e_value.BEND_ANGLE_X + i] = tl_limit_clamp_value(3, i, value_inherit[e_value.BEND_ANGLE_X + i])
 	return 0
+}
+
+/// ik_chain_collect(endtl, length)
+/// @desc v71 IK Chain (Brooks): joints from root to end by
+/// walking the parent chain, so parented objects and body
+/// parts inside one model both work the same way. Length is
+/// the joint count including the end, clamped 1..16 (the
+/// display limit in the UI). Stops at the scene root and at
+/// folder/background/audio/path timelines, which have no
+/// joint rotation to give.
+function ik_chain_collect(endtl, length)
+{
+	var joints = [];
+	var node = endtl;
+	var limit = clamp(round(length), 1, 16);
+	while (node != null && node != app && instance_exists(node) && array_length(joints) < limit)
+	{
+		if (node.type = e_tl_type.FOLDER || node.type = e_tl_type.BACKGROUND || node.type = e_tl_type.AUDIO || node.type = e_tl_type.PATH || node.type = e_tl_type.PATH_POINT)
+			break
+		array_add(joints, node)
+		node = node.parent
+	}
+	// Reverse to root..end order.
+	var out = [];
+	for (var i = array_length(joints) - 1; i >= 0; i--)
+		array_add(out, joints[i])
+	return out
+}
+
+/// ik_chain_rotation_about(axis, angledeg, origin)
+/// @desc v71: world-space rotation matrix about a point
+/// (row-vector order: translate to origin, rotate, back).
+/// matrix_create_axis_angle takes cos(angle) and matches
+/// vec3_rotate_axis_angle's sense.
+function ik_chain_rotation_about(axis, angledeg, origin)
+{
+	var mat = matrix_create(point3D_mul(origin, -1), vec3(0), vec3(1));
+	mat = matrix_multiply(mat, matrix_create_axis_angle(axis, cos(degtorad(angledeg))))
+	mat = matrix_multiply(mat, matrix_create(origin, vec3(0), vec3(1)))
+	return mat
+}
+
+/// ik_chain_clear_joints(owner)
+/// @desc v71: remove solver deltas from the owner's previous
+/// joints and mark them dirty once, so removing the target,
+/// blend 0, or shortening the chain restores the authored
+/// pose in the same frame instead of leaving a stale bend.
+function ik_chain_clear_joints(owner)
+{
+	for (var i = 0; i < array_length(owner.ik_chain_prev_joints); i++)
+	{
+		var joint = owner.ik_chain_prev_joints[i];
+		if (joint != null && instance_exists(joint) && joint.ik_chain_owner = owner)
+		{
+			joint.ik_chain_delta_mat = null
+			joint.ik_chain_bend_delta = null
+			joint.ik_chain_in_chain = false
+			joint.ik_chain_owner = null
+			joint.update_matrix = true
+		}
+	}
+	owner.ik_chain_prev_joints = []
+}
+
+/// tl_update_ik_chain_constraint()
+/// @desc v71 IK Chain (Brooks, Blender-style): the end
+/// timeline carries IK_CHAIN_TARGET / POLE_TARGET / LENGTH /
+/// BLEND / MODE. A CCD solver (cyclic coordinate descent:
+/// rotate each joint from the end side back to the root so
+/// the end swings toward the target, repeat) runs on the
+/// authored joint positions, so the result is stable across
+/// settle passes and never feeds on its own delta. Segment
+/// lengths stay fixed; an unreachable target leaves the
+/// chain pointing straight at it without stretching. The
+/// pole target rotates the whole chain around the
+/// root-to-target line so elbows/knees point its way.
+/// MODE: 0 Rotate joints, 1 Bend joints, 2 Both (half the
+/// angle each). Blend scales every joint angle. Deltas are
+/// stored on the joints and applied in tl_update_matrix;
+/// changed joints are marked dirty so the copy object and
+/// its children settle in the same frame. Picker filters
+/// self/children (v61); constraint cycles between separate
+/// objects stay allowed, but a target inside its own chain
+/// is refused here. Authored keyframes are never written;
+/// stock builds ignore IK_CHAIN_* values, Bake the chain
+/// before exporting.
+function tl_update_ik_chain_constraint()
+{
+	var target = value[e_value.IK_CHAIN_TARGET];
+	var blend = clamp(value[e_value.IK_CHAIN_BLEND], 0, 1);
+	if (target = null || target = id || !instance_exists(target) || blend <= 0)
+	{
+		if (array_length(ik_chain_prev_joints) > 0)
+			ik_chain_clear_joints(id)
+		return 0
+	}
+	var joints = ik_chain_collect(id, value[e_value.IK_CHAIN_LENGTH]);
+	var amount = array_length(joints);
+	if (amount < 2 || array_contains(joints, target))
+	{
+		if (array_length(ik_chain_prev_joints) > 0)
+			ik_chain_clear_joints(id)
+		return 0
+	}
+	// Authored positions must exist before solving; first
+	// frame after picking a target, mark joints tracked and
+	// dirty, the settle pass re-evaluates with them captured.
+	var pos = [];
+	for (var i = 0; i < amount; i++)
+	{
+		if (!is_array(joints[i].ik_chain_authored_mat))
+		{
+			joints[i].ik_chain_in_chain = true
+			joints[i].ik_chain_owner = id
+			joints[i].update_matrix = true
+		}
+		else
+			pos[i] = point3D(joints[i].ik_chain_authored_mat[MAT_X], joints[i].ik_chain_authored_mat[MAT_Y], joints[i].ik_chain_authored_mat[MAT_Z])
+	}
+	if (array_length(pos) < amount)
+	{
+		ik_chain_prev_joints = joints
+		return 0
+	}
+	var mode = clamp(round(value[e_value.IK_CHAIN_MODE]), 0, 2);
+	var rot_share = 1;
+	var bend_share = 0;
+	if (mode = 1) { rot_share = 0; bend_share = 1 }
+	else if (mode = 2) { rot_share = 0.5; bend_share = 0.5 }
+	var target_pos = point3D(target.matrix[MAT_X], target.matrix[MAT_Y], target.matrix[MAT_Z]);
+	// pos = full CCD simulation, pos_rot/frame_rot = the
+	// rotate share of it. The stored delta per joint is the
+	// total transform authored -> solved (frame_rot at
+	// pos_rot), so applying it reproduces the solved pose
+	// exactly instead of composing corrections in the wrong
+	// order around moved origins.
+	var pos_rot = [];
+	var frame_rot = [];
+	var bends = [];
+	for (var i = 0; i < amount; i++)
+	{
+		pos_rot[i] = pos[i]
+		var _fr = array_copy_1d(joints[i].ik_chain_authored_mat);
+		matrix_remove_scale(_fr)
+		_fr[MAT_X] = 0
+		_fr[MAT_Y] = 0
+		_fr[MAT_Z] = 0
+		frame_rot[i] = _fr
+		bends[i] = [0, 0, 0]
+	}
+	var end_pos = pos[amount - 1];
+	repeat (12) // capped iterations protect FPS
+	{
+		if (point3D_distance(end_pos, target_pos) < 0.01)
+			break
+		for (var j = amount - 2; j >= 0; j--)
+		{
+			var to_end = point3D_sub(end_pos, pos[j]);
+			var to_target = point3D_sub(target_pos, pos[j]);
+			if (vec3_length(to_end) < 0.0001 || vec3_length(to_target) < 0.0001)
+				continue
+			var axis = vec3_cross(to_end, to_target);
+			if (vec3_length(axis) < 0.0001)
+			{
+				if (vec3_dot(to_end, to_target) > 0)
+					continue
+				// Exactly opposite: pick any perpendicular axis.
+				axis = vec3_cross(to_end, point3D(0, 0, 1))
+				if (vec3_length(axis) < 0.0001)
+					axis = vec3_cross(to_end, point3D(0, 1, 0))
+			}
+			axis = vec3_normalize(axis)
+			var angle = point3D_angle_deg(to_end, to_target) * blend;
+			if (angle < 0.001)
+				continue
+			for (var k = j + 1; k < amount; k++)
+				pos[k] = point3D_add(pos[j], vec3_rotate_axis_angle(point3D_sub(pos[k], pos[j]), axis, degtorad(angle)))
+			end_pos = pos[amount - 1]
+			if (rot_share > 0)
+			{
+				var _rc = matrix_create_axis_angle(axis, cos(degtorad(angle * rot_share)));
+				for (var k = j; k < amount; k++)
+				{
+					frame_rot[k] = matrix_multiply(frame_rot[k], _rc)
+					if (k > j)
+						pos_rot[k] = point3D_add(pos_rot[j], vec3_rotate_axis_angle(point3D_sub(pos_rot[k], pos_rot[j]), axis, degtorad(angle * rot_share)))
+				}
+			}
+			if (bend_share > 0)
+			{
+				// Bend angles live in the part's local space:
+				// bring the world axis into it (rotation only).
+				var local_mat = array_copy_1d(joints[j].ik_chain_authored_mat);
+				matrix_remove_scale(local_mat)
+				local_mat[MAT_X] = 0
+				local_mat[MAT_Y] = 0
+				local_mat[MAT_Z] = 0
+				var axis_local = vec3_normalize(vec3_mul_matrix(axis, matrix_inverse(local_mat)));
+				for (var a = X; a <= Z; a++)
+					bends[j][a] += axis_local[a] * angle * bend_share
+			}
+		}
+	}
+	// Pole target: rotate around the root-to-target line so
+	// the middle joint points toward the pole; the end stays
+	// on the target because it sits on that line.
+	var pole = value[e_value.IK_CHAIN_POLE_TARGET];
+	if (pole != null && pole != id && instance_exists(pole) && !array_contains(joints, pole) && amount >= 3)
+	{
+		var pole_pos = point3D(pole.matrix[MAT_X], pole.matrix[MAT_Y], pole.matrix[MAT_Z]);
+		var line = point3D_sub(target_pos, pos[0]);
+		if (vec3_length(line) > 0.0001)
+		{
+			var line_axis = vec3_normalize(line);
+			var mid = pos[max(1, (amount - 1) div 2)];
+			var mid_off = point3D_sub(mid, pos[0]);
+			mid_off = point3D_sub(mid_off, vec3_mul(line_axis, vec3_dot(mid_off, line_axis)))
+			var pole_off = point3D_sub(pole_pos, pos[0]);
+			pole_off = point3D_sub(pole_off, vec3_mul(line_axis, vec3_dot(pole_off, line_axis)))
+			if (vec3_length(mid_off) > 0.0001 && vec3_length(pole_off) > 0.0001)
+			{
+				var pole_angle = radtodeg(arctan2(vec3_dot(vec3_cross(mid_off, pole_off), line_axis), vec3_dot(mid_off, pole_off))) * blend;
+				if (abs(pole_angle) > 0.001)
+				{
+					for (var k = 1; k < amount; k++)
+						pos[k] = point3D_add(pos[0], vec3_rotate_axis_angle(point3D_sub(pos[k], pos[0]), line_axis, degtorad(pole_angle)))
+					if (rot_share > 0)
+					{
+						var _pc = matrix_create_axis_angle(line_axis, cos(degtorad(pole_angle * rot_share)));
+						for (var k = 0; k < amount; k++)
+						{
+							frame_rot[k] = matrix_multiply(frame_rot[k], _pc)
+							if (k > 0)
+								pos_rot[k] = point3D_add(pos_rot[0], vec3_rotate_axis_angle(point3D_sub(pos_rot[k], pos_rot[0]), line_axis, degtorad(pole_angle * rot_share)))
+						}
+					}
+					if (bend_share > 0)
+					{
+						var root_local = array_copy_1d(joints[0].ik_chain_authored_mat);
+						matrix_remove_scale(root_local)
+						root_local[MAT_X] = 0
+						root_local[MAT_Y] = 0
+						root_local[MAT_Z] = 0
+						var pole_local = vec3_normalize(vec3_mul_matrix(line_axis, matrix_inverse(root_local)));
+						for (var a = X; a <= Z; a++)
+							bends[0][a] += pole_local[a] * pole_angle * bend_share
+					}
+				}
+			}
+		}
+	}
+	// Total delta per joint: inverse(authored) * solved frame
+	// (frame_rot with authored column scale, at pos_rot).
+	var deltas = [];
+	for (var i = 0; i < amount; i++)
+	{
+		var _auth = joints[i].ik_chain_authored_mat;
+		var _final = array_copy_1d(_auth);
+		for (var c = 0; c < 3; c++)
+		{
+			var _len = sqrt(_auth[c * 4] * _auth[c * 4] + _auth[c * 4 + 1] * _auth[c * 4 + 1] + _auth[c * 4 + 2] * _auth[c * 4 + 2]);
+			for (var r = 0; r < 3; r++)
+				_final[c * 4 + r] = frame_rot[i][c * 4 + r] * _len
+		}
+		_final[MAT_X] = pos_rot[i][X]
+		_final[MAT_Y] = pos_rot[i][Y]
+		_final[MAT_Z] = pos_rot[i][Z]
+		deltas[i] = matrix_multiply(matrix_inverse(array_copy_1d(_auth)), _final)
+	}
+	// Clear joints that left the chain (length shortened,
+	// reparented), then store changed deltas and mark those
+	// joints dirty so they and their children settle now.
+	for (var i = 0; i < array_length(ik_chain_prev_joints); i++)
+	{
+		var old_joint = ik_chain_prev_joints[i];
+		if (old_joint != null && instance_exists(old_joint) && !array_contains(joints, old_joint) && old_joint.ik_chain_owner = id)
+		{
+			old_joint.ik_chain_delta_mat = null
+			old_joint.ik_chain_bend_delta = null
+			old_joint.ik_chain_in_chain = false
+			old_joint.ik_chain_owner = null
+			old_joint.update_matrix = true
+		}
+	}
+	for (var i = 0; i < amount; i++)
+	{
+		var joint = joints[i];
+		var changed = false;
+		if (!joint.ik_chain_in_chain || joint.ik_chain_owner != id)
+			changed = true
+		if (rot_share > 0)
+		{
+			if (!is_array(joint.ik_chain_delta_mat) || !matrix_equals(joint.ik_chain_delta_mat, deltas[i]))
+				changed = true
+		}
+		else if (is_array(joint.ik_chain_delta_mat))
+			changed = true
+		if (bend_share > 0)
+		{
+			if (!is_array(joint.ik_chain_bend_delta) || abs(joint.ik_chain_bend_delta[X] - bends[i][X]) > 0.01 || abs(joint.ik_chain_bend_delta[Y] - bends[i][Y]) > 0.01 || abs(joint.ik_chain_bend_delta[Z] - bends[i][Z]) > 0.01)
+				changed = true
+		}
+		else if (is_array(joint.ik_chain_bend_delta))
+			changed = true
+		joint.ik_chain_in_chain = true
+		joint.ik_chain_owner = id
+		if (rot_share > 0)
+			joint.ik_chain_delta_mat = deltas[i]
+		else
+			joint.ik_chain_delta_mat = null
+		if (bend_share > 0)
+			joint.ik_chain_bend_delta = bends[i]
+		else
+			joint.ik_chain_bend_delta = null
+		if (changed)
+			joint.update_matrix = true
+	}
+	ik_chain_prev_joints = joints
 }

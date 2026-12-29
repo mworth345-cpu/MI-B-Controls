@@ -135,7 +135,7 @@ function view_update_surface(view, cam)
 		// too, so reparenting resamples. Unrelated timelines are
 		// skipped, which also keeps the per-frame cost down.
 		var _mp_rel = [tl_edit];
-		var _mp_target_vids = [e_value.PATH_OBJ, e_value.IK_TARGET, e_value.IK_TARGET_ANGLE, e_value.POS_TARGET, e_value.ROT_TARGET, e_value.SCALE_TARGET, e_value.BEND_TARGET, e_value.BEND_IK_TARGET, e_value.LOOK_AT_TARGET, e_value.DRIVER1_TARGET, e_value.DRIVER2_TARGET, e_value.DRIVER3_TARGET, e_value.DRIVER4_TARGET, e_value.DRIVER5_TARGET];
+		var _mp_target_vids = [e_value.PATH_OBJ, e_value.IK_TARGET, e_value.IK_TARGET_ANGLE, e_value.POS_TARGET, e_value.ROT_TARGET, e_value.SCALE_TARGET, e_value.BEND_TARGET, e_value.BEND_IK_TARGET, e_value.LOOK_AT_TARGET, e_value.IK_CHAIN_TARGET, e_value.IK_CHAIN_POLE_TARGET, e_value.DRIVER1_TARGET, e_value.DRIVER2_TARGET, e_value.DRIVER3_TARGET, e_value.DRIVER4_TARGET, e_value.DRIVER5_TARGET];
 		var _mp_rel_changed = true;
 		while (_mp_rel_changed)
 		{

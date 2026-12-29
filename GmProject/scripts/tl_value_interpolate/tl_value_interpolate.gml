@@ -88,6 +88,10 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.DRIVER_MASK:
 		case e_value.DRIVER5_MAP:
 		case e_value.LOOK_AT_TARGET:
+		case e_value.IK_CHAIN_TARGET:
+		case e_value.IK_CHAIN_POLE_TARGET:
+		case e_value.IK_CHAIN_LENGTH:
+		case e_value.IK_CHAIN_MODE:
 		case e_value.BEND_IK_TARGET:
 		case e_value.COPY_BEND_X:
 		case e_value.COPY_BEND_Y:

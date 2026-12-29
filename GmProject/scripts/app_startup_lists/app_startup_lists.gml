@@ -370,6 +370,11 @@ function app_startup_lists()
 		"MOTION_PATH_KEYED_ONLY",
 		"KEYFRAME_TAG",
 		"MOTION_PATH_FRAME_NUMBER_TAG",
+		"IK_CHAIN_TARGET",
+		"IK_CHAIN_POLE_TARGET",
+		"IK_CHAIN_LENGTH",
+		"IK_CHAIN_BLEND",
+		"IK_CHAIN_MODE",
 	)
 	
 	// Camera values

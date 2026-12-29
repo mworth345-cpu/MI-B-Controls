@@ -11,6 +11,9 @@ function tab_frame_editor_constraints()
 	// Bend inverse kinematics (v23, MICB-style)
 	tab_frame_editor_bend_ik()
 	
+	// IK Chain (v71, Brooks): multi-joint chain
+	tab_frame_editor_ik_chain()
+	
 	// Drivers (v23, Blender/HCl-style)
 	tab_frame_editor_drivers()
 

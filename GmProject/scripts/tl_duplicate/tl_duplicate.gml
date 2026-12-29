@@ -114,6 +114,7 @@ function tl_duplicate_ref_value(vid)
 		vid = e_value.POS_TARGET || vid = e_value.ROT_TARGET ||
 		vid = e_value.SCALE_TARGET || vid = e_value.BEND_TARGET ||
 		vid = e_value.BEND_IK_TARGET || vid = e_value.LOOK_AT_TARGET ||
+		vid = e_value.IK_CHAIN_TARGET || vid = e_value.IK_CHAIN_POLE_TARGET ||
 		driver_value_is_target(vid))
 }
 

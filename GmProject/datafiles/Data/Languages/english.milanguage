@@ -3353,6 +3353,12 @@
 			"target": "Target", "blend": "Blend",
 			"offsetx": "Offset X", "offsety": "Offset Y", "offsetz": "Offset Z"
 		},
+		"ikchain": "IK Chain",
+		"ikchain/": {
+			"tip": "Moves a chain of joints (parented objects or body parts) so the end reaches the target, like Blender IK. Chain length counts joints including this object, max 16. Pole target chooses which way elbows and knees bend. Joint mode rotates the joints, bends them, or both. Bake & Remove writes normal rotation and bend keyframes for stock builds.",
+			"target": "Target", "poletarget": "Pole target", "length": "Chain length", "joints": "Joints used",
+			"mode": "Joint mode", "rotate": "Rotate", "bend": "Bend", "both": "Both", "blend": "Blend"
+		},
 		"bendik": "Bend inverse kinematics",
 		"bendik/": {
 			"tip": "Bends this part parallel to the rotation of a target timeline: the target rotation is converted into bend. Useful for hand and foot IK in custom models.",

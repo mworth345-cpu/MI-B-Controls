@@ -96,6 +96,10 @@ function tl_remove_clean()
 				value[e_value.BEND_IK_TARGET] = null
 			if (value[e_value.LOOK_AT_TARGET] = other.id)
 				value[e_value.LOOK_AT_TARGET] = null
+			if (value[e_value.IK_CHAIN_TARGET] = other.id)
+				value[e_value.IK_CHAIN_TARGET] = null
+			if (value[e_value.IK_CHAIN_POLE_TARGET] = other.id)
+				value[e_value.IK_CHAIN_POLE_TARGET] = null
 			if (value[e_value.DRIVER1_TARGET] = other.id)
 				value[e_value.DRIVER1_TARGET] = null
 			if (value[e_value.DRIVER2_TARGET] = other.id)
@@ -155,6 +159,10 @@ function tl_remove_clean()
 				value[e_value.BEND_IK_TARGET] = null
 			if (value[e_value.LOOK_AT_TARGET] = other.id)
 				value[e_value.LOOK_AT_TARGET] = null
+			if (value[e_value.IK_CHAIN_TARGET] = other.id)
+				value[e_value.IK_CHAIN_TARGET] = null
+			if (value[e_value.IK_CHAIN_POLE_TARGET] = other.id)
+				value[e_value.IK_CHAIN_POLE_TARGET] = null
 			if (value[e_value.DRIVER1_TARGET] = other.id)
 				value[e_value.DRIVER1_TARGET] = null
 			if (value[e_value.DRIVER2_TARGET] = other.id)

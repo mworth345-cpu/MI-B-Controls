@@ -2031,3 +2031,45 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   Copy Position/Rotation offsets and Limit values untouched.
 - Proof: tools/v70_constraint_offset_display_sim.py and
   v67 sim ALL PASS. Not GUI-verified, not compiled.
+
+## v71 IK Chain constraint (code only)
+- Brooks 2026-12-29: add IK Chain (Blender-style multi-joint
+  IK) for both parented objects and body parts, with joint
+  mode Rotate / Bend / Both, UI in Constraints as previewed
+  (Target, Pole target, Chain length, Joint mode, Blend),
+  plus limit display on chain length.
+- Values appended at enum end: IK_CHAIN_TARGET,
+  IK_CHAIN_POLE_TARGET, IK_CHAIN_LENGTH (default 3),
+  IK_CHAIN_BLEND (default 1), IK_CHAIN_MODE (0 rotate,
+  1 bend, 2 both). Save/load names appended in same order;
+  stock builds ignore them. Full plumbing: defaults,
+  obj/save-id helpers, discrete interpolation for
+  target/pole/length/mode, tl_update_values, load save-id
+  resolution, duplicate remap, delete clean, picker
+  self/children filter (v61 rule, cycles between separate
+  objects allowed), motion-path signature targets.
+- Chain walks the parent chain from the end timeline, so
+  parented objects and model body parts work the same.
+  Length clamped 1..16; UI dragger shows the limit and a
+  "Joints used: N / 16" row with the effective joint count.
+- Solver: CCD (capped 12 iterations) on authored joint
+  positions; segment lengths fixed, unreachable target
+  points straight without stretching, pole target rotates
+  the chain around the root-to-target line. Stored delta
+  per joint is the total authored-to-solved transform, so
+  applying it reproduces the solved pose exactly and
+  children settle same frame via the existing settle loop.
+  Bend share converts the world axis into part-local bend
+  angles, applied before Limit Bend. Blend scales angles.
+  Removing target/blend 0/shortening clears stale deltas.
+- Bake & Remove in the IK Chain dropdown bakes every
+  joint's ROT+BEND keyframes (one history entry, entries
+  carry timeline save ids) and clears target/pole on the
+  end timeline for stock compatibility.
+- Proof: tools/v71_ik_chain_sim.py ALL PASS (arm/leg+pole/
+  spine reach, applied deltas reproduce solved end, no
+  stretch, blend, bend/both shares, plumbing/UI source
+  checks, brace balance). Neighbour sims v61/v65/v66/v68/
+  v67/v70/bake_transform ALL PASS; per_constraint_bake_sim
+  failures pre-date v71 (verified on clean tree). Not
+  GUI-verified, not compiled.
