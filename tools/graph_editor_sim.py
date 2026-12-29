@@ -254,5 +254,40 @@ check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plot
 check('grab only inside plot', gml.count('mouse_x <= plotx + plotw && mouse_y >= ploty && mouse_y <= ploty + ploth')==2)
 # A point above the plot (overshoot) is outside the clip rect
 check('overshoot point outside clip', py(200,*pos) < 24 and 24 <= py(100,*pos) <= 24+200)
+# ---- Graph mode: no selected-keyframe edit away from marker ----
+# Stock: selected keyframes are edit targets wherever the marker
+# is, and a timeline with a selected keyframe never gets a marker
+# keyframe. Graph on: only a selected keyframe AT the marker is
+# edited; otherwise the marker keyframe is edited/created (split
+# wired), leaving selected keyframes away from the marker alone.
+def edit_targets(graph, marker, kfs):
+    # kfs: [(pos, selected)] on one selected timeline
+    edit=[pos for pos,sel in kfs if sel and (not graph or pos==marker)]
+    created=False
+    if not any(sel for _,sel in kfs) or graph:
+        if any(pos==marker for pos,_ in kfs):
+            if marker not in edit: edit.append(marker)
+        else:
+            edit.append(marker); created=True
+    return sorted(edit),created
+check('stock edits selected kf away', edit_targets(False,10,[(30,True)])==([30],False))
+check('graph ignores selected kf away, creates at marker', edit_targets(True,10,[(30,True)])==([10],True))
+check('graph edits selected kf at marker', edit_targets(True,30,[(30,True)])==([30],False))
+check('graph edits unselected marker kf, not selected away', edit_targets(True,10,[(10,False),(30,True)])==([10],False))
+check('graph multiple selected away untouched', edit_targets(True,10,[(20,True),(30,True),(40,True)])==([10],True))
+check('stock multiple selected all edited', edit_targets(False,10,[(20,True),(30,True)])==([20,30],False))
+check('graph no selection creates at marker', edit_targets(True,10,[(30,False)])==([10],True))
+# Combine: repeated graph edits merge only for identical targets
+def graph_combine(prev_targets, targets):
+    return len(prev_targets)==len(targets) and all(t in prev_targets for t in targets)
+check('graph combine same target', graph_combine([(1,2)],[(1,2)]))
+check('graph combine marker moved breaks merge', not graph_combine([(1,2)],[(1,3)]))
+check('graph combine extra target breaks merge', not graph_combine([(1,2)],[(1,2),(2,0)]))
+set_start=(root/'GmProject/scripts/tl_value_set_start/tl_value_set_start.gml').read_text()
+check('graph marker-only edit flag', 'edit = selected && (!graph || position = app.timeline_marker)' in set_start)
+check('graph bypasses selected-kf skip', 'if (!selected || (keyframe_select != null && !graph))' in set_start)
+check('graph marker kf edited even if selected', 'keyframe_current.position = app.timeline_marker)\n\t\t\tkeyframe_current.edit = true' in set_start and '!keyframe_current.selected' not in set_start)
+check('graph combine target match', 'matchamount != editamount' in set_start and 'prevhistory.kf_set_amount' in set_start)
+check('set_start brace balance', set_start.count('{')==set_start.count('}'))
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

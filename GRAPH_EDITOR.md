@@ -132,3 +132,16 @@ segment x-clamp that bent slopes at the plot edges is gone
 requires the mouse inside the plot, so a clipped-off handle
 is not clickable above the timeline. Sims ALL PASS, not
 compiled; Brooks's editor check is the finish line.
+
+Marker-edit pass (Brooks): with the Graph toggle on, moving or
+editing an object no longer changes a selected keyframe away
+from the marker (stock behaviour). tl_value_set_start only
+marks selected keyframes at the marker as edit targets in graph
+mode; selected timelines then edit the marker keyframe, or
+create one there (curve split applies) if none exists. Selected
+keyframes elsewhere are untouched, and their selection is kept.
+Repeated field edits only merge into the previous undo entry
+when they target the exact same keyframes, so moving the marker
+cannot retarget an old entry. Graph off: stock behaviour
+unchanged. Sims ALL PASS, not compiled; Brooks's editor check
+is the finish line.
