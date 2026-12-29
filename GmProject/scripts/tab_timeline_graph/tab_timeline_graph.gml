@@ -25,7 +25,7 @@
 function tab_timeline_graph(gx, gy, gw, gh)
 {
 	var chanw, plotx, ploty, plotw, ploth;
-	chanw = timeline_graph_fullscreen ? 0 : min(220, floor(gw / 3))
+	chanw = timeline_graph_fullscreen ? 0 : min(282, max(210, floor(gw * 0.205))) // HCl video panel width
 	plotx = gx + chanw
 	ploty = gy + 24
 	plotw = gw - chanw
@@ -35,18 +35,32 @@ function tab_timeline_graph(gx, gy, gw, gh)
 
 	content_mouseon = app_mouse_box(gx, gy, gw, gh, "place") && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
 
-	// Background
-	draw_box(gx, gy, gw, gh, false, c_level_bottom, 1)
-	draw_box(plotx, ploty, plotw, ploth, false, c_black, .35)
+	// HCl look: near-black channel panel, black plot, teal accents
+	var hclpanel = make_color_rgb(16, 18, 20);
+	var hclplot = make_color_rgb(5, 6, 7);
+	var hclruler = make_color_rgb(10, 12, 13);
+	var hclgrid = make_color_rgb(36, 40, 42);
+	var hclselect = make_color_rgb(13, 47, 44);
+	var hclaccent = make_color_rgb(24, 224, 208);
+	var hcltext = make_color_rgb(222, 225, 226);
+	var hcldim = make_color_rgb(138, 143, 145);
+	draw_box(gx, gy, gw, gh, false, hclpanel, 1)
+	draw_box(plotx, gy, plotw, 24, false, hclruler, 1)
+	draw_box(plotx, ploty, plotw, ploth, false, hclplot, 1)
 	if (chanw > 0)
-		draw_divide_vertical(plotx, gy, gh)
+		draw_box(plotx - 1, gy, 1, gh, false, hclgrid, 1)
 
-	// Top-right icons: help, normalize, fit, expand plot
-	var ix = gx + gw - 24;
-	if (draw_button_icon("timelinegraphfullscreen", ix, gy, 24, 24, timeline_graph_fullscreen, icons.EXTERNAL, null, false, "timelinegraphfullscreentip"))
-		timeline_graph_fullscreen = !timeline_graph_fullscreen
-	ix -= 26
-	if (draw_button_icon("timelinegraphfit", ix, gy, 24, 24, false, icons.CHEVRON_UP, null, false, "timelinegraphfittip"))
+	// Top-right icons, HCl order: help, normalize, auto, fit, panel
+	var ix = gx + gw - 130;
+	draw_button_icon("timelinegraphhelp", ix, gy, 24, 24, false, icons.HELP_CIRCLE, null, false, "timelinegraphhelptip")
+	ix += 26
+	if (draw_button_icon("timelinegraphnormalize", ix, gy, 24, 24, timeline_graph_normalize, icons.EASE_IN_OUT, null, false, "timelinegraphnormalizetip"))
+		timeline_graph_normalize = !timeline_graph_normalize
+	ix += 26
+	if (draw_button_icon("timelinegraphauto", ix, gy, 24, 24, false, icons.EASE_CUSTOM, null, false, "timelinegraphautotip"))
+		timeline_graph_auto_pending = true
+	ix += 26
+	if (draw_button_icon("timelinegraphfit", ix, gy, 24, 24, false, icons.MAXIMIZE, null, false, "timelinegraphfittip"))
 	{
 		timeline_graph_pan_v = 0
 		timeline_graph_chan_scroll = 0
@@ -56,16 +70,14 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		if (timeline_length > 0)
 			timeline_zoom_goal = clamp(plotw / max(1, timeline_length), 0.25, 32)
 	}
-	ix -= 26
-	if (draw_button_icon("timelinegraphnormalize", ix, gy, 24, 24, timeline_graph_normalize, icons.BEND, null, false, "timelinegraphnormalizetip"))
-		timeline_graph_normalize = !timeline_graph_normalize
-	ix -= 26
-	draw_button_icon("timelinegraphhelp", ix, gy, 24, 24, false, icons.HELP_CIRCLE, null, false, "timelinegraphhelptip")
+	ix += 26
+	if (draw_button_icon("timelinegraphfullscreen", ix, gy, 24, 24, timeline_graph_fullscreen, icons.EXTERNAL, null, false, "timelinegraphfullscreentip"))
+		timeline_graph_fullscreen = !timeline_graph_fullscreen
 
 	var groupkeys = ["timelinegraphposition", "timelinegraphrotation", "timelinegraphscale", "timelinegraphbend"];
 	var groupbase = [e_value.POS_X, e_value.ROT_X, e_value.SCA_X, e_value.BEND_ANGLE_X];
 	var axisnames = ["X", "Y", "Z"];
-	var axiscolors = [make_color_rgb(244, 63, 94), make_color_rgb(34, 197, 94), make_color_rgb(59, 130, 246)];
+	var axiscolors = [make_color_rgb(236, 0, 110), make_color_rgb(0, 230, 140), make_color_rgb(40, 140, 255)];
 
 	// Build channel-tree rows + visible channel list.
 	// Row: [kind, tl, group, axis]  kind 0=object 1=category 2=channel
@@ -81,44 +93,71 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		var oopen = ds_map_exists(timeline_graph_object_open, okey) ? timeline_graph_object_open[?okey] : (otl.selected || otl = tl_edit);
 		var ovis = ds_map_exists(timeline_graph_object_visible, okey) ? timeline_graph_object_visible[?okey] : true;
 		rows[array_length(rows)] = [0, otl, -1, -1]
-		if (!oopen)
+		// pinned curves stay in the graph while collapsed (HCl pin);
+		// with nothing pinned, collapsed objects cost no keyframe scan
+		if (!oopen && ds_map_size(timeline_graph_channel_pinned) = 0)
 			continue
 		for (var g = 0; g < 4; g++)
 		{
 			var gkey = okey + ":" + string(g);
 			var gopen = ds_map_exists(timeline_graph_group_open, gkey) ? timeline_graph_group_open[?gkey] : true;
 			var gvis = ds_map_exists(timeline_graph_group_visible, gkey) ? timeline_graph_group_visible[?gkey] : true;
-			rows[array_length(rows)] = [1, otl, g, -1]
-			if (!gopen)
+			// HCl shows only animated channels (video: Position X/Y, no Z)
+			var animated = [false, false, false];
+			var anyanimated = false;
+			for (var a2 = 0; a2 < 3; a2++)
+			{
+				var firstv = null;
+				for (var k3 = 0; k3 < ds_list_size(otl.keyframe_list); k3++)
+				{
+					var vv = otl.keyframe_list[|k3].value[groupbase[g] + a2];
+					if (!is_real(vv)) continue
+					if (firstv = null) firstv = vv
+					else if (vv != firstv) { animated[a2] = true; anyanimated = true }
+				}
+				if (ds_map_exists(timeline_graph_channel_selected, gkey + ":" + string(a2)) && timeline_graph_channel_selected[?(gkey + ":" + string(a2))])
+				{ animated[a2] = true; anyanimated = true }
+			}
+			if (!anyanimated)
+				continue
+			if (oopen)
+				rows[array_length(rows)] = [1, otl, g, -1]
+			if (!gopen && ds_map_size(timeline_graph_channel_pinned) = 0)
 				continue
 			for (var a = 0; a < 3; a++)
 			{
+				if (!animated[a])
+					continue
 				var ckey = gkey + ":" + string(a);
 				var cvis = ds_map_exists(timeline_graph_channel_visible, ckey) ? timeline_graph_channel_visible[?ckey] : true;
-				rows[array_length(rows)] = [2, otl, g, a]
-				if (ovis && gvis && cvis)
+				if (oopen && gopen)
+					rows[array_length(rows)] = [2, otl, g, a]
+				var cpinned = ds_map_exists(timeline_graph_channel_pinned, ckey) && timeline_graph_channel_pinned[?ckey];
+				if ((ovis && gvis && cvis) || cpinned)
 					channels[array_length(channels)] = [otl, g, a, groupbase[g] + a]
 			}
 		}
 	}
 
 	// Channels panel (rows culled to the panel, wheel/middle-drag scroll)
-	var rowh = 18;
-	var chancontent = 28 + array_length(rows) * rowh;
+	var rowh = 20;
+	var chancontent = 24 + array_length(rows) * rowh;
 	if (chanw > 0)
 	{
-		draw_label(text_get("timelinegraphchannels"), gx + 8, gy + 14, fa_left, fa_middle, c_text_secondary, a_text_secondary, font_label)
+		draw_image(spr_icons, icons.LIST_BULLETED_SMALL, gx + 14, gy + 12, 1, 1, hcldim, 1)
+		draw_label(text_get("timelinegraphchannels"), gx + 28, gy + 12, fa_left, fa_middle, hcltext, 1, font_value)
+		draw_box(gx, gy + 23, chanw, 1, false, hclgrid, 1)
 		if (array_length(rows) = 0)
-			draw_label(text_get("timelinegraphselect"), gx + 8, gy + 40, fa_left, fa_middle, c_text_tertiary, a_text_tertiary, font_value)
+			draw_label(text_get("timelinegraphselect"), gx + 8, gy + 40, fa_left, fa_middle, hcldim, 1, font_value)
 		timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll, 0, max(0, chancontent - gh))
 		for (var r = 0; r < array_length(rows); r++)
 		{
-			var ry = gy + 28 + r * rowh - timeline_graph_chan_scroll;
-			if (ry + rowh < gy + 24 || ry > gy + gh)
+			var ry = gy + 24 + r * rowh - timeline_graph_chan_scroll;
+			if (ry + rowh < gy + 24 || ry >= gy + gh)
 				continue
 			var row = rows[r];
 			var rtl = row[1];
-			var indentx = gx + 4 + (row[0] = 0 ? min(rtl.indent_level, 4) * 10 : (row[0] = 1 ? 18 : 36));
+			var indentx = gx + (row[0] = 0 ? 8 + min(rtl.indent_level, 4) * 12 : (row[0] = 1 ? 8 : 24));
 			var rkey = string(rtl) + (row[0] > 0 ? ":" + string(row[2]) : "") + (row[0] > 1 ? ":" + string(row[3]) : "");
 			var ropen = true, rvis = true;
 			if (row[0] = 0)
@@ -134,11 +173,12 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			else
 				rvis = ds_map_exists(timeline_graph_channel_visible, rkey) ? timeline_graph_channel_visible[?rkey] : true
 
-			if (row[0] = 0 && rtl.selected)
-				draw_box(gx, ry, chanw, rowh, false, c_accent_overlay, a_accent_overlay)
+			var rselected = (row[0] = 2 && ds_map_exists(timeline_graph_channel_selected, rkey) && timeline_graph_channel_selected[?rkey]);
+			if (rselected)
+				draw_box(gx, ry, chanw, rowh, false, hclselect, 1)
 
-			// Dropdown chevron (object/category rows)
-			if (row[0] < 2)
+			// Dropdown chevron (category rows; object label click toggles)
+			if (row[0] = 1)
 			{
 				if (draw_button_icon("timelinegraphrow" + rkey, indentx, ry + 1, 16, 16, false, ropen ? icons.CHEVRON_DOWN_TINY : icons.CHEVRON_RIGHT_TINY, null, false))
 				{
@@ -149,14 +189,14 @@ function tab_timeline_graph(gx, gy, gw, gh)
 				}
 			}
 			else
-				draw_box(indentx + 4, ry + 5, 8, 8, false, axiscolors[row[3]], rvis ? 1 : .25)
+				draw_box(indentx, ry + 7, 7, 7, false, axiscolors[row[3]], rvis ? 1 : .25)
 
 			// Label (click: toggle dropdown, object rows also select)
-			var labelx = indentx + 18;
+			var labelx = indentx + (row[0] = 0 ? 0 : 16);
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
-			draw_label(string_limit(label, max(20, gx + chanw - 28 - labelx)), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? c_text_main : c_text_tertiary, rvis ? a_text_main : a_text_tertiary, font_value)
-			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, gx + chanw - 28 - labelx), rowh, "place"))
+			draw_label(string_limit(label, max(20, gx + chanw - 46 - labelx)), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? hcltext : hcldim, 1, row[0] = 0 ? font_label : font_value)
+			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, gx + chanw - 46 - labelx), rowh, "place"))
 			{
 				if (row[0] = 0)
 				{
@@ -165,10 +205,23 @@ function tab_timeline_graph(gx, gy, gw, gh)
 				}
 				else if (row[0] = 1)
 					timeline_graph_group_open[?rkey] = !ropen
+				else
+				{
+					if (!keyboard_check(vk_control))
+						ds_map_clear(timeline_graph_channel_selected)
+					timeline_graph_channel_selected[?rkey] = true
+					action_tl_select_single(rtl)
+				}
 			}
 
+			if (row[0] = 2)
+			{
+				var rpinned = ds_map_exists(timeline_graph_channel_pinned, rkey) ? timeline_graph_channel_pinned[?rkey] : false;
+				if (draw_button_icon("timelinegraphpin" + rkey, gx + chanw - 42, ry + 2, 16, 16, rpinned, icons.PIN_SMALL, null, false, rpinned ? "timelinegraphunpintip" : "timelinegraphpintip"))
+					timeline_graph_channel_pinned[?rkey] = !rpinned
+			}
 			// Hide (eye) on the right side of every row
-			if (draw_button_icon("timelinegrapheye" + rkey, gx + chanw - 24, ry + 1, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
+			if (draw_button_icon("timelinegrapheye" + rkey, gx + chanw - 24, ry + 2, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
 			{
 				if (row[0] = 0)
 					timeline_graph_object_visible[?rkey] = !rvis
@@ -290,22 +343,38 @@ function tab_timeline_graph(gx, gy, gw, gh)
 
 	// Grid + frame ruler
 	var framestep = (timeline_zoom < 3) ? 10 : 5;
+	// minor frame ticks on the ruler, like HCl
+	for (var tf = floor(timeline.hor_scroll.value / timeline_zoom); tf * timeline_zoom - timeline.hor_scroll.value < plotw; tf++)
+	{
+		var tx = plotx + tf * timeline_zoom - timeline.hor_scroll.value;
+		if (tx >= plotx && tx < plotx + plotw - 130)
+			draw_box(tx, gy + 19, 1, 4, false, hcldim, .8)
+	}
 	var framefirst = max(0, floor(timeline.hor_scroll.value / timeline_zoom / framestep) * framestep);
 	for (var fr = framefirst; fr * timeline_zoom - timeline.hor_scroll.value < plotw; fr += framestep)
 	{
 		var fx = plotx + fr * timeline_zoom - timeline.hor_scroll.value;
 		if (fx < plotx)
 			continue
-		draw_line_ext(fx, ploty, fx, ploty + ploth, c_border, .35)
-		draw_label(string(fr), fx + 2, gy + 12, fa_left, fa_middle, c_text_tertiary, a_text_tertiary, font_caption)
+		draw_line_ext(fx, ploty, fx, ploty + ploth, hclgrid, .45)
+		draw_label(string(fr), fx + 2, gy + 10, fa_left, fa_middle, hcldim, 1, font_caption)
 	}
-	for (var gyi = 1; gyi < 4; gyi++)
-		draw_line_ext(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, c_border, .35)
-	if (!timeline_graph_normalize)
+	// Value grid with labels down the left of the plot (HCl)
+	if (!timeline_graph_normalize && vmax > vmin)
 	{
-		draw_label(string(round(vmax * 100) / 100), plotx + 4, ploty + 8, fa_left, fa_middle, c_text_tertiary, a_text_tertiary, font_caption)
-		draw_label(string(round(vmin * 100) / 100), plotx + 4, ploty + ploth - 8, fa_left, fa_middle, c_text_tertiary, a_text_tertiary, font_caption)
+		var vstep = power(10, floor(log10(max(0.001, vmax - vmin))));
+		if ((vmax - vmin) / vstep > 8) vstep *= 2;
+		if ((vmax - vmin) / vstep < 3) vstep /= 2;
+		for (var gv = ceil(vmin / vstep) * vstep; gv <= vmax; gv += vstep)
+		{
+			var gyy = ploty + ploth - (gv - vmin) / (vmax - vmin) * ploth;
+			draw_line_ext(plotx, gyy, plotx + plotw, gyy, hclgrid, .8)
+			draw_label(string(round(gv * 100) / 100), plotx + 4, gyy - 7, fa_left, fa_middle, hcldim, 1, font_caption)
+		}
 	}
+	else
+		for (var gyi = 1; gyi < 4; gyi++)
+			draw_line_ext(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, hclgrid, .8)
 
 	// Visible frame window: segments outside it are never sampled
 	var viewframe0 = timeline.hor_scroll.value / timeline_zoom;
@@ -322,8 +391,12 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		var lo2 = timeline_graph_normalize ? chanlo[ci2] : vmin;
 		var hi2 = timeline_graph_normalize ? chanhi[ci2] : vmax;
 		var col = axiscolors[axis];
-		var alpha = tl.selected ? 1 : .45;
+		var chankey = string(tl) + ":" + string(channels[ci2][1]) + ":" + string(axis);
+		var chansel = ds_map_exists(timeline_graph_channel_selected, chankey) && timeline_graph_channel_selected[?chankey];
+		var anychansel = ds_map_size(timeline_graph_channel_selected) > 0;
+		var alpha = (!anychansel || chansel) ? 1 : .35;
 		var prevx = null, prevy = null, prevkf = null, prevv = 0;
+		var firstx = null, firsty = null, lastx = null, lasty = null;
 		for (var k2 = 0; k2 < ds_list_size(tl.keyframe_list); k2++)
 		{
 			var kf = tl.keyframe_list[|k2];
@@ -351,7 +424,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 				}
 				// Bezier handles: selected keyframe's outgoing segment
 				// (ghost handles seed linear 1/3, 2/3) + bezier segments
-				if (prevkf.selected || trans = "bezier")
+				if ((prevkf.selected || trans = "bezier") && (!anychansel || chansel))
 				{
 					var eix = isbez ? prevkf.value[e_value.EASE_IN_X] : 1 / 3;
 					var eiy = isbez ? prevkf.value[e_value.EASE_IN_Y] : 1 / 3;
@@ -363,8 +436,8 @@ function tab_timeline_graph(gx, gy, gw, gh)
 					var h2y = ploty + ploth - ((prevv + (v2 - prevv) * eoy) - lo2) / (hi2 - lo2) * ploth;
 					draw_line_ext(prevx, prevy, h1x, h1y, col, .55 * alpha)
 					draw_line_ext(px, py, h2x, h2y, col, .55 * alpha)
-					draw_box(h1x - 3, h1y - 3, 6, 6, false, c_white, trans = "bezier" ? alpha : .6 * alpha)
-					draw_box(h2x - 3, h2y - 3, 6, 6, false, c_white, trans = "bezier" ? alpha : .6 * alpha)
+					draw_box(h1x - 2, h1y - 2, 5, 5, false, hcltext, trans = "bezier" ? alpha : .6 * alpha)
+					draw_box(h2x - 2, h2y - 2, 5, 5, false, hcltext, trans = "bezier" ? alpha : .6 * alpha)
 					if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx)
 					{
 						if (app_mouse_box(h1x - 6, h1y - 6, 12, 12, "place"))
@@ -382,14 +455,21 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			}
 			if (px >= plotx - 8 && px <= plotx + plotw + 8)
 			{
-				draw_box(px - 3, py - 3, 6, 6, false, kf.selected ? c_accent : col, alpha)
+				draw_box(px - 2, py - 2, 5, 5, false, kf.selected ? hclaccent : col, alpha)
 				if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && app_mouse_box(px - 6, py - 6, 12, 12, "place"))
 				{
 					grabkf = kf; grabtl = tl; grabvid = vid; grabci = ci2; grabhandle = -1
 				}
 			}
+			if (firstx = null) { firstx = px; firsty = py }
+			lastx = px; lasty = py
 			prevx = px; prevy = py; prevkf = kf; prevv = v2
 		}
+		// HCl curves run flat past the first/last key to the plot edge
+		if (firstx != null && firstx > plotx)
+			draw_line_ext(plotx, firsty, min(firstx, plotx + plotw), firsty, col, alpha)
+		if (lastx != null && lastx < plotx + plotw)
+			draw_line_ext(max(lastx, plotx), lasty, plotx + plotw, lasty, col, alpha)
 	}
 
 	// Start a drag: snapshot old values for one undo entry, freeze
@@ -415,6 +495,13 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			[e_value.EASE_OUT_Y, grabkf.value[e_value.EASE_OUT_Y]]
 		]
 		action_tl_keyframe_select_single(grabtl, grabkf)
+		// keep channel selection in sync with grabbed point/handle
+		for (var sci = 0; sci < array_length(channels); sci++)
+			if (channels[sci][0] = grabtl && channels[sci][3] = grabvid)
+			{
+				ds_map_clear(timeline_graph_channel_selected)
+				timeline_graph_channel_selected[?(string(grabtl) + ":" + string(channels[sci][1]) + ":" + string(channels[sci][2]))] = true
+			}
 		if (grabhandle >= 0 && grabkf.value[e_value.TRANSITION] != "bezier")
 		{
 			grabkf.value[e_value.TRANSITION] = "bezier"
@@ -476,10 +563,53 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		}
 	}
 
+	if (timeline_graph_auto_pending)
+	{
+		timeline_graph_auto_pending = false
+		for (var aci = 0; aci < array_length(channels); aci++)
+		{
+			var atl = channels[aci][0];
+			var avid = channels[aci][3];
+			var akey = string(atl) + ":" + string(channels[aci][1]) + ":" + string(channels[aci][2]);
+			if (!(ds_map_exists(timeline_graph_channel_selected, akey) && timeline_graph_channel_selected[?akey]))
+				continue
+			var nk = ds_list_size(atl.keyframe_list);
+			for (var ak = 0; ak < nk - 1; ak++)
+			{
+				var akf = atl.keyframe_list[|ak];
+				var akf1 = atl.keyframe_list[|ak + 1];
+				if (!is_real(akf.value[avid]) || !is_real(akf1.value[avid]))
+					continue
+				var dv = akf1.value[avid] - akf.value[avid];
+				akf.value[e_value.TRANSITION] = "bezier"
+				akf.value[e_value.EASE_IN_X] = 1 / 3
+				akf.value[e_value.EASE_OUT_X] = 2 / 3
+				// Auto clamped: flat ends when direction reverses
+				var slopein = 1;
+				var slopeout = 1;
+				if (ak > 0 && is_real(atl.keyframe_list[|ak - 1].value[avid]))
+					slopein = sign(dv) = sign(akf.value[avid] - atl.keyframe_list[|ak - 1].value[avid]) ? 1 : 0;
+				if (ak + 2 < nk && is_real(atl.keyframe_list[|ak + 2].value[avid]))
+					slopeout = sign(dv) = sign(atl.keyframe_list[|ak + 2].value[avid] - akf1.value[avid]) ? 1 : 0;
+				akf.value[e_value.EASE_IN_Y] = slopein / 3
+				akf.value[e_value.EASE_OUT_Y] = 1 - slopeout / 3
+			}
+			with (atl) tl_update_values()
+		}
+		project_changed = true
+		render_samples = -1
+	}
+
 	// Playhead + click ruler to move marker
 	var mx = plotx + timeline_marker * timeline_zoom - timeline.hor_scroll.value;
 	if (mx >= plotx && mx <= plotx + plotw)
-		draw_box(mx, ploty, 2, ploth, false, c_accent, 1)
+	{
+		draw_box(mx, gy + 16, 2, gh - 16, false, hclaccent, 1)
+		draw_box(mx - 3, gy + 12, 8, 6, false, hclaccent, 1)
+	}
+	// Cyan timeline range bar along the bottom (HCl)
+	var rangew = timeline_length > 0 ? clamp(timeline_length * timeline_zoom, 0, plotw) : plotw;
+	draw_box(plotx, gy + gh - 5, rangew, 5, false, hclaccent, .9)
 	if (content_mouseon && mouse_left_pressed && timeline_graph_drag_kf = null && app_mouse_box(plotx, gy, max(10, plotw - 110), 24, "place"))
 	{
 		timeline_marker = max(0, round((mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom))

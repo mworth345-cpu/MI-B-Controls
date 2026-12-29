@@ -75,7 +75,7 @@ function app_startup_interface_timeline()
 	
 	// Graph editor state (fresh build)
 	timeline_graph_show = false
-	timeline_graph_normalize = true // independent per-channel ranges
+	timeline_graph_normalize = false // HCl video: shared value axis; toggle for independent
 	timeline_graph_fullscreen = false
 	timeline_graph_pan_v = 0
 	timeline_graph_chan_scroll = 0
@@ -87,6 +87,9 @@ function app_startup_interface_timeline()
 	timeline_graph_group_open = ds_map_create()
 	timeline_graph_group_visible = ds_map_create()
 	timeline_graph_channel_visible = ds_map_create()
+	timeline_graph_channel_selected = ds_map_create() // HCl: click X/Y/Z row
+	timeline_graph_channel_pinned = ds_map_create()
+	timeline_graph_auto_pending = false
 	timeline_graph_drag_kf = null
 	timeline_graph_drag_tl = null
 	timeline_graph_drag_vid = null
