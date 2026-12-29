@@ -2018,3 +2018,16 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
 - Proof: tools/v69_mirror_functioning_sim.py ALL PASS;
   v58/v59/v33 mirror sims updated, ALL PASS. Not
   GUI-verified, not compiled.
+
+## v70 constraint offset display (code only)
+- Brooks 2026-12-29: a freshly loaded object showed -1000
+  constraint offsets until reselected; wanted 0 shown and no
+  other functionality change. Files saved while the v67
+  offset-default bug was live carry explicit -1000 Copy
+  Scale/Bend, Look-at and Bend IK offsets in default_values
+  and inheriting keyframes.
+- Fix: project_load_timeline resets exactly -1000 in those
+  four offset groups to 0 on load (defaults + keyframes).
+  Copy Position/Rotation offsets and Limit values untouched.
+- Proof: tools/v70_constraint_offset_display_sim.py and
+  v67 sim ALL PASS. Not GUI-verified, not compiled.

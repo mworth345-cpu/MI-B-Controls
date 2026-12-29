@@ -161,6 +161,22 @@ function project_load_timeline(map)
 					ds_list_add(keyframe_list, keyframe_array[i])
 		}
 		
+		// v70: files saved while the offset-default bug was live
+		// carry explicit -1000 Copy Scale/Bend, Look-at and Bend IK
+		// offsets in default_values (and keyframes inheriting them),
+		// so a freshly loaded object showed -1000 until reselected.
+		// Show 0 instead; nothing else changes.
+		var _offset_bases = [e_value.COPY_SCALE_OFFSET_X, e_value.COPY_BEND_OFFSET_X, e_value.LOOK_AT_OFFSET_X, e_value.BEND_IK_OFFSET_X];
+		for (var b = 0; b < array_length(_offset_bases); b++)
+			for (var j = X; j <= Z; j++)
+			{
+				if (value_default[_offset_bases[b] + j] = -1000)
+					value_default[_offset_bases[b] + j] = 0
+				for (var k = 0; k < ds_list_size(keyframe_list); k++)
+					if (keyframe_list[|k].value[_offset_bases[b] + j] = -1000)
+						keyframe_list[|k].value[_offset_bases[b] + j] = 0
+			}
+		
 		parent = value_get_save_id(map[?"parent"], parent)
 		parent_tree_index = value_get_real(map[?"parent_tree_index"], null)
 		
