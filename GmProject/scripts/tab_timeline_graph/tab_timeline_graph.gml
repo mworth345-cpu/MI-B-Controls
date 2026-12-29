@@ -541,8 +541,23 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 	}
 	else
-		for (var gyi = 1; gyi < 4; gyi++)
-			graph_draw_line_clipped(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, plotx, ploty, plotw, ploth, ggrid, .26)
+	{
+		// Normalize: every channel is fitted to its own range,
+		// so the shared left axis is the normalized 0..1 scale
+		// (0 at the bottom, 1 at the top), not raw values.
+		// Pan/Y-scale shift/stretch that scale, so each label
+		// shows the normalized value at its grid line: at the
+		// default pan/scale these read exactly 0, .25, .5, .75, 1.
+		for (var gyi = 0; gyi <= 4; gyi++)
+		{
+			var gyy2 = ploty + ploth - ploth * gyi / 4;
+			if (gyi > 0 && gyi < 4)
+				graph_draw_line_clipped(plotx, gyy2, plotx + plotw, gyy2, plotx, ploty, plotw, ploth, ggrid, .26)
+			var gnorm = 0.5 + (timeline_graph_pan_v + gyi / 4 - 0.5) * timeline_graph_scale_v;
+			if (abs(gnorm) < 0.005) gnorm = 0
+			vallabels[array_length(vallabels)] = [string(round(gnorm * 100) / 100), gyy2]
+		}
+	}
 
 	// Visible frame window (viewframe0/1, kfstart/kfend) was
 	// worked out with the channel build above: segments and

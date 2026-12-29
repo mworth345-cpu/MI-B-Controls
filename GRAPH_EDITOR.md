@@ -253,3 +253,13 @@ still only pans. Fit resets pan and Y scale. Works on the
 shared axis and per-channel Normalize ranges. Sims ALL PASS
 including cursor-value fixed at five heights both directions,
 inverse notches restore, and scale clamps.
+
+Normalize axis pass (Brooks: hitting Normalize showed no
+numbers on the left): the Normalize branch drew quarter grid
+lines but never added value labels. It now labels the left
+axis with the normalized scale, 0 at the bottom to 1 at the
+top in quarter steps (0, .25, .5, .75, 1 at default pan/scale);
+pan and Shift+wheel Y-scale shift/stretch the labels with the
+grid, so each number is the normalized value at its line.
+Sims ALL PASS, not compiled; Brooks is collecting more bugs,
+his editor check is the finish line.

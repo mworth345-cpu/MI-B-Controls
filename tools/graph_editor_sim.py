@@ -562,5 +562,16 @@ check('shift wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'cla
 check('shift wheel no longer horizontal', 'timeline.hor_scroll.value_goal += mouse_wheel * 120' not in gml)
 check('y scale applied shared+channels', 'var panrange = (vmax - vmin) * timeline_graph_scale_v;' in gml and '(chanhi[pci] - chanlo[pci]) * timeline_graph_scale_v' in gml)
 check('fit resets y scale', 'timeline_graph_scale_v = 1' in gml and 'timeline_graph_scale_v = 1' in startup)
+# ---- Normalize left axis reads 0..1 ----
+# Bug (Brooks): hitting Normalize drew quarter grid lines but
+# no numbers at all on the left. Each channel is fitted to
+# its own range, so the shared axis is normalized: 0 bottom,
+# 1 top. Pan/Y-scale shift/stretch it, labels follow.
+def norm_label(gyi, pan=0, scale=1):
+    return round((0.5 + (pan + gyi/4 - 0.5) * scale) * 100) / 100
+check('normalize labels 0 to 1', [norm_label(i) for i in range(5)] == [0, .25, .5, .75, 1])
+check('normalize labels pan shifts', [norm_label(i, pan=.5) for i in range(5)] == [.5, .75, 1, 1.25, 1.5])
+check('normalize labels scale stretches', [norm_label(i, scale=2) for i in range(5)] == [-.5, 0, .5, 1, 1.5])
+check('normalize labels source', 'for (var gyi = 0; gyi <= 4; gyi++)' in gml and 'var gnorm = 0.5 + (timeline_graph_pan_v + gyi / 4 - 0.5) * timeline_graph_scale_v;' in gml and 'vallabels[array_length(vallabels)] = [string(round(gnorm * 100) / 100), gyy2]' in gml)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)
