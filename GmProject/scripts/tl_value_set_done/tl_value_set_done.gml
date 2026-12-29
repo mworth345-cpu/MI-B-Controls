@@ -47,15 +47,15 @@ function tl_value_set_done()
 			else
 			{
 				var pruned = graph_curve_prune_redundant(tl, kf, affected);
-				for (var pi = 0; pi < array_length(pruned); pi += 2)
+				for (var pidx = 0; pidx < array_length(pruned); pidx += 2)
 				{
 					var slot = history_data.par_set_amount;
-					history_data.value[slot] = pruned[pi]
+					history_data.value[slot] = pruned[pidx]
 					for (var k2 = 0; k2 < history_data.kf_set_amount; k2++)
 					{
 						var otherkf = save_id_find(history_data.kf_set_tl_save_id[k2]).keyframe_list[|history_data.kf_set_index[k2]];
-						history_data.kf_set_old_value[k2, slot] = (k2 = k) ? pruned[pi + 1] : otherkf.value[pruned[pi]]
-						history_data.kf_set_new_value[k2, slot] = otherkf.value[pruned[pi]]
+						history_data.kf_set_old_value[k2, slot] = (k2 = k) ? pruned[pidx + 1] : otherkf.value[pruned[pidx]]
+						history_data.kf_set_new_value[k2, slot] = otherkf.value[pruned[pidx]]
 					}
 					history_data.par_set_amount++
 				}

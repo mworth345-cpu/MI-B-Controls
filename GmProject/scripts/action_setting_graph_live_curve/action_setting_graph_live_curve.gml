@@ -1,7 +1,7 @@
-/// action_setting_graph_live_curve(live)
-/// @arg live
+/// action_setting_graph_live_curve(liveval)
+/// @arg liveval
 
-function action_setting_graph_live_curve(live)
+function action_setting_graph_live_curve(liveval)
 {
-	setting_graph_live_curve = live
+	setting_graph_live_curve = liveval
 }
