@@ -223,6 +223,10 @@ function tl_event_create()
 	ik_chain_owner = null
 	ik_chain_prev_joints = []
 	copy_cached_targets = null // v72: cached 13 constraint targets
+	driver_eval_pos_x = 0; driver_eval_pos_y = 0; driver_eval_pos_z = 0 // v75 playback cache fields
+	driver_eval_rot_x = 0; driver_eval_rot_y = 0; driver_eval_rot_z = 0
+	driver_eval_sca_x = 1; driver_eval_sca_y = 1; driver_eval_sca_z = 1
+	bend_pre_copy_x = 0; bend_pre_copy_y = 0; bend_pre_copy_z = 0
 	
 	tl_update_path()
 }

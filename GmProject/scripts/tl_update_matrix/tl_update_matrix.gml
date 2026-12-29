@@ -875,6 +875,15 @@ function copy_constraint_mark_descendants(tl)
 function scene_edit_invalidate()
 {
 	app.scene_edit_revision++
+	// v75: any edit throws the playback loop cache away, so a
+	// stale pose can never be served. Cheap when already empty
+	// (dragging calls this per value set).
+	if (app.playback_cache_map != null && ds_map_size(app.playback_cache_map) > 0)
+	{
+		ds_map_destroy(app.playback_cache_map)
+		app.playback_cache_map = null
+		app.playback_cache_order = []
+	}
 }
 
 function copy_constraint_is_target_value(vid)

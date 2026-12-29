@@ -17,6 +17,14 @@ function app_update_animate()
 	project_ik_part_array = [] // If null, will generate in tl_update_matrix
 	project_inherit_pose_array = []
 	
+	// v75 (Brooks): playback loop cache. Restore before the
+	// timeline loop so lights/world_pos read this frame's pose;
+	// values still update live below, only the matrix/constraint
+	// maths is skipped on a hit.
+	var playback_cache_hit = false;
+	if (updatevalues)
+		playback_cache_hit = playback_cache_restore(timeline_marker)
+	
 	// Update background time
 	background_time_prev = background_time
 	background_time = (timeline_marker / project_tempo) * 60
@@ -104,10 +112,15 @@ function app_update_animate()
 		}
 	}
 	
-	if (updatevalues)
+	if (updatevalues && !playback_cache_hit)
 		tl_update_matrix()
+	if (playback_cache_hit)
+		with (obj_timeline)
+			update_matrix = false // v75: values loop re-dirtied, pose already restored
 	
-	// Update paths
+	// Update paths (skipped on cache hit: path tables from the
+	// first loop stand, any path edit cleared the cache)
+	if (!playback_cache_hit)
 	for (var i = 0; i < array_length(project_path_tl_array); i++)
 	{
 		with (project_path_tl_array[i])
@@ -121,14 +134,19 @@ function app_update_animate()
 	}
 	
 	// Update timelines with path transform
+	if (!playback_cache_hit)
 	for (var i = 0; i < array_length(project_use_path_tl_array); i++)
 		project_use_path_tl_array[i].update_matrix = true
 	
-	if (array_length(project_use_path_tl_array) > 0)
+	if (!playback_cache_hit && array_length(project_use_path_tl_array) > 0)
 	{
 		with (app)
 			tl_update_matrix(true)
 	}
+	
+	// v75: remember this frame for the next loop.
+	if (updatevalues && !playback_cache_hit)
+		playback_cache_store(timeline_marker)
 	
 	// Clear cached IK tl IDs (In case of removal, etc. tl_update_matrix will re-generate)
 	project_ik_part_array = null
@@ -246,4 +264,149 @@ function app_update_animate()
 	}
 	
 	history_resource_update = false
+}
+
+/// playback_cache_eligible()
+/// @desc v75 (Brooks): constraints cached for playback (loop
+/// cache). Only while playing with frame snap on, in the
+/// editor (never export/render), nothing busy/dragging, and
+/// only when the scene actually has constraints (otherwise
+/// there is no constraint maths to save). Fractional frames
+/// (snap off) are not cached. Particles/audio/camera effects
+/// keep running live in app_update_animate either way.
+function playback_cache_eligible()
+{
+	if (!timeline_playing || !setting_timeline_frame_snap)
+		return false
+	if (window_busy != "" || window_state = "export_movie" || window_state = "export_image")
+		return false
+	if (bake_transform_evaluating || timeline_length <= 0)
+		return false
+	if (array_length(copy_constrained_list) = 0)
+		return false
+	// Animated camera zoom writes values during playback;
+	// serve those frames live instead of from cache.
+	for (var i = 0; i < ds_list_size(project_timeline_list); i++)
+		if (project_timeline_list[|i].cam_goalzoom != null)
+			return false
+	return true
+}
+
+/// playback_cache_copy_array(arr)
+/// @desc Copy a 1d array, or pass null/non-array through.
+/// Matrices are mutated in place in places (matrix[MAT_X] +=),
+/// so cache entries and restores must never share arrays.
+function playback_cache_copy_array(arr)
+{
+	if (!is_array(arr))
+		return arr
+	return array_copy_1d(arr)
+}
+
+/// playback_cache_restore(frame)
+/// @desc If this exact frame was already evaluated since the
+/// last edit, restore every timeline's final derived pose
+/// (matrices, world pos, inherited values incl. final bend,
+/// driver finals, IK joints, IK Chain deltas) and return
+/// true so app_update_animate skips tl_update_matrix (the
+/// constraint maths) for this frame. Bend shape buffers are
+/// refreshed from the restored bend. Values themselves were
+/// still updated live by tl_update_values.
+function playback_cache_restore(frame)
+{
+	if (!playback_cache_eligible() || playback_cache_map = null)
+		return false
+	var key = string(frame);
+	if (!ds_map_exists(playback_cache_map, key))
+	{
+		playback_cache_misses++
+		return false
+	}
+	var entry = playback_cache_map[?key];
+	if (!is_array(entry) || array_length(entry) != ds_list_size(project_timeline_list))
+		return false
+	for (var i = 0; i < array_length(entry); i++)
+	{
+		var tl = project_timeline_list[|i];
+		var e = entry[i];
+		tl.matrix = playback_cache_copy_array(e[0])
+		tl.matrix_render = playback_cache_copy_array(e[1])
+		tl.matrix_parent = playback_cache_copy_array(e[2])
+		tl.matrix_local = playback_cache_copy_array(e[3])
+		tl.matrix_parent_pre_ik = playback_cache_copy_array(e[4])
+		tl.world_pos = playback_cache_copy_array(e[5])
+		tl.world_pos_rotate = playback_cache_copy_array(e[6])
+		tl.value_inherit = playback_cache_copy_array(e[7])
+		tl.colors_ext = e[8]
+		tl.driver_eval_pos_x = e[9]; tl.driver_eval_pos_y = e[10]; tl.driver_eval_pos_z = e[11]
+		tl.driver_eval_rot_x = e[12]; tl.driver_eval_rot_y = e[13]; tl.driver_eval_rot_z = e[14]
+		tl.driver_eval_sca_x = e[15]; tl.driver_eval_sca_y = e[16]; tl.driver_eval_sca_z = e[17]
+		tl.bend_pre_copy_x = e[18]; tl.bend_pre_copy_y = e[19]; tl.bend_pre_copy_z = e[20]
+		tl.part_joint_bend_angle = e[21]
+		tl.part_joints_pos = playback_cache_copy_array(e[22])
+		tl.part_joints_matrix = []
+		for (var j = 0; j < array_length(e[23]); j++)
+			tl.part_joints_matrix[j] = playback_cache_copy_array(e[23][j])
+		tl.part_joints_bone_matrix = []
+		for (var j = 0; j < array_length(e[24]); j++)
+			tl.part_joints_bone_matrix[j] = playback_cache_copy_array(e[24][j])
+		tl.ik_chain_delta_mat = playback_cache_copy_array(e[25])
+		tl.ik_chain_bend_delta = playback_cache_copy_array(e[26])
+		tl.ik_chain_authored_mat = playback_cache_copy_array(e[27])
+		tl.ik_chain_total_mat = playback_cache_copy_array(e[28])
+		tl.ik_target_pos = playback_cache_copy_array(e[29])
+		tl.ik_target_angle_pos = playback_cache_copy_array(e[30])
+		tl.ik_matrix_prev = playback_cache_copy_array(e[31])
+		tl.update_matrix = false
+		with (tl)
+			tl_update_model_shape_bend()
+	}
+	playback_cache_hits++
+	return true
+}
+
+/// playback_cache_store(frame)
+/// @desc Remember this frame's final pose after a live
+/// evaluation. First loop fills the cache at today's speed;
+/// later loops restore. Memory capped by total timeline
+/// entries (oldest frames evicted first), fine on 4 GB.
+function playback_cache_store(frame)
+{
+	if (!playback_cache_eligible())
+		return 0
+	var amount = ds_list_size(project_timeline_list);
+	if (amount = 0)
+		return 0
+	if (playback_cache_map = null)
+		playback_cache_map = ds_map_create()
+	var key = string(frame);
+	var isnew = !ds_map_exists(playback_cache_map, key);
+	if (isnew)
+	{
+		var cap = clamp(floor(60000 / amount), 60, 1200);
+		while (array_length(playback_cache_order) >= cap)
+		{
+			ds_map_delete(playback_cache_map, playback_cache_order[0])
+			var rest = [];
+			for (var i = 1; i < array_length(playback_cache_order); i++)
+				rest[array_length(rest)] = playback_cache_order[i]
+			playback_cache_order = rest
+			playback_cache_evictions++
+		}
+		playback_cache_order[array_length(playback_cache_order)] = key
+	}
+	var entry = [];
+	for (var i = 0; i < amount; i++)
+	{
+		var tl = project_timeline_list[|i];
+		var joints = [];
+		for (var j = 0; j < array_length(tl.part_joints_matrix); j++)
+			joints[j] = playback_cache_copy_array(tl.part_joints_matrix[j])
+		var bones = [];
+		for (var j = 0; j < array_length(tl.part_joints_bone_matrix); j++)
+			bones[j] = playback_cache_copy_array(tl.part_joints_bone_matrix[j])
+		entry[i] = [playback_cache_copy_array(tl.matrix), playback_cache_copy_array(tl.matrix_render), playback_cache_copy_array(tl.matrix_parent), playback_cache_copy_array(tl.matrix_local), playback_cache_copy_array(tl.matrix_parent_pre_ik), playback_cache_copy_array(tl.world_pos), playback_cache_copy_array(tl.world_pos_rotate), playback_cache_copy_array(tl.value_inherit), tl.colors_ext, tl.driver_eval_pos_x, tl.driver_eval_pos_y, tl.driver_eval_pos_z, tl.driver_eval_rot_x, tl.driver_eval_rot_y, tl.driver_eval_rot_z, tl.driver_eval_sca_x, tl.driver_eval_sca_y, tl.driver_eval_sca_z, tl.bend_pre_copy_x, tl.bend_pre_copy_y, tl.bend_pre_copy_z, tl.part_joint_bend_angle, playback_cache_copy_array(tl.part_joints_pos), joints, bones, playback_cache_copy_array(tl.ik_chain_delta_mat), playback_cache_copy_array(tl.ik_chain_bend_delta), playback_cache_copy_array(tl.ik_chain_authored_mat), playback_cache_copy_array(tl.ik_chain_total_mat), playback_cache_copy_array(tl.ik_target_pos), playback_cache_copy_array(tl.ik_target_angle_pos), playback_cache_copy_array(tl.ik_matrix_prev)]
+	}
+	playback_cache_map[?key] = entry
+	playback_cache_stores++
 }

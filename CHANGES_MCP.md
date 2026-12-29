@@ -2113,3 +2113,33 @@ tools/copy_constraint_undo_sim.py ALL PASS. NOT compiled.
   scrub frames = 1 rebuild/resample/tag scan, edit rebuilds
   once, random edit/scrub never serves stale signature).
   Not GUI-verified, not compiled.
+
+## v75 playback loop cache for constraints (code only)
+- Brooks 2026-12-29 approved building both motion path
+  optimisation (v74) and constraints cache. This is the loop
+  cache from the plan he was shown; no precompute step.
+- While playing with frame snap on, each evaluated frame's
+  final pose is remembered (matrices, world pos, inherited
+  values incl. final bend, driver finals, native IK joints,
+  IK Chain deltas, per timeline). First loop plays at
+  today's speed and fills the cache; later loops restore the
+  pose and skip tl_update_matrix, so Copy/Bend IK/IK Chain/
+  Driver/Limit maths is not redone per loop. Bend shape
+  buffers refresh from the restored bend.
+- Any edit clears the cache via scene_edit_invalidate (v74):
+  value sets, history actions incl. undo/redo, timeline list
+  rebuilds, keyframe removes, project reset. Editing while
+  paused stays live and exact. Particles, audio and camera
+  effects keep running live; values still update live on a
+  hit, only matrix/constraint evaluation is skipped.
+- Gates: playing only (scrubbing not cached), frame snap on
+  (fractional frames not cached), editor only (export/render
+  untouched), nothing busy/dragging, scene has constraints,
+  no animated camera zoom. Memory capped by total timeline
+  entries (60000, oldest frames evicted first).
+- Counters: hits/misses/stores/evictions, internal only.
+- Proof: tools/v75_playback_loop_cache_sim.py ALL PASS
+  (loop1 live, loops 2-3 hit, edit clears, cap evicts);
+  v65/v66/v68/v71/v72/v74 sims ALL PASS. Not GUI-verified,
+  not compiled. Brooks editor check: loop a constrained rig
+  and compare FPS/poses loop 1 vs loop 2, edit mid-loop.

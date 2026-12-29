@@ -83,6 +83,12 @@ function app_startup_interface_views()
 	motion_path_perf_samples = 0
 	motion_path_perf_sample_ms = 0
 	scene_edit_revision = 0 // v74/v75: bumped by edits, never by playback/scrubbing
+	playback_cache_map = null // v75: frame -> final pose entry (loop cache)
+	playback_cache_order = [] // v75: oldest-first keys for eviction
+	playback_cache_hits = 0 // v75 measure only
+	playback_cache_misses = 0
+	playback_cache_stores = 0
+	playback_cache_evictions = 0
 	view_control_edit = null
 	view_control_edit_view = null
 	view_control_vec = vec2(0, 0)
