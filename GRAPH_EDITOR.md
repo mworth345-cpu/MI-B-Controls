@@ -158,3 +158,28 @@ select it does not snap its value to the mouse. Sims ALL
 PASS including nearest-overlap, point-vs-handle, radius and
 no-snap checks. Not compiled; Brooks's editor check is the
 finish line.
+
+Eye cascade + performance pass (Brooks screenshot: Position eye
+closed but X/Y eyes still open; then "also graph performance"):
+a category eye now closes/opens its X/Y/Z channel eyes with it,
+and opening a channel eye opens its category eye, so no open eye
+sits under a closed one. Performance, no behaviour change:
+animated detection + value ranges for all 12 channels come from
+one pass over the selected object's keyframes (was a full scan
+per channel for animated plus another per visible channel for
+ranges, every frame); the curve loop binary-searches the visible
+keyframe window and only visits those keys plus one neighbour
+each side (was every key, every channel, every frame); linear
+and flat inherit segments draw as one line instead of 2-20
+sampled steps; the shared stock ease of a segment is sampled
+once and reused by all inherit channels (guarded to segments
+starting at the immediate predecessor key); custom segments
+fetch handles once per segment instead of per sample, and the
+cubic solver uses Newton steps inside a bisection bracket
+(typically under 8 iterations, was a fixed 24; this also speeds
+playback of custom channels). Sims ALL PASS including
+single-pass equivalence on random data, window indices
+(inside/before/after/gap/edges), Newton vs 60-step bisection on
+300 random handle sets, and eye cascade both ways. Not compiled;
+Brooks's editor check is the finish line (category eye closes
+X/Y/Z eyes; scrub a long animation zoomed in and compare FPS).

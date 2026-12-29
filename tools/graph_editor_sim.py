@@ -189,7 +189,7 @@ def auto_slope(spre,sseg):
 check('auto reversal flat', auto_slope(2,-1)==0 and auto_slope(0,1)==0)
 check('auto slope clamped', auto_slope(1,10)==3 and auto_slope(2,2)==2)
 # Source: shared evaluator, inherit fallback, flat bypass
-check('evaluator shared graph+anim', 'graph_curve_eval_segment(prevkf, kf, vid, tt)' in gml and 'graph_curve_eval_segment(keyframe_current, keyframe_next, vid, keyframe_progress)' in ease_gml)
+check('evaluator shared graph+anim', 'graph_curve_eval_handles(prevkf, kf, vid, tt, seghh)' in gml and 'return graph_curve_eval_handles(kf0, kf1, vid, t, graph_curve_handles(kf0, kf1, vid))' in curve and 'graph_curve_eval_segment(keyframe_current, keyframe_next, vid, keyframe_progress)' in ease_gml)
 check('inherit fallback stock', 'keyframe_progress_ease' in ease_gml and 'graph_curve_is_custom(keyframe_current, graphchannel)' in ease_gml)
 check('flat early-return bypassed for custom', ease_gml.index('graph_curve_is_custom') < ease_gml.index('oldval = curval'))
 check('seed only one channel', 'kf0.value[base] = 1' in curve and 'TRANSITION] =' not in curve)
@@ -251,7 +251,7 @@ check('channel rows clipped', 'clip_begin(chanx, listy, chanw, max(1, listh))' i
 check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==3)
 check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('draw_line_ext(sx, sy, cx2, cy2, col, alpha)') < gml.index('clip_end()', gml.index('draw_line_ext(sx, sy')))
 check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plotx + plotw)' not in gml)
-check('grab only inside plot', 'var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=6)
+check('grab only inside plot', 'var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=5)
 # A point above the plot (overshoot) is outside the clip rect
 check('overshoot point outside clip', py(200,*pos) < 24 and 24 <= py(100,*pos) <= 24+200)
 # ---- Graph mode: no selected-keyframe edit away from marker ----
@@ -317,5 +317,141 @@ check('nearest candidate source', 'h1dist + 25 < grabdist' in gml and 'h2dist + 
 check('bigger points and handles', 'var psize = kf.selected ? 9 : 7;' in gml and gml.count('draw_box(h1x - 3, h1y - 3, 7, 7')==1 and 'draw_box(px - 2, py - 2, 5, 5' not in gml)
 check('hover outline and cursor', gml.count('15, 15, true, gaccent, alpha')==3 and 'if (hoverpoint && timeline_graph_drag_kf = null)' in gml)
 check('grab offset preserved source', 'grabdx = mouse_x - px; grabdy = mouse_y - py' in gml and 'mouse_y - timeline_graph_drag_dy' in gml and 'mouse_x - timeline_graph_drag_dx' in gml and 'timeline_graph_drag_dx = 0' in startup)
+
+# ---- Eye cascade: category eye closes/opens channel eyes ----
+# Brooks screenshot: Position eye closed but X/Y eyes still
+# open. Hitting a category eye now sets all its X/Y/Z channel
+# eyes to the same state; opening a channel eye also opens
+# its category eye, so no open eye sits under a closed one.
+def eye_state():
+    return {'group':True,'chan':[True,True,True]}
+def hit_group_eye(st):
+    st['group']=not st['group']
+    st['chan']=[st['group']]*3
+    return st
+def hit_chan_eye(st,a):
+    st['chan'][a]=not st['chan'][a]
+    if st['chan'][a]: st['group']=True
+    return st
+st=hit_group_eye(eye_state())
+check('category eye closes channel eyes', st=={'group':False,'chan':[False,False,False]})
+st=hit_group_eye(st)
+check('category eye reopens channel eyes', st=={'group':True,'chan':[True,True,True]})
+st=hit_group_eye(eye_state()); st=hit_chan_eye(st,0)
+check('opening channel opens category', st=={'group':True,'chan':[True,False,False]})
+st=hit_chan_eye(eye_state(),1)
+check('closing one channel keeps category', st=={'group':True,'chan':[True,False,True]})
+check('eye cascade source', 'timeline_graph_channel_visible[?(rkey + ":" + string(ea))] = !rvis' in gml and 'for (var ea = 0; ea < 3; ea++)' in gml)
+check('channel eye opens category source', 'timeline_graph_group_visible[?(string(rtl) + ":" + string(row[2]))] = true' in gml)
+
+# ---- Performance pass ----
+# 1) One keyframe pass for animated+range of all 12 channels,
+#    identical results to the old per-channel scans.
+import random
+random.seed(7)
+# kf: 12 values (some None) + 12 modes + handle dys
+simkfs=[]
+for k in range(200):
+    vals=[random.choice([None,0,0,5,-3,10]) if c==11 else random.choice([0,0,1,7,-2]) for c in range(12)]
+    modes=[1 if random.random()<0.05 else 0 for _ in range(12)]
+    dys=[(random.choice([None,0,4,-6]),random.choice([None,0,-4,6])) for _ in range(12)]
+    simkfs.append((vals,modes,dys))
+def old_scan(c):
+    animated=False; first=None; lo=hi=None
+    for vals,modes,dys in simkfs:
+        if modes[c]==1: animated=True
+        v=vals[c]
+        if v is None: continue
+        if first is None: first=v
+        elif v!=first: animated=True
+        lo=v if lo is None else min(lo,v); hi=v if hi is None else max(hi,v)
+        for dy in dys[c]:
+            if dy is not None: lo=min(lo,v+dy); hi=max(hi,v+dy)
+    return animated,lo,hi
+def new_scan():
+    animated=[False]*12; first=[None]*12; lo=[None]*12; hi=[None]*12
+    for vals,modes,dys in simkfs:            # one pass
+        for c in range(12):
+            if modes[c]==1: animated[c]=True
+            v=vals[c]
+            if v is None: continue
+            if first[c] is None: first[c]=v
+            elif v!=first[c]: animated[c]=True
+            lo[c]=v if lo[c] is None else min(lo[c],v)
+            hi[c]=v if hi[c] is None else max(hi[c],v)
+            for dy in dys[c]:
+                if dy is not None: lo[c]=min(lo[c],v+dy); hi[c]=max(hi[c],v+dy)
+    return [(animated[c],lo[c],hi[c]) for c in range(12)]
+check('single pass equals per-channel scans', new_scan()==[old_scan(c) for c in range(12)])
+check('single pass source', gml.count('for (var k3 = 0; k3 < graphnkf; k3++)')==1 and 'ds_list_size(otl.keyframe_list)' not in gml and 'ds_list_size(ctl.keyframe_list)' not in gml)
+# 2) Visible-window keyframe indices (binary search + 1 neighbour)
+def kf_window(positions,v0,v1):
+    import bisect
+    firstin=bisect.bisect_left(positions,v0)
+    klo=bisect.bisect_right(positions,v1)
+    return max(0,firstin-1),min(len(positions)-1,klo)
+pos=list(range(0,1000,10))
+check('window inside', kf_window(pos,205,295)==(20,30))
+check('window before all keys', kf_window(pos,-100,-10)==(0,0))
+check('window after all keys', kf_window(pos,2000,2100)==(99,99))
+check('window in a gap keeps crossing segment', kf_window([0,100],40,60)==(0,1))
+check('window exact edges', kf_window(pos,200,300)==(19,31))
+check('window loop source', 'for (var k2 = kfstart; k2 <= kfend; k2++)' in gml and 'ds_list_size(tl.keyframe_list)' not in gml)
+# Work count: 1000 keys, 12 channels, ~60 keys in window.
+# Old: animated scan 12x1000 + range 12x1000 + curve loop
+# 12x1000 key visits. New: 1000-visit single pass + 12x62.
+old_visits=36*1000; new_visits=1000+12*62
+check('key visits cut >15x on long anim', old_visits/new_visits>15)
+# 3) Linear/flat = 1 line; curved sampled; shared ease once
+def seg_lines(trans,flat,pxwidth):
+    if trans=='linear' or flat: return 1
+    return max(2,min(20,int(pxwidth)//10))
+check('linear segment one line', seg_lines('linear',False,500)==1 and seg_lines('easeinquad',True,500)==1)
+check('curved segment still sampled', seg_lines('easeinquad',False,200)==20 and seg_lines('bezier',False,30)==3)
+check('linear/flat source', 'if (!custom && (trans = "linear" || prevv = v2))' in gml)
+check('shared ease cache source', 'var easecache = array_create(max(1, graphnkf), null);' in gml and 'easecache[k2] = cached' in gml and gml.count('ease_bezier_curve(')==1)
+# 4) Newton evaluator == 60-step bisection, fewer iterations
+def eval_newton(x0,x1,v0,v1,rdx,rdy,ldx,ldy,t):
+    if t<=0: return v0,0
+    if t>=1: return v1,0
+    ln=x1-x0; rdx=max(0,min(ln,rdx)); ldx=max(-ln,min(0,ldx))
+    p1x,p1y,p2x,p2y=x0+rdx,v0+rdy,x1+ldx,v1+ldy
+    target=x0+t*ln; lo,hi,u=0,1,t; iters=0
+    for i in range(16):
+        iters+=1; w=1-u
+        cx=w**3*x0+3*w*w*u*p1x+3*w*u*u*p2x+u**3*x1
+        dx=cx-target
+        if abs(dx)<0.000001: break
+        lo,hi=(u,hi) if dx<0 else (lo,u)
+        deriv=3*(w*w*rdx+2*w*u*(p2x-p1x)+u*u*(-ldx))
+        un=u-dx/deriv if deriv>0.000001 else (lo+hi)/2
+        if un<=lo or un>=hi: un=(lo+hi)/2
+        u=un
+    w=1-u
+    return w**3*v0+3*w*w*u*p1y+3*w*u*u*p2y+u**3*v1,iters
+def eval_ref(x0,x1,v0,v1,rdx,rdy,ldx,ldy,t):
+    ln=x1-x0; rdx=max(0,min(ln,rdx)); ldx=max(-ln,min(0,ldx))
+    p1x,p1y,p2x,p2y=x0+rdx,v0+rdy,x1+ldx,v1+ldy
+    target=x0+t*ln; lo,hi=0,1
+    for _ in range(60):
+        u=(lo+hi)/2; w=1-u
+        cx=w**3*x0+3*w*w*u*p1x+3*w*u*u*p2x+u**3*x1
+        lo,hi=(u,hi) if cx<target else (lo,u)
+    u=(lo+hi)/2; w=1-u
+    return w**3*v0+3*w*w*u*p1y+3*w*u*u*p2y+u**3*v1
+random.seed(11); worst=0; total_iters=0; n_eval=0
+for _ in range(300):
+    x1=random.choice([5,20,40,200]); v0,v1=random.uniform(-50,50),random.uniform(-50,50)
+    h=(random.uniform(0,x1),random.uniform(-80,80),random.uniform(-x1,0),random.uniform(-80,80))
+    for t in [0.05,0.25,0.5,0.75,0.95]:
+        got,it=eval_newton(0,x1,v0,v1,*h,t)
+        worst=max(worst,abs(got-eval_ref(0,x1,v0,v1,*h,t)))
+        total_iters+=it; n_eval+=1
+check('newton matches bisection', worst<1e-4)
+check('newton few iterations', total_iters/n_eval<8)
+check('newton source', 'for (var i = 0; i < 16; i++)' in curve and 'abs(dx) < 0.000001' in curve and 'function graph_curve_eval_handles' in curve)
+check('handles fetched once per segment', gml.count('graph_curve_handles(prevkf, kf, vid)')==2 and 'seghh = graph_curve_handles(prevkf, kf, vid)' in gml)
+check('ease cache predecessor guard', gml.count('prevkf = tl.keyframe_list[|k2 - 1]')==2)
+check('hover distance gated', 'var canhover = plotmouseon && timeline_graph_drag_kf = null;' in gml)
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

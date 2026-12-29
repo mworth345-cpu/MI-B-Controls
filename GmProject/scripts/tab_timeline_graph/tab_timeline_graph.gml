@@ -16,19 +16,27 @@
 /// chevron and no eye. Under it are Position/Rotation/Scale/
 /// Bend dropdowns, each category expanding to X/Y/Z channels;
 /// category and channel rows have a hide (eye) toggle on
-/// their right. Each channel has its own absolute bezier
+/// their right; a category eye also closes/opens its X/Y/Z
+/// channel eyes, and opening a channel opens its category.
+/// Each channel has its own absolute bezier
 /// handles (Option B, see graph_curve_eval):
 /// dragging a handle changes only that channel, never the
 /// others. Channels not customised keep the stock shared
 /// transition. Dragging a point writes the normal keyframe value.
 ///
 /// Performance (the earlier in-fork graph was scrapped as laggy):
-/// only expanded + visible channels are ranged or drawn, only
-/// segments intersecting the visible frame window are sampled,
-/// sample count is capped by segment pixel width, handles are
-/// drawn only for the selected keyframe's outgoing segment and
-/// segments already set to bezier, and channel rows outside the
-/// list area are not drawn.
+/// animated-channel detection and value ranges for all 12
+/// channels come from ONE pass over the selected object's
+/// keyframes (not one pass per channel per question), the curve
+/// loop only visits keyframes in/around the visible frame
+/// window (binary search, keyframes are position-sorted),
+/// linear and flat segments draw as a single line instead of
+/// sampled steps, the shared stock ease of a segment is sampled
+/// once and reused by every inherit channel, custom segments
+/// fetch their handles once per segment (not per sample) and
+/// solve with Newton steps, sample count is capped by segment
+/// pixel width, and channel rows outside the list area are not
+/// drawn.
 
 function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, plotx, ploty, plotw, ploth, itemh)
 {
@@ -80,15 +88,111 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 
 	// Build channel-tree rows + visible channel list.
 	// Row: [kind, tl, group, axis]  kind 0=object 1=category 2=channel
-	// Channel: [tl, group, axis, vid]
+	// Channel: [tl, group, axis, vid, selected]
 	var rows = [];
 	var channels = [];
+	var anychansel = false;
 	// HCl behaviour: only the selected object appears. Other
 	// objects never enter the rows or channels, even if their
 	// channels were pinned or selected earlier; pins only keep
 	// a selected-object curve plotted while its category is
 	// collapsed or hidden.
 	var graphobjects = instance_exists(tl_edit) ? [tl_edit] : [];
+
+	// Visible frame window + keyframe index window. Keyframes
+	// are position-sorted, so binary search finds the first key
+	// at/after the left edge and the last at/before the right
+	// edge; the curve loop then only visits those keys plus one
+	// neighbour each side (the segment crossing each edge),
+	// however long the animation is.
+	var viewframe0 = timeline.hor_scroll.value / timeline_zoom;
+	var viewframe1 = (timeline.hor_scroll.value + plotw) / timeline_zoom;
+	var graphnkf = (array_length(graphobjects) > 0) ? ds_list_size(graphobjects[0].keyframe_list) : 0;
+	var kfstart = 0, kfend = -1;
+	if (graphnkf > 0)
+	{
+		var klo = 0, khi = graphnkf;
+		while (klo < khi)
+		{
+			var kmid = (klo + khi) div 2;
+			if (graphobjects[0].keyframe_list[|kmid].position < viewframe0)
+				klo = kmid + 1
+			else
+				khi = kmid
+		}
+		var firstin = klo;
+		klo = 0; khi = graphnkf;
+		while (klo < khi)
+		{
+			var kmid2 = (klo + khi) div 2;
+			if (graphobjects[0].keyframe_list[|kmid2].position <= viewframe1)
+				klo = kmid2 + 1
+			else
+				khi = kmid2
+		}
+		kfstart = max(0, firstin - 1)
+		kfend = min(graphnkf - 1, klo)
+	}
+
+	// ONE pass over the selected object's keyframes gathers, for
+	// all 12 channels: animated or flat, value range (handle
+	// heights included), first/last real key, and the last real
+	// key before the visible window (so a segment crossing the
+	// left edge still draws). This replaces a full keyframe scan
+	// per channel for animated detection plus another per visible
+	// channel for ranges, every frame.
+	var chanvids = [e_value.POS_X, e_value.POS_Y, e_value.POS_Z, e_value.ROT_X, e_value.ROT_Y, e_value.ROT_Z, e_value.SCA_X, e_value.SCA_Y, e_value.SCA_Z, e_value.BEND_ANGLE_X, e_value.BEND_ANGLE_Y, e_value.BEND_ANGLE_Z];
+	var chananimated = array_create(12, false);
+	var chanfirstv = array_create(12, null);
+	var chanmin = array_create(12, null);
+	var chanmax = array_create(12, null);
+	var chanfirstkf = array_create(12, -1);
+	var chanlastkf = array_create(12, -1);
+	var chanprevkf = array_create(12, null);
+	var chanprevv = array_create(12, 0);
+	for (var k3 = 0; k3 < graphnkf; k3++)
+	{
+		var kf3 = graphobjects[0].keyframe_list[|k3];
+		var kval = kf3.value;
+		for (var c3 = 0; c3 < 12; c3++)
+		{
+			var cbase3 = e_value.GRAPH_POS_X_MODE + c3 * 5;
+			if (kval[cbase3] = 1)
+				chananimated[c3] = true
+			var vv = kval[chanvids[c3]];
+			if (!is_real(vv))
+				continue
+			if (chanfirstv[c3] = null)
+			{
+				chanfirstv[c3] = vv
+				chanfirstkf[c3] = k3
+			}
+			else if (vv != chanfirstv[c3])
+				chananimated[c3] = true
+			if (chanmin[c3] = null || vv < chanmin[c3]) chanmin[c3] = vv
+			if (chanmax[c3] = null || vv > chanmax[c3]) chanmax[c3] = vv
+			// Absolute handle heights count toward the range
+			var rdy3 = kval[cbase3 + 2];
+			var ldy3 = kval[cbase3 + 4];
+			if (is_real(rdy3))
+			{
+				if (vv + rdy3 < chanmin[c3]) chanmin[c3] = vv + rdy3
+				if (vv + rdy3 > chanmax[c3]) chanmax[c3] = vv + rdy3
+			}
+			if (is_real(ldy3))
+			{
+				if (vv + ldy3 < chanmin[c3]) chanmin[c3] = vv + ldy3
+				if (vv + ldy3 > chanmax[c3]) chanmax[c3] = vv + ldy3
+			}
+			chanlastkf[c3] = k3
+			if (k3 < kfstart)
+			{
+				chanprevkf[c3] = kf3
+				chanprevv[c3] = vv
+			}
+		}
+	}
+
 	for (var t = 0; t < array_length(graphobjects); t++)
 	{
 		var otl = graphobjects[t];
@@ -103,23 +207,16 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			var gkey = okey + ":" + string(g);
 			var gopen = ds_map_exists(timeline_graph_group_open, gkey) ? timeline_graph_group_open[?gkey] : true;
 			var gvis = ds_map_exists(timeline_graph_group_visible, gkey) ? timeline_graph_group_visible[?gkey] : true;
-			// Only animated channels listed (flat Z hidden)
+			// Only animated channels listed (flat Z hidden); a
+			// selected channel is listed even when flat
 			var animated = [false, false, false];
 			var anyanimated = false;
 			for (var a2 = 0; a2 < 3; a2++)
 			{
-				var firstv = null;
-				for (var k3 = 0; k3 < ds_list_size(otl.keyframe_list); k3++)
-				{
-					var vv = otl.keyframe_list[|k3].value[groupbase[g] + a2];
-					if (otl.keyframe_list[|k3].value[e_value.GRAPH_POS_X_MODE + (g * 3 + a2) * 5] = 1)
-					{ animated[a2] = true; anyanimated = true }
-					if (!is_real(vv)) continue
-					if (firstv = null) firstv = vv
-					else if (vv != firstv) { animated[a2] = true; anyanimated = true }
-				}
-				if (ds_map_exists(timeline_graph_channel_selected, gkey + ":" + string(a2)) && timeline_graph_channel_selected[?(gkey + ":" + string(a2))])
-				{ animated[a2] = true; anyanimated = true }
+				animated[a2] = chananimated[g * 3 + a2] ||
+					(ds_map_exists(timeline_graph_channel_selected, gkey + ":" + string(a2)) && timeline_graph_channel_selected[?(gkey + ":" + string(a2))]);
+				if (animated[a2])
+					anyanimated = true
 			}
 			if (!anyanimated)
 				continue
@@ -137,7 +234,12 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					rows[array_length(rows)] = [2, otl, g, a]
 				var cpinned = ds_map_exists(timeline_graph_channel_pinned, ckey) && timeline_graph_channel_pinned[?ckey];
 				if ((ovis && gvis && cvis) || cpinned)
-					channels[array_length(channels)] = [otl, g, a, groupbase[g] + a]
+				{
+					var csel = ds_map_exists(timeline_graph_channel_selected, ckey) && timeline_graph_channel_selected[?ckey];
+					if (csel)
+						anychansel = true
+					channels[array_length(channels)] = [otl, g, a, groupbase[g] + a, csel]
+				}
 			}
 		}
 	}
@@ -217,13 +319,26 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					timeline_graph_channel_pinned[?rkey] = !rpinned
 			}
 			// Hide (eye) on category and channel rows; the
-			// selected object has no hide button
+			// selected object has no hide button. A category
+			// eye also closes/opens its X/Y/Z channel eyes,
+			// so the rows never show open eyes under a closed
+			// category (or the reverse).
 			if (!rselobj && draw_button_icon("timelinegrapheye" + rkey, chanx + chanw - 24, ry + 2, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
 			{
 				if (row[0] = 1)
+				{
 					timeline_graph_group_visible[?rkey] = !rvis
+					for (var ea = 0; ea < 3; ea++)
+						timeline_graph_channel_visible[?(rkey + ":" + string(ea))] = !rvis
+				}
 				else
+				{
 					timeline_graph_channel_visible[?rkey] = !rvis
+					// Opening a channel also opens its category
+					// eye, so no open eye sits under a closed one
+					if (!rvis)
+						timeline_graph_group_visible[?(string(rtl) + ":" + string(row[2]))] = true
+				}
 			}
 		}
 		clip_end()
@@ -235,29 +350,16 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 	}
 
-	// Per-channel independent ranges (visible channels only)
+	// Per-channel independent ranges (visible channels only),
+	// from the single keyframe pass above
 	var chanlo = array_create(array_length(channels), 0);
 	var chanhi = array_create(array_length(channels), 1);
 	var vmin = 0, vmax = 1, vfirst = true;
 	for (var ci = 0; ci < array_length(channels); ci++)
 	{
-		var ctl = channels[ci][0];
-		var cvid = channels[ci][3];
-		var lo = null, hi = null;
-		var cbase = e_value.GRAPH_POS_X_MODE + (channels[ci][1] * 3 + channels[ci][2]) * 5;
-		for (var k = 0; k < ds_list_size(ctl.keyframe_list); k++)
-		{
-			var v = ctl.keyframe_list[|k].value[cvid];
-			if (!is_real(v))
-				continue
-			if (lo = null || v < lo) lo = v
-			if (hi = null || v > hi) hi = v
-			// Absolute handle heights count toward the range
-			var rdy2 = ctl.keyframe_list[|k].value[cbase + 2];
-			var ldy2 = ctl.keyframe_list[|k].value[cbase + 4];
-			if (is_real(rdy2)) { if (v + rdy2 < lo) lo = v + rdy2; if (v + rdy2 > hi) hi = v + rdy2 }
-			if (is_real(ldy2)) { if (v + ldy2 < lo) lo = v + ldy2; if (v + ldy2 > hi) hi = v + ldy2 }
-		}
+		var cidx = channels[ci][1] * 3 + channels[ci][2];
+		var lo = chanmin[cidx];
+		var hi = chanmax[cidx];
 		if (lo = null) { lo = 0; hi = 1 }
 		var pad = max(0.05, (hi - lo) * 0.1);
 		lo -= pad; hi += pad
@@ -386,9 +488,9 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		for (var gyi = 1; gyi < 4; gyi++)
 			draw_line_ext(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, ggrid, .26)
 
-	// Visible frame window: segments outside it are never sampled
-	var viewframe0 = timeline.hor_scroll.value / timeline_zoom;
-	var viewframe1 = (timeline.hor_scroll.value + plotw) / timeline_zoom;
+	// Visible frame window (viewframe0/1, kfstart/kfend) was
+	// worked out with the channel build above: segments and
+	// keys outside it are never sampled or visited.
 
 	// Curves + points + handles. Custom segments sample the same
 	// graph_curve_eval_segment the animation plays; inherit
@@ -405,15 +507,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var grabdist = 1000000;
 	var grabdx = 0, grabdy = 0;
 	var hoverpoint = false;
-	// Channel selection from a previously selected object must
-	// not dim this object's curves or hide its handles
-	var anychansel = false;
-	for (var sci = 0; sci < array_length(channels); sci++)
-	{
-		var selkey = string(channels[sci][0]) + ":" + string(channels[sci][1]) + ":" + string(channels[sci][2]);
-		if (ds_map_exists(timeline_graph_channel_selected, selkey) && timeline_graph_channel_selected[?selkey])
-			anychansel = true
-	}
+	// anychansel/chansel were settled while building channels
+	// (selected-object only), so no per-frame key rebuild here.
+	// Shared-ease sample cache, one entry per segment (by end
+	// key index): inherit channels all sample the same stock
+	// transition, so it is worked out once and reused by up to
+	// 12 channels instead of once per channel.
+	var easecache = array_create(max(1, graphnkf), null);
 	for (var ci2 = 0; ci2 < array_length(channels); ci2++)
 	{
 		var tl = channels[ci2][0];
@@ -423,12 +523,33 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		var lo2 = timeline_graph_normalize ? chanlo[ci2] : vmin;
 		var hi2 = timeline_graph_normalize ? chanhi[ci2] : vmax;
 		var col = axiscolors[axis];
-		var chankey = string(tl) + ":" + string(channels[ci2][1]) + ":" + string(axis);
-		var chansel = ds_map_exists(timeline_graph_channel_selected, chankey) && timeline_graph_channel_selected[?chankey];
+		var chansel = channels[ci2][4];
 		var alpha = (!anychansel || chansel) ? 1 : .35;
-		var prevx = null, prevy = null, prevkf = null, prevv = 0;
+		// Start from the last real key before the window so the
+		// segment crossing the left edge draws; flat extensions
+		// only from the channel's real first/last key.
+		var prevkf = chanprevkf[chanidx];
+		var prevv = chanprevv[chanidx];
+		var prevx = null, prevy = null;
+		if (prevkf != null)
+		{
+			prevx = plotx + prevkf.position * timeline_zoom - timeline.hor_scroll.value
+			prevy = ploty + ploth - (prevv - lo2) / (hi2 - lo2) * ploth
+		}
 		var firstx = null, firsty = null, lastx = null, lasty = null;
-		for (var k2 = 0; k2 < ds_list_size(tl.keyframe_list); k2++)
+		if (chanfirstkf[chanidx] >= 0)
+		{
+			var ffkf = tl.keyframe_list[|chanfirstkf[chanidx]];
+			firstx = plotx + ffkf.position * timeline_zoom - timeline.hor_scroll.value
+			firsty = ploty + ploth - (ffkf.value[vid] - lo2) / (hi2 - lo2) * ploth
+		}
+		if (chanlastkf[chanidx] >= 0)
+		{
+			var lfkf = tl.keyframe_list[|chanlastkf[chanidx]];
+			lastx = plotx + lfkf.position * timeline_zoom - timeline.hor_scroll.value
+			lasty = ploty + ploth - (lfkf.value[vid] - lo2) / (hi2 - lo2) * ploth
+		}
+		for (var k2 = kfstart; k2 <= kfend; k2++)
 		{
 			var kf = tl.keyframe_list[|k2];
 			var v2 = kf.value[vid];
@@ -441,24 +562,65 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				var custom = graph_curve_is_custom(prevkf, chanidx);
 				var trans = prevkf.value[e_value.TRANSITION];
 				if (!is_string(trans)) trans = "linear"
-				var isbez = (trans = "bezier" && is_real(prevkf.value[e_value.EASE_IN_X]) && is_real(prevkf.value[e_value.EASE_IN_Y]) && is_real(prevkf.value[e_value.EASE_OUT_X]) && is_real(prevkf.value[e_value.EASE_OUT_Y]));
-				var steps = clamp(floor(abs(px - prevx) / 10), 2, 20);
-				var sx = prevx, sy = prevy;
-				for (var s = 1; s <= steps; s++)
+				var seghh = null;
+				if (!custom && (trans = "linear" || prevv = v2))
 				{
-					var tt = s / steps;
-					var cv;
+					// Linear (or flat under any ease) is one
+					// straight line: no sampling at all.
+					draw_line_ext(prevx, prevy, px, py, col, alpha)
+				}
+				else
+				{
+					var steps = clamp(floor(abs(px - prevx) / 10), 2, 20);
+					var sx = prevx, sy = prevy;
 					if (custom)
-						cv = graph_curve_eval_segment(prevkf, kf, vid, tt)
+					{
+						// Handles fetched once per segment and
+						// reused for every sample + handle draw
+						seghh = graph_curve_handles(prevkf, kf, vid)
+						for (var s = 1; s <= steps; s++)
+						{
+							var tt = s / steps;
+							var cv = graph_curve_eval_handles(prevkf, kf, vid, tt, seghh);
+							var cx2 = prevx + (px - prevx) * tt;
+							var cy2 = ploty + ploth - (cv - lo2) / (hi2 - lo2) * ploth;
+							draw_line_ext(sx, sy, cx2, cy2, col, alpha)
+							sx = cx2; sy = cy2
+						}
+					}
 					else
 					{
-						var e = isbez ? ease_bezier_curve([0, 0], [prevkf.value[e_value.EASE_IN_X], prevkf.value[e_value.EASE_IN_Y]], [prevkf.value[e_value.EASE_OUT_X], prevkf.value[e_value.EASE_OUT_Y]], [1, 1], tt) : ease(trans, tt);
-						cv = prevv + (v2 - prevv) * e
+						// Shared stock ease: sample once per
+						// segment, reuse for every channel. Only
+						// when this channel's segment really starts
+						// at the previous key (a channel with null
+						// values can span different keys, whose
+						// transition may differ).
+						var cached = (k2 > 0 && prevkf = tl.keyframe_list[|k2 - 1]) ? easecache[k2] : null;
+						if (cached = null)
+						{
+							var isbez = (trans = "bezier" && is_real(prevkf.value[e_value.EASE_IN_X]) && is_real(prevkf.value[e_value.EASE_IN_Y]) && is_real(prevkf.value[e_value.EASE_OUT_X]) && is_real(prevkf.value[e_value.EASE_OUT_Y]));
+							var eases = array_create(steps + 1, 0);
+							for (var es = 1; es <= steps; es++)
+							{
+								var ett = es / steps;
+								eases[es] = isbez ? ease_bezier_curve([0, 0], [prevkf.value[e_value.EASE_IN_X], prevkf.value[e_value.EASE_IN_Y]], [prevkf.value[e_value.EASE_OUT_X], prevkf.value[e_value.EASE_OUT_Y]], [1, 1], ett) : ease(trans, ett)
+							}
+							cached = [steps, eases]
+							if (k2 > 0 && prevkf = tl.keyframe_list[|k2 - 1])
+								easecache[k2] = cached
+						}
+						steps = cached[0]
+						for (var s2 = 1; s2 <= steps; s2++)
+						{
+							var tt2 = s2 / steps;
+							var cv2 = prevv + (v2 - prevv) * cached[1][s2];
+							var cx3 = prevx + (px - prevx) * tt2;
+							var cy3 = ploty + ploth - (cv2 - lo2) / (hi2 - lo2) * ploth;
+							draw_line_ext(sx, sy, cx3, cy3, col, alpha)
+							sx = cx3; sy = cy3
+						}
 					}
-					var cx2 = prevx + (px - prevx) * tt;
-					var cy2 = ploty + ploth - (cv - lo2) / (hi2 - lo2) * ploth;
-					draw_line_ext(sx, sy, cx2, cy2, col, alpha)
-					sx = cx2; sy = cy2
 				}
 				// Absolute handles for THIS channel only: right
 				// handle of the start key, left handle of the end
@@ -467,17 +629,18 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				// channel custom.
 				if ((prevkf.selected || kf.selected || custom) && (!anychansel || chansel))
 				{
-					var hh = graph_curve_handles(prevkf, kf, vid);
+					var hh = (seghh != null) ? seghh : graph_curve_handles(prevkf, kf, vid);
 					var h1x = plotx + (prevkf.position + hh[0]) * timeline_zoom - timeline.hor_scroll.value;
 					var h1y = ploty + ploth - ((prevv + hh[1]) - lo2) / (hi2 - lo2) * ploth;
 					var h2x = plotx + (kf.position + hh[2]) * timeline_zoom - timeline.hor_scroll.value;
 					var h2y = ploty + ploth - ((v2 + hh[3]) - lo2) / (hi2 - lo2) * ploth;
 					draw_line_ext(prevx, prevy, h1x, h1y, col, .55 * alpha)
 					draw_line_ext(px, py, h2x, h2y, col, .55 * alpha)
-					var h1dist = sqr(mouse_x - h1x) + sqr(mouse_y - h1y);
-					var h2dist = sqr(mouse_x - h2x) + sqr(mouse_y - h2y);
-					var h1hover = plotmouseon && timeline_graph_drag_kf = null && h1dist <= 144;
-					var h2hover = plotmouseon && timeline_graph_drag_kf = null && h2dist <= 144;
+					var canhover = plotmouseon && timeline_graph_drag_kf = null;
+					var h1dist = canhover ? sqr(mouse_x - h1x) + sqr(mouse_y - h1y) : 1000000;
+					var h2dist = canhover ? sqr(mouse_x - h2x) + sqr(mouse_y - h2y) : 1000000;
+					var h1hover = canhover && h1dist <= 144;
+					var h2hover = canhover && h2dist <= 144;
 					if (h1hover || h2hover)
 						hoverpoint = true
 					if (h1hover)
@@ -505,8 +668,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			}
 			if (px >= plotx - 12 && px <= plotx + plotw + 12)
 			{
-				var pdist = sqr(mouse_x - px) + sqr(mouse_y - py);
-				var phover = plotmouseon && timeline_graph_drag_kf = null && pdist <= 144;
+				var pdist = (plotmouseon && timeline_graph_drag_kf = null) ? sqr(mouse_x - px) + sqr(mouse_y - py) : 1000000;
+				var phover = pdist <= 144;
 				if (phover)
 				{
 					hoverpoint = true
@@ -520,8 +683,6 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					grabkf = kf; grabkf2 = null; grabtl = tl; grabvid = vid; grabci = ci2; grabhandle = -1
 				}
 			}
-			if (firstx = null) { firstx = px; firsty = py }
-			lastx = px; lasty = py
 			prevx = px; prevy = py; prevkf = kf; prevv = v2
 		}
 		// Curves run flat past the first/last key to the plot edge
@@ -641,8 +802,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		{
 			var atl = channels[aci][0];
 			var avid = channels[aci][3];
-			var akey = string(atl) + ":" + string(channels[aci][1]) + ":" + string(channels[aci][2]);
-			if (!(ds_map_exists(timeline_graph_channel_selected, akey) && timeline_graph_channel_selected[?akey]))
+			if (!channels[aci][4])
 				continue
 			var abase = graph_curve_base(channels[aci][1] * 3 + channels[aci][2]);
 			var nk = ds_list_size(atl.keyframe_list);

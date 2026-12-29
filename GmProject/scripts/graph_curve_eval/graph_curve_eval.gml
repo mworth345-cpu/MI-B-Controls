@@ -88,6 +88,15 @@ function graph_curve_seed(kf0, kf1, vid)
 /// stock shared-transition path in tl_update_values_ease.
 function graph_curve_eval_segment(kf0, kf1, vid, t)
 {
+	return graph_curve_eval_handles(kf0, kf1, vid, t, graph_curve_handles(kf0, kf1, vid))
+}
+
+/// Same evaluator with the segment handles already fetched, so
+/// graph drawing can fetch them once per segment instead of
+/// once per sample. Playback and drawing still solve the exact
+/// same cubic, so the curve shown is the curve that plays.
+function graph_curve_eval_handles(kf0, kf1, vid, t, h)
+{
 	var x0 = kf0.position;
 	var x1 = kf1.position;
 	var v0 = kf0.value[vid];
@@ -108,22 +117,32 @@ function graph_curve_eval_segment(kf0, kf1, vid, t)
 		return v0
 	if (t >= 1)
 		return v1
-	var h = graph_curve_handles(kf0, kf1, vid);
 	var p1x = x0 + h[0], p1y = v0 + h[1];
 	var p2x = x1 + h[2], p2y = v1 + h[3];
 	var targetx = x0 + t * len;
-	// Bisection on the cubic x(u); handle dx clamps keep x(u)
-	// monotonic, so this always converges.
+	// Solve the cubic x(u) = targetx. Handle dx clamps keep
+	// x(u) monotonic. Newton steps inside a bisection bracket
+	// converge in a few iterations (this runs per custom
+	// channel per frame in playback and per graph sample, so
+	// the old fixed 24 bisection steps were the hot spot);
+	// any step leaving the bracket falls back to bisection.
 	var lo = 0, hi = 1, u = t;
-	for (var i = 0; i < 24; i++)
+	for (var i = 0; i < 16; i++)
 	{
-		u = (lo + hi) / 2
 		var w = 1 - u;
 		var cx = w * w * w * x0 + 3 * w * w * u * p1x + 3 * w * u * u * p2x + u * u * u * x1;
-		if (cx < targetx)
+		var dx = cx - targetx;
+		if (abs(dx) < 0.000001)
+			break
+		if (dx < 0)
 			lo = u
 		else
 			hi = u
+		var deriv = 3 * (w * w * h[0] + 2 * w * u * (p2x - p1x) + u * u * (-h[2]));
+		var un = (deriv > 0.000001) ? u - dx / deriv : (lo + hi) / 2;
+		if (un <= lo || un >= hi)
+			un = (lo + hi) / 2
+		u = un
 	}
 	var w2 = 1 - u;
 	return w2 * w2 * w2 * v0 + 3 * w2 * w2 * u * p1y + 3 * w2 * u * u * p2y + u * u * u * v1
