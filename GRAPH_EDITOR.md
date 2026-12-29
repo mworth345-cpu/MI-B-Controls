@@ -28,7 +28,7 @@ source (app reports 2.0.2), no MI B-Controls features included.
 - Navigation mirrors the timeline: Ctrl+wheel zoom at cursor,
   Shift+wheel horizontal, plain wheel value pan (channel-list
   scroll over the panel), middle-drag pan, click ruler to move
-  the marker. Labelled Normalize / Auto / Fit / Pop buttons + help (?) top-right; Pop hides the channel panel so the plot takes the full width.
+  the marker. Icon toolbar (help / normalize / auto / fit / pop) at the right end of the frame bar; Pop hides the channel panel so the plot takes the full width.
 
 ## Performance
 
@@ -88,3 +88,20 @@ handles while they are still adjacent and unedited since.
 Sims ALL PASS including shape preservation, flat overshoot,
 near-end and double splits. Not compiled; Brooks's editor
 check is the finish line.
+
+Default-timeline UI pass (Brooks screenshot: labelled toolbar
+overlapping the ruler): graph mode no longer draws its own
+timeline. tab_timeline keeps the default header, frame bar,
+search/filter, marker, markers and horizontal scrollbar, and
+passes its list/bar/keyframe-area rects to tab_timeline_graph,
+which only swaps list rows for the channel tree and the
+keyframe area for curves, with value numbers down the left of
+the plot drawn over the curves. The previous graph-build icons
+return (help, normalize, auto, fit, pop) at the right end of
+the default frame bar; the ruler labels/ticks and bar marker
+drag reserve that space so nothing overlaps. Pop expands the
+default layout full width (ruler and plot stay aligned) and
+hides search/channels. Default list/keyframe interactions are
+gated off in graph mode; bar marker/region drag, list resize
+and horizontal scrollbar stay. Sims ALL PASS, not compiled;
+Brooks's editor check is the finish line.

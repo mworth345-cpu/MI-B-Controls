@@ -1,99 +1,72 @@
-/// tab_timeline_graph(x, y, w, h)
-/// @desc Graph editor (fresh build on stock Mine-imator 2.0.2).
-/// Default Mine-imator timeline look with graph additions
-/// (icons/layout only, no HCl replica styling): channel tree
-/// on the left lists every object;
-/// each object expands to Position/Rotation/Scale/Bend dropdowns,
-/// each category expands to X/Y/Z channels, and every object,
-/// category and channel row has a hide (eye) toggle on its right.
-/// Every channel is an independent graph: with Normalize on (the
-/// default) each channel fits its own value range to the plot
-/// height, so a small rotation curve is not flattened by a large
-/// position curve. Each channel has its own absolute bezier
-/// handles (Option B, see graph_curve_eval): dragging a handle
-/// changes only that channel, never the others. Channels not
-/// customised keep the stock shared transition. Dragging a
-/// point writes the normal keyframe value.
+/// tab_timeline_graph(listx, listy, listw, listh, barx, bary, barw, barh, tlx, tly, tlw, markerh, itemh)
+/// @desc Graph editor inside the default Mine-imator timeline.
+/// tab_timeline draws the usual header, frame bar, search/filter,
+/// marker, markers and horizontal scrollbar, then calls this to
+/// swap only two things: the list rows become the channel tree
+/// and the keyframe area becomes curves with value numbers down
+/// its left side. The previous icon toolbar (help, normalize,
+/// auto, fit, pop) sits at the right end of the default frame
+/// bar, whose ruler labels/ticks reserve that space, so nothing
+/// overlaps. Pop expands the default layout full width and
+/// hides the channel list.
+/// Each object expands to Position/Rotation/Scale/Bend
+/// dropdowns, each category to X/Y/Z channels, every row has a
+/// hide (eye) toggle on its right, and each channel has its own
+/// absolute bezier handles (Option B, see graph_curve_eval):
+/// dragging a handle changes only that channel, never the
+/// others. Channels not customised keep the stock shared
+/// transition. Dragging a point writes the normal keyframe value.
 ///
 /// Performance (the earlier in-fork graph was scrapped as laggy):
 /// only expanded + visible channels are ranged or drawn, only
 /// segments intersecting the visible frame window are sampled,
 /// sample count is capped by segment pixel width, handles are
 /// drawn only for the selected keyframe's outgoing segment and
-/// segments already set to bezier, and channel-tree rows outside
-/// the panel are not drawn. Nothing is sampled while the graph
-/// is hidden (tab_timeline returns to the normal body).
+/// segments already set to bezier, and channel rows outside the
+/// list area are not drawn.
 
-function tab_timeline_graph(gx, gy, gw, gh)
+function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, plotx, ploty, plotw, ploth, itemh)
 {
-	var chanw, plotx, ploty, plotw, ploth;
-	chanw = timeline_graph_fullscreen ? 0 : min(timeline.list_width, floor(gw * 0.45)) // pop hides channels; otherwise default timeline list width
-	plotx = gx + chanw
-	ploty = gy + 24
-	plotw = gw - chanw
-	ploth = gh - 24
 	if (plotw < 40 || ploth < 40)
 		return 0
 
-	content_mouseon = app_mouse_box(gx, gy, gw, gh, "place") && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
+	// Mouse over the graph parts only (plot, frame bar, channel
+	// list), not the default search/filter above the channels.
+	var mouseinplot = app_mouse_box(plotx, bary, plotw, barh + ploth, "place");
+	var mouseinchannels = (chanw > 0 && app_mouse_box(chanx, listy, chanw, listh, "place"));
+	content_mouseon = (mouseinplot || mouseinchannels) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
 
 	// Default timeline theme colours (same vars tab_timeline uses)
-	var gpanel = c_level_middle;
-	var gplot = c_level_bottom;
-	var gruler = c_level_middle;
 	var ggrid = c_border;
 	var gselect = c_accent_overlay;
 	var gaccent = c_accent;
 	var gtext = c_text_main;
 	var gdim = c_text_secondary;
-	draw_box(gx, gy, gw, gh, false, gpanel, 1)
-	draw_box(plotx, gy, plotw, 24, false, gruler, 1)
-	draw_box(plotx, ploty, plotw, ploth, false, gplot, 1)
-	if (chanw > 0)
-		draw_box(plotx - 1, gy, 1, gh, false, ggrid, 1)
 
-	// Top-right labelled buttons (plain words, no cryptic icons):
-	// Normalize toggle, Auto, Fit, Pop (hide channels), help (?)
-	var toolkeys = ["timelinegraphnormalize", "timelinegraphauto", "timelinegraphfit", "timelinegraphpop"];
-	var toolwidths = [0, 0, 0, 0];
-	var tooltotal = 26;
-	draw_set_font(font_value)
-	for (var ti = 0; ti < 4; ti++)
+	// Previous graph-build icon toolbar at the right end of the
+	// default frame bar: help, normalize, auto, fit, pop.
+	var ix = barx + barw - 130;
+	draw_button_icon("timelinegraphhelp", ix, bary + 4, 24, 24, false, icons.HELP_CIRCLE, null, false, "timelinegraphhelptip")
+	ix += 26
+	if (draw_button_icon("timelinegraphnormalize", ix, bary + 4, 24, 24, timeline_graph_normalize, icons.EASE_IN_OUT, null, false, "timelinegraphnormalizetip"))
+		timeline_graph_normalize = !timeline_graph_normalize
+	ix += 26
+	if (draw_button_icon("timelinegraphauto", ix, bary + 4, 24, 24, false, icons.EASE_CUSTOM, null, false, "timelinegraphautotip"))
+		timeline_graph_auto_pending = true
+	ix += 26
+	if (draw_button_icon("timelinegraphfit", ix, bary + 4, 24, 24, false, icons.MAXIMIZE, null, false, "timelinegraphfittip"))
 	{
-		toolwidths[ti] = string_width(text_get(toolkeys[ti])) + 16
-		tooltotal += toolwidths[ti] + 4
+		timeline_graph_pan_v = 0
+		timeline_graph_chan_scroll = 0
+		timeline_graph_chan_scroll_goal = 0
+		timeline.hor_scroll.value = 0
+		timeline.hor_scroll.value_goal = 0
+		if (timeline_length > 0)
+			timeline_zoom_goal = clamp(plotw / max(1, timeline_length), 0.25, 32)
 	}
-	var ix = gx + gw - 4 - tooltotal;
-	for (var ti = 0; ti < 4; ti++)
-	{
-		var toolon = (ti = 0 && timeline_graph_normalize) || (ti = 3 && timeline_graph_fullscreen);
-		var toolhover = content_mouseon && app_mouse_box(ix, gy + 2, toolwidths[ti], 20, "place");
-		if (toolon || toolhover)
-			draw_box(ix, gy + 2, toolwidths[ti], 20, false, gselect, a_accent_overlay)
-		draw_label(text_get(toolkeys[ti]), ix + toolwidths[ti] / 2, gy + 12, fa_center, fa_middle, toolon ? gaccent : gtext, 1, font_value)
-		tip_set(text_get(toolkeys[ti] + "tip"), ix, gy, toolwidths[ti], 24)
-		if (toolhover && mouse_left_pressed)
-		{
-			if (ti = 0)
-				timeline_graph_normalize = !timeline_graph_normalize
-			else if (ti = 1)
-				timeline_graph_auto_pending = true
-			else if (ti = 3)
-				timeline_graph_fullscreen = !timeline_graph_fullscreen
-			else
-			{
-				timeline_graph_pan_v = 0
-				timeline_graph_chan_scroll = 0
-				timeline_graph_chan_scroll_goal = 0
-				timeline.hor_scroll.value = 0
-				timeline.hor_scroll.value_goal = 0
-				if (timeline_length > 0)
-					timeline_zoom_goal = clamp(plotw / max(1, timeline_length), 0.25, 32)
-			}
-		}
-		ix += toolwidths[ti] + 4
-	}
-	draw_button_icon("timelinegraphhelp", ix, gy, 24, 24, false, icons.HELP_CIRCLE, null, false, "timelinegraphhelptip")
+	ix += 26
+	if (draw_button_icon("timelinegraphpop", ix, bary + 4, 24, 24, timeline_graph_fullscreen, icons.EXTERNAL, null, false, "timelinegraphpoptip"))
+		timeline_graph_fullscreen = !timeline_graph_fullscreen
 
 	var groupkeys = ["timelinegraphposition", "timelinegraphrotation", "timelinegraphscale", "timelinegraphbend"];
 	var groupbase = [e_value.POS_X, e_value.ROT_X, e_value.SCA_X, e_value.BEND_ANGLE_X];
@@ -162,25 +135,23 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		}
 	}
 
-	// Channels panel (rows culled to the panel, wheel/middle-drag scroll)
-	var rowh = setting_timeline_compact ? 20 : 24;
-	var chancontent = 24 + array_length(rows) * rowh;
+	// Channel rows in the default timeline list area, under the
+	// usual search/filter bar (rows culled, wheel/middle-drag scroll)
+	var rowh = itemh;
+	var chancontent = array_length(rows) * rowh;
 	if (chanw > 0)
 	{
-		draw_image(spr_icons, icons.LIST_BULLETED_SMALL, gx + 14, gy + 12, 1, 1, gdim, 1)
-		draw_label(text_get("timelinegraphchannels"), gx + 28, gy + 12, fa_left, fa_middle, gtext, 1, font_value)
-		draw_box(gx, gy + 23, chanw, 1, false, ggrid, 1)
 		if (array_length(rows) = 0)
-			draw_label(text_get("timelinegraphselect"), gx + 8, gy + 40, fa_left, fa_middle, gdim, 1, font_value)
-		timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll, 0, max(0, chancontent - gh))
+			draw_label(text_get("timelinegraphselect"), chanx + 8, listy + 16, fa_left, fa_middle, gdim, 1, font_value)
+		timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll, 0, max(0, chancontent - listh))
 		for (var r = 0; r < array_length(rows); r++)
 		{
-			var ry = gy + 24 + r * rowh - timeline_graph_chan_scroll;
-			if (ry + rowh < gy + 24 || ry >= gy + gh)
+			var ry = listy + r * rowh - timeline_graph_chan_scroll;
+			if (ry + rowh < listy || ry >= listy + listh)
 				continue
 			var row = rows[r];
 			var rtl = row[1];
-			var indentx = gx + (row[0] = 0 ? 8 + min(rtl.indent_level, 4) * 12 : (row[0] = 1 ? 8 : 24));
+			var indentx = chanx + (row[0] = 0 ? 8 + min(rtl.indent_level, 4) * 12 : (row[0] = 1 ? 8 : 24));
 			var rkey = string(rtl) + (row[0] > 0 ? ":" + string(row[2]) : "") + (row[0] > 1 ? ":" + string(row[3]) : "");
 			var ropen = true, rvis = true;
 			if (row[0] = 0)
@@ -198,7 +169,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 
 			var rselected = (row[0] = 2 && ds_map_exists(timeline_graph_channel_selected, rkey) && timeline_graph_channel_selected[?rkey]);
 			if (rselected)
-				draw_box(gx, ry, chanw, rowh, false, gselect, a_accent_overlay)
+				draw_box(chanx, ry, chanw, rowh, false, gselect, a_accent_overlay)
 
 			// Dropdown chevron (object and category rows)
 			if (row[0] < 2)
@@ -218,8 +189,8 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			var labelx = indentx + 16;
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
-			draw_label(string_limit(label, max(20, gx + chanw - 46 - labelx)), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
-			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, gx + chanw - 46 - labelx), rowh, "place"))
+			draw_label(string_limit(label, max(20, chanx + chanw - 46 - labelx)), labelx, ry + rowh / 2, fa_left, fa_middle, rvis ? gtext : gdim, 1, row[0] = 0 ? font_label : font_value)
+			if (content_mouseon && mouse_left_pressed && app_mouse_box(labelx, ry, max(10, chanx + chanw - 46 - labelx), rowh, "place"))
 			{
 				if (row[0] = 0)
 				{
@@ -240,11 +211,11 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			if (row[0] = 2)
 			{
 				var rpinned = ds_map_exists(timeline_graph_channel_pinned, rkey) ? timeline_graph_channel_pinned[?rkey] : false;
-				if (draw_button_icon("timelinegraphpin" + rkey, gx + chanw - 42, ry + 2, 16, 16, rpinned, icons.PIN_SMALL, null, false, rpinned ? "timelinegraphunpintip" : "timelinegraphpintip"))
+				if (draw_button_icon("timelinegraphpin" + rkey, chanx + chanw - 42, ry + 2, 16, 16, rpinned, icons.PIN_SMALL, null, false, rpinned ? "timelinegraphunpintip" : "timelinegraphpintip"))
 					timeline_graph_channel_pinned[?rkey] = !rpinned
 			}
 			// Hide (eye) on the right side of every row
-			if (draw_button_icon("timelinegrapheye" + rkey, gx + chanw - 24, ry + 2, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
+			if (draw_button_icon("timelinegrapheye" + rkey, chanx + chanw - 24, ry + 2, 16, 16, !rvis, rvis ? icons.VISIBLE_SMALL : icons.HIDDEN_SMALL, null, false))
 			{
 				if (row[0] = 0)
 					timeline_graph_object_visible[?rkey] = !rvis
@@ -254,11 +225,11 @@ function tab_timeline_graph(gx, gy, gw, gh)
 					timeline_graph_channel_visible[?rkey] = !rvis
 			}
 		}
-		if (chancontent > gh)
+		if (chancontent > listh)
 		{
-			var thumbh = max(16, gh * gh / chancontent);
-			var thumby = gy + (gh - thumbh) * timeline_graph_chan_scroll / max(1, chancontent - gh);
-			draw_box(gx + chanw - 5, thumby, 3, thumbh, false, c_accent, .7)
+			var thumbh = max(16, listh * listh / chancontent);
+			var thumby = listy + (listh - thumbh) * timeline_graph_chan_scroll / max(1, chancontent - listh);
+			draw_box(chanx + chanw - 5, thumby, 3, thumbh, false, c_accent, .7)
 		}
 	}
 
@@ -300,7 +271,6 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	// Shift+wheel horizontal, plain wheel vertical (channel list
 	// over the panel, value pan over the plot), middle-drag pan.
 	var graphmouseon = content_mouseon;
-	var mouseinchannels = (chanw > 0 && mouse_x < plotx && graphmouseon);
 	if (mouse_wheel != 0 && graphmouseon && window_busy = "")
 	{
 		if (keyboard_check(vk_control))
@@ -325,7 +295,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		else
 			timeline_graph_pan_v += mouse_wheel * 0.1
 	}
-	timeline_graph_chan_scroll_goal = clamp(timeline_graph_chan_scroll_goal, 0, max(0, chancontent - gh))
+	timeline_graph_chan_scroll_goal = clamp(timeline_graph_chan_scroll_goal, 0, max(0, chancontent - listh))
 	timeline_graph_chan_scroll += (timeline_graph_chan_scroll_goal - timeline_graph_chan_scroll) * 0.35
 	if (abs(timeline_graph_chan_scroll_goal - timeline_graph_chan_scroll) < 0.5)
 		timeline_graph_chan_scroll = timeline_graph_chan_scroll_goal
@@ -344,7 +314,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			timeline.hor_scroll.value = max(0, timeline.hor_scroll.value - mouse_dx)
 			if (timeline_graph_pan_channels)
 			{
-				timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll - mouse_dy, 0, max(0, chancontent - gh))
+				timeline_graph_chan_scroll = clamp(timeline_graph_chan_scroll - mouse_dy, 0, max(0, chancontent - listh))
 				timeline_graph_chan_scroll_goal = timeline_graph_chan_scroll
 			}
 			else
@@ -370,15 +340,15 @@ function tab_timeline_graph(gx, gy, gw, gh)
 	vmin += timeline_graph_pan_v * (vmax - vmin)
 	vmax += timeline_graph_pan_v * (vmax - vmin)
 
-	// Grid + frame ruler
-	var framestep = (timeline_zoom < 3) ? 10 : 5;
-	// minor frame ticks on the ruler
-	for (var tf = floor(timeline.hor_scroll.value / timeline_zoom); tf * timeline_zoom - timeline.hor_scroll.value < plotw; tf++)
-	{
-		var tx = plotx + tf * timeline_zoom - timeline.hor_scroll.value;
-		if (tx >= plotx && tx < plotx + plotw - 130)
-			draw_box(tx, gy + 19, 1, 4, false, gdim, .8)
-	}
+	// Grid in the default keyframe area. Frame numbers/ticks are
+	// already on the default frame bar above; vertical lines use
+	// the same frame step as that ruler. Value numbers go down
+	// the left of the plot, drawn over the curves at the end.
+	var framestep = 5;
+	if (timeline_zoom < 5) framestep = 10;
+	if (timeline_zoom < 3) framestep = 50;
+	if (timeline_zoom < 1) framestep = 100;
+	if (timeline_zoom < 0.5) framestep = 200;
 	var framefirst = max(0, floor(timeline.hor_scroll.value / timeline_zoom / framestep) * framestep);
 	for (var fr = framefirst; fr * timeline_zoom - timeline.hor_scroll.value < plotw; fr += framestep)
 	{
@@ -386,9 +356,8 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		if (fx < plotx)
 			continue
 		draw_line_ext(fx, ploty, fx, ploty + ploth, ggrid, .45)
-		draw_label(string(fr), fx + 2, gy + 10, fa_left, fa_middle, gdim, 1, font_caption)
 	}
-	// Value grid with labels down the left of the plot
+	var vallabels = [];
 	if (!timeline_graph_normalize && vmax > vmin)
 	{
 		var vrange = max(0.001, vmax - vmin);
@@ -401,7 +370,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		{
 			var gyy = ploty + ploth - (gv - vmin) / (vmax - vmin) * ploth;
 			draw_line_ext(plotx, gyy, plotx + plotw, gyy, ggrid, .8)
-			draw_label(string(round(gv * 100) / 100), plotx + 4, gyy - 7, fa_left, fa_middle, gdim, 1, font_caption)
+			vallabels[array_length(vallabels)] = [string(round(gv * 100) / 100), gyy]
 		}
 	}
 	else
@@ -480,7 +449,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 					draw_line_ext(px, py, h2x, h2y, col, .55 * alpha)
 					draw_box(h1x - 2, h1y - 2, 5, 5, false, gtext, custom ? alpha : .6 * alpha)
 					draw_box(h2x - 2, h2y - 2, 5, 5, false, gtext, custom ? alpha : .6 * alpha)
-					if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx)
+					if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_y >= ploty)
 					{
 						if (app_mouse_box(h1x - 6, h1y - 6, 12, 12, "place"))
 						{
@@ -498,7 +467,7 @@ function tab_timeline_graph(gx, gy, gw, gh)
 			if (px >= plotx - 8 && px <= plotx + plotw + 8)
 			{
 				draw_box(px - 2, py - 2, 5, 5, false, kf.selected ? gaccent : col, alpha)
-				if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && app_mouse_box(px - 6, py - 6, 12, 12, "place"))
+				if (mouse_left_pressed && timeline_graph_drag_kf = null && grabkf = null && content_mouseon && mouse_x >= plotx && mouse_y >= ploty && app_mouse_box(px - 6, py - 6, 12, 12, "place"))
 				{
 					grabkf = kf; grabkf2 = null; grabtl = tl; grabvid = vid; grabci = ci2; grabhandle = -1
 				}
@@ -666,17 +635,16 @@ function tab_timeline_graph(gx, gy, gw, gh)
 		render_samples = -1
 	}
 
-	// Playhead + click ruler to move marker
-	var mx = plotx + timeline_marker * timeline_zoom - timeline.hor_scroll.value;
-	if (mx >= plotx && mx <= plotx + plotw)
+	// Value numbers down the left of the plot, over the curves
+	// so they stay readable. Playhead and ruler clicks are the
+	// default timeline marker/bar, already drawn by tab_timeline.
+	draw_set_font(font_caption)
+	for (var vi = 0; vi < array_length(vallabels); vi++)
 	{
-		draw_box(mx, gy + 16, 2, gh - 16, false, gaccent, 1)
-		draw_box(mx - 3, gy + 12, 8, 6, false, gaccent, 1)
-	}
-	if (content_mouseon && mouse_left_pressed && timeline_graph_drag_kf = null && app_mouse_box(plotx, gy, max(10, plotw - 110), 24, "place"))
-	{
-		timeline_marker = max(0, round((mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom))
-		action_tl_play_jump()
+		var vtext = vallabels[vi][0];
+		var vy = clamp(vallabels[vi][1], ploty + 7, ploty + ploth - 7);
+		draw_box(plotx + 2, vy - 7, string_width(vtext) + 6, 14, false, c_level_middle, .85)
+		draw_label(vtext, plotx + 5, vy, fa_left, fa_middle, gdim, 1, font_caption)
 	}
 	return 0
 }
