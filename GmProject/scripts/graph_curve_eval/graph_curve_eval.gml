@@ -74,6 +74,29 @@ function graph_curve_base(channel)
 	return e_value.GRAPH_POS_X_MODE + channel * 5
 }
 
+/// Per-channel keyed flag (Channels button + graph mode):
+/// GRAPH_<channel>_KEYED appended after the 60 curve values.
+/// Default 1 = keyed, so stock/legacy keyframes key every
+/// channel exactly as before and only unkeyed channels (0)
+/// are written to the project file. A keyframe created by
+/// moving/changing an object in channel mode starts unkeyed
+/// everywhere; tl_value_set keys only the channels actually
+/// changed, and evaluation/graph drawing interpolate each
+/// channel between its own keyed keyframes only, so other
+/// channels get no keyframe inserted into their curve.
+function graph_curve_keyed_vid(channel)
+{
+	return e_value.GRAPH_POS_X_KEYED + channel
+}
+
+function graph_curve_is_keyed(kf, channel)
+{
+	if (kf = null || channel < 0)
+		return true
+	var v = kf.value[graph_curve_keyed_vid(channel)];
+	return !is_real(v) || v != 0
+}
+
 function graph_curve_is_custom(kf, channel)
 {
 	if (kf = null || channel < 0)
@@ -265,6 +288,7 @@ function graph_curve_split(kf0, kfnew, kf1)
 		kf1.value[base + 3] = q2x - x1
 		kf1.value[base + 4] = q2y - v1
 		kfnew.value[vid] = sy
+		kfnew.value[graph_curve_keyed_vid(channel)] = 1
 		kfnew.value[base] = 1
 		kfnew.value[base + 1] = r1x - sx
 		kfnew.value[base + 2] = r1y - sy

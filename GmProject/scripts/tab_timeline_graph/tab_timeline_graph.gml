@@ -25,6 +25,13 @@
 /// category and channel rows have a hide (eye) toggle on
 /// their right; a category eye also closes/opens its X/Y/Z
 /// channel eyes, and opening a channel opens its category.
+/// The Channels button (timeline header, list icon)
+/// shows every Position/Rotation/Scale/Bend X/Y/Z channel,
+/// flat ones included; off, only animated channels list.
+/// With Channels and graph mode both on, moving/changing the
+/// object keys only the affected channels (per-channel keyed
+/// flags, see graph_curve_eval), and curves/points here only
+/// use keyframes keyed for that channel.
 /// Each channel has its own absolute bezier
 /// handles (Option B, see graph_curve_eval):
 /// dragging a handle changes only that channel, never the
@@ -165,6 +172,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		var kval = kf3.value;
 		for (var c3 = 0; c3 < 12; c3++)
 		{
+			// Unkeyed for this channel: not a key on its
+			// curve, so it counts for nothing here (no
+			// animated/range/first/last/prev contribution)
+			if (!graph_curve_is_keyed(kf3, c3))
+				continue
 			var cbase3 = e_value.GRAPH_POS_X_MODE + c3 * 5;
 			if (kval[cbase3] = 1)
 				chananimated[c3] = true
@@ -217,12 +229,14 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			var gopen = ds_map_exists(timeline_graph_group_open, gkey) ? timeline_graph_group_open[?gkey] : true;
 			var gvis = ds_map_exists(timeline_graph_group_visible, gkey) ? timeline_graph_group_visible[?gkey] : true;
 			// Only animated channels listed (flat Z hidden); a
-			// selected channel is listed even when flat
+			// selected channel is listed even when flat. The
+			// Channels button shows every channel instead,
+			// like the channel rows in Brooks's video.
 			var animated = [false, false, false];
 			var anyanimated = false;
 			for (var a2 = 0; a2 < 3; a2++)
 			{
-				animated[a2] = chananimated[g * 3 + a2] ||
+				animated[a2] = timeline_graph_channels_show || chananimated[g * 3 + a2] ||
 					(ds_map_exists(timeline_graph_channel_selected, gkey + ":" + string(a2)) && timeline_graph_channel_selected[?(gkey + ":" + string(a2))]);
 				if (animated[a2])
 					anyanimated = true
@@ -635,6 +649,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		for (var k2 = kfstart; k2 <= kfend; k2++)
 		{
 			var kf = tl.keyframe_list[|k2];
+			// Not keyed for this channel: no point, and the
+			// segment spans past it to the next keyed key
+			if (!graph_curve_is_keyed(kf, chanidx))
+				continue
 			var v2 = kf.value[vid];
 			if (!is_real(v2))
 				continue
@@ -899,26 +917,35 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				for (var sf = 0; sf < 5; sf++)
 					aold[array_length(aold)] = [sk, abase + sf, skf.value[abase + sf]]
 			}
-			for (var ak = 0; ak < nk - 1; ak++)
+			// Only this channel's keyed keyframes take part:
+			// an unkeyed keyframe (inserted for another
+			// channel) is not a key on this curve.
+			var achan = channels[aci][1] * 3 + channels[aci][2];
+			var akeys = [];
+			for (var kk = 0; kk < nk; kk++)
 			{
-				var akf = atl.keyframe_list[|ak];
-				var akf1 = atl.keyframe_list[|ak + 1];
-				if (!is_real(akf.value[avid]) || !is_real(akf1.value[avid]))
-					continue
+				var kkf = atl.keyframe_list[|kk];
+				if (graph_curve_is_keyed(kkf, achan) && is_real(kkf.value[avid]))
+					akeys[array_length(akeys)] = kkf
+			}
+			for (var ak = 0; ak < array_length(akeys) - 1; ak++)
+			{
+				var akf = akeys[ak];
+				var akf1 = akeys[ak + 1];
 				var alen = akf1.position - akf.position;
 				if (alen <= 0)
 					continue
 				// Slope at each end key
 				var slope0 = (akf1.value[avid] - akf.value[avid]) / alen;
 				var slope1 = slope0;
-				if (ak > 0 && is_real(atl.keyframe_list[|ak - 1].value[avid]) && akf.position > atl.keyframe_list[|ak - 1].position)
+				if (ak > 0 && akf.position > akeys[ak - 1].position)
 				{
-					var spre = (akf.value[avid] - atl.keyframe_list[|ak - 1].value[avid]) / (akf.position - atl.keyframe_list[|ak - 1].position);
+					var spre = (akf.value[avid] - akeys[ak - 1].value[avid]) / (akf.position - akeys[ak - 1].position);
 					slope0 = (spre * slope0 <= 0) ? 0 : sign(slope0) * min((abs(spre) + abs(slope0)) / 2, 3 * min(abs(spre), abs(slope0)))
 				}
-				if (ak + 2 < nk && is_real(atl.keyframe_list[|ak + 2].value[avid]) && atl.keyframe_list[|ak + 2].position > akf1.position)
+				if (ak + 2 < array_length(akeys) && akeys[ak + 2].position > akf1.position)
 				{
-					var spost = (atl.keyframe_list[|ak + 2].value[avid] - akf1.value[avid]) / (atl.keyframe_list[|ak + 2].position - akf1.position);
+					var spost = (akeys[ak + 2].value[avid] - akf1.value[avid]) / (akeys[ak + 2].position - akf1.position);
 					slope1 = (spost * slope1 <= 0) ? 0 : sign(slope1) * min((abs(spost) + abs(slope1)) / 2, 3 * min(abs(spost), abs(slope1)))
 				}
 				akf.value[abase] = 1

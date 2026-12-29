@@ -6,6 +6,9 @@ gml = (root/'GmProject/scripts/tab_timeline_graph/tab_timeline_graph.gml').read_
 tab = (root/'GmProject/scripts/tab_timeline/tab_timeline.gml').read_text()
 startup = (root/'GmProject/scripts/app_startup_interface_timeline/app_startup_interface_timeline.gml').read_text()
 curve = (root/'GmProject/scripts/graph_curve_eval/graph_curve_eval.gml').read_text()
+set_start = (root/'GmProject/scripts/tl_value_set_start/tl_value_set_start.gml').read_text()
+value_set = (root/'GmProject/scripts/tl_value_set/tl_value_set.gml').read_text()
+value_default = (root/'GmProject/scripts/tl_value_default/tl_value_default.gml').read_text()
 ease_gml = (root/'GmProject/scripts/tl_update_values_ease/tl_update_values_ease.gml').read_text()
 enums = (root/'GmProject/scripts/enums/enums.gml').read_text()
 lists = (root/'GmProject/scripts/app_startup_lists/app_startup_lists.gml').read_text()
@@ -142,10 +145,10 @@ check('startup state', 'timeline_graph_channel_selected' in startup)
 # Storage: 60 appended values, enum order == save-name order
 chans=['POS_X','POS_Y','POS_Z','ROT_X','ROT_Y','ROT_Z','SCA_X','SCA_Y','SCA_Z','BEND_X','BEND_Y','BEND_Z']
 fields=['MODE','HANDLE_R_DX','HANDLE_R_DY','HANDLE_L_DX','HANDLE_L_DY']
-names=[f'GRAPH_{c}_{f}' for c in chans for f in fields]
+names=[f'GRAPH_{c}_{f}' for c in chans for f in fields]+[f'GRAPH_{c}_KEYED' for c in chans]
 enum_names=re.findall(r'\b(GRAPH_[A-Z_]+),',enums)
 list_names=re.findall(r'"(GRAPH_[A-Z_]+)"',lists)
-check('60 graph values appended in order', enum_names==names and list_names==names)
+check('72 graph values appended in order', enum_names==names and list_names==names)
 check('graph values after stock ease', enums.index('EASE_OUT_Y') < enums.index(names[0]) < enums.index('amount',enums.index(names[0])))
 
 # Cubic evaluator mirror (bisection on x(u), absolute handles)
@@ -604,5 +607,75 @@ check('collapsed pinned channel stays', chan_plotted(False, True, True, True))
 check('open visible channel plotted', chan_plotted(True, True, True, False))
 check('eye-closed channel hidden', not chan_plotted(True, True, False, False))
 check('collapsed inclusion source', 'if ((ovis && gopen && gvis && cvis) || cpinned)' in gml and 'ds_map_size(timeline_graph_channel_pinned) = 0' not in gml)
+
+# ---- Channels button + affected-channel keying ----
+# Brooks video (HCl): a channel button shows Position/Rotation/
+# Scale/Bend X/Y/Z rows. With show-channels AND graph mode on,
+# moving/changing an object keys only affected channels, not a
+# keyframe everywhere. Per-channel GRAPH_<chan>_KEYED flags
+# (default 1 = keyed, legacy-safe; only unkeyed 0 is saved).
+check('channels button same list icon', 'draw_button_icon("timelinegraphchannels"' in tab and 'icons.LIST_BULLETED_SMALL' in tab and 'timeline_graph_channels_show = !timeline_graph_channels_show' in tab)
+check('channels state default off', 'timeline_graph_channels_show = false' in startup)
+check('channels tooltip lang', '"graphchannelstip":' in lang and 'timelinegraphchannelstip' in tab)
+def channel_rows(show_all, animated):
+    rows = 1
+    for g in range(4):
+        chans = [show_all or animated[g*3+a] for a in range(3)]
+        if any(chans):
+            rows += 1 + sum(chans)
+    return rows
+check('show channels lists all 12', channel_rows(True, [False]*12) == 17)
+check('channels off animated only', channel_rows(False, [True,True]+[False]*10) == 4)
+check('show all source', 'animated[a2] = timeline_graph_channels_show || chananimated[g * 3 + a2] ||' in gml)
+# Enum + save names: 60 curve values then 12 keyed flags, in order
+graph_enum = re.findall(r'\b(GRAPH_[A-Z_]+),', enums)
+graph_names = re.findall(r'"(GRAPH_[A-Z_]+)"', lists)
+check('72 graph values enum=names order', len(graph_enum) == 72 and graph_enum == graph_names)
+check('keyed flags after handles', graph_enum[60] == 'GRAPH_POS_X_KEYED' and graph_enum[-1] == 'GRAPH_BEND_Z_KEYED')
+check('keyed default 1 legacy', 'valueid >= e_value.GRAPH_POS_X_KEYED && valueid <= e_value.GRAPH_BEND_Z_KEYED' in value_default)
+check('keyed helpers', 'function graph_curve_keyed_vid(channel)' in curve and 'function graph_curve_is_keyed(kf, channel)' in curve and 'return !is_real(v) || v != 0' in curve)
+# Affected-only: fresh kf starts unkeyed, changed channels key
+def channel_edit(nkf, changed, split_custom=()):
+    keyed = [True]*12
+    if nkf > 1:
+        keyed = [c in split_custom for c in range(12)]
+    for c in changed:
+        keyed[c] = True
+    return keyed
+check('move keys affected only', channel_edit(3, [0,1]) == [True,True]+[False]*10)
+check('rotate keys rotation only', channel_edit(3, [3,4,5]) == [False]*3+[True]*3+[False]*6)
+check('first keyframe keys all base pose', channel_edit(1, [0]) == [True]*12)
+check('split custom channel stays keyed', channel_edit(3, [0], split_custom=[1])[1] is True)
+check('channelmode gate both on', 'var channelmode = graph && app.timeline_graph_channels_show;' in set_start and 'ds_list_size(keyframe_list) > 1' in set_start and 'newkf.value[graph_curve_keyed_vid(c)] = 0' in set_start)
+check('set keys affected + history flag', 'app.timeline_graph_show && app.timeline_graph_channels_show' in value_set and 'value[keyedvid] = 1' in value_set and 'history_data.value[history_data.par_set_n] = keyedvid' in value_set)
+# Evaluation between own keyed keys: Y unkeyed at frame 10 (value
+# garbage 999) must not pin Y; X keyed there does key X.
+def chan_eval(keys, marker, default=0):
+    # keys: [(pos, value, keyed)]
+    prev = nxt = None
+    for pos, val, keyed in keys:
+        if not keyed: continue
+        if pos <= marker: prev = (pos, val)
+        elif nxt is None: nxt = (pos, val)
+    if prev and nxt:
+        t = (marker-prev[0])/(nxt[0]-prev[0])
+        return prev[1] + (nxt[1]-prev[1])*t
+    if prev: return prev[1]
+    if nxt: return nxt[1]
+    return default
+ykeys = [(0,0,True),(10,999,False),(20,100,True)]
+xkeys = [(0,0,True),(10,30,True),(20,20,True)]
+check('unkeyed does not pin curve', chan_eval(ykeys,10) == 50 and chan_eval(ykeys,5) == 25)
+check('keyed channel keys there', chan_eval(xkeys,10) == 30)
+check('hold before first keyed', chan_eval([(10,7,False),(20,9,True)],5) == 9)
+check('hold after last keyed', chan_eval([(0,7,True),(10,9,False)],15) == 7)
+check('no keyed default', chan_eval([(0,7,False)],0,default=1) == 1)
+check('legacy all keyed stock', chan_eval([(0,0,True),(10,50,True),(20,100,True)],10) == 50)
+check('eval keyed neighbours source', 'graph_curve_is_keyed(keyframe_current, graphchannel)' in ease_gml and 'graph_curve_is_keyed(kf, graphchannel)' in ease_gml and '!app.timeline_seamless_repeat' in ease_gml)
+check('graph stats+curve keyed only', 'if (!graph_curve_is_keyed(kf3, c3))' in gml and 'if (!graph_curve_is_keyed(kf, chanidx))' in gml)
+check('auto keyed only', 'graph_curve_is_keyed(kkf, achan)' in gml)
+check('split marks keyed', 'kfnew.value[graph_curve_keyed_vid(channel)] = 1' in curve)
+for name,src in [('set_start',set_start),('value_set',value_set)]:
+    check(name+' brace balance', src.count('{')==src.count('}'))
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

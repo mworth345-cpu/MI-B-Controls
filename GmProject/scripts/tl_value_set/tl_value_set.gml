@@ -86,6 +86,19 @@ function tl_value_set()
 			tlcount++
 		}
 		
+		// Channels button + graph mode: changing a transform
+		// channel keys that channel on the edited keyframes
+		// (a fresh keyframe started unkeyed everywhere, so
+		// only affected channels get a key). Flag flips are
+		// recorded below as their own history value, so undo
+		// unkeys again. Combine only merges same script+axis
+		// edits, so a stale flag entry from the first call of
+		// a drag still describes that whole drag.
+		var graphchannel = graph_curve_channel(vid);
+		var keyedvid = (graphchannel >= 0 && app.timeline_graph_show && app.timeline_graph_channels_show) ? graph_curve_keyed_vid(graphchannel) : -1;
+		var flagold = [];
+		var flagflip = false;
+		
 		// Save and modify keyframes
 		for (var k = 0; k < history_data.kf_set_amount; k++)
 		{
@@ -108,12 +121,32 @@ function tl_value_set()
 				value[vid] = tl_value_clamp(vid, nval)
 				
 				history_data.kf_set_new_value[k, history_data.par_set_n] = tl_value_get_save_id(vid, value[vid])
+				
+				if (keyedvid >= 0)
+				{
+					flagold[k] = is_real(value[keyedvid]) ? value[keyedvid] : 1
+					if (flagold[k] = 0)
+						flagflip = true
+					value[keyedvid] = 1
+				}
 			}
 		}
 		
 		history_data.value[history_data.par_set_n] = vid
 		history_data.par_set_n++
 		history_data.par_set_amount = max(history_data.par_set_amount, history_data.par_set_n)
+		
+		if (flagflip)
+		{
+			for (var k2 = 0; k2 < history_data.kf_set_amount; k2++)
+			{
+				history_data.kf_set_old_value[k2, history_data.par_set_n] = flagold[k2]
+				history_data.kf_set_new_value[k2, history_data.par_set_n] = 1
+			}
+			history_data.value[history_data.par_set_n] = keyedvid
+			history_data.par_set_n++
+			history_data.par_set_amount = max(history_data.par_set_amount, history_data.par_set_n)
+		}
 		
 		return 0
 	}

@@ -14,6 +14,11 @@ function tl_value_set_start(script, combine)
 	// keyframe away from the marker (stock behaviour). Edits
 	// target the marker keyframe instead, creating one if needed.
 	var graph = app.timeline_graph_show;
+	// Channels button + graph mode: a keyframe created by
+	// moving/changing the object keys only the affected
+	// channels (tl_value_set marks each changed channel
+	// keyed), not every channel everywhere.
+	var channelmode = graph && app.timeline_graph_channels_show;
 	
 	// Used only in here
 	with (obj_keyframe)
@@ -37,6 +42,22 @@ function tl_value_set_start(script, combine)
 			newkf.created = true
 			newkf.edit = true
 			combine = false
+			if (channelmode && ds_list_size(keyframe_list) > 1)
+			{
+				// Start unkeyed on every transform channel;
+				// tl_value_set keys only what actually
+				// changes. Channels the insert split a
+				// custom curve on stay keyed (split wrote
+				// a real key + handles there). The very
+				// first keyframe keys everything, so the
+				// object's current pose is the base pose
+				// instead of snapping to defaults.
+				for (var c = 0; c < 12; c++)
+				{
+					if (!graph_curve_is_custom(newkf, c))
+						newkf.value[graph_curve_keyed_vid(c)] = 0
+				}
+			}
 		}
 	}
 	

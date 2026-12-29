@@ -3127,6 +3127,7 @@
 		"graph": "Graph",
 		"graphtip": "Graph editor: edit keyframe curves. Each channel has its own handles, dragging one only changes that channel.",
 		"graphchannels": "Channels",
+		"graphchannelstip": "Show channels: show every Position/Rotation/Scale/Bend channel. With graph mode on, moving or changing an object keys only the affected channels.",
 		"graphselect": "Select a timeline",
 		"graphposition": "Position",
 		"graphrotation": "Rotation",

@@ -289,3 +289,30 @@ match. Sims ALL PASS, not compiled/pushed; Brooks is
 collecting more bugs, his editor check is the finish line.
 The object name itself is now drawn in the accent colour
 too, matching its hierarchy icon.
+
+Channels button + affected-channel keying (Brooks's video:
+channel rows Position/Rotation/Scale X/Y/Z with a list-icon
+button; icons same): a Channels icon button
+(icons.LIST_BULLETED_SMALL, the video's list icon) sits in the
+timeline header next to Graph. On, the graph channel panel
+shows every Position/Rotation/Scale/Bend X/Y/Z channel, flat
+ones included; off, animated-only as before. With Channels
+AND graph mode both on, moving/changing an object keys only
+the affected channels: 12 GRAPH_<channel>_KEYED values are
+appended after the 60 curve values (default 1 = keyed, so
+legacy keyframes key everywhere and only unkeyed 0 saves).
+A keyframe created by an edit starts unkeyed on all transform
+channels (except channels an insert split a custom curve on,
+and except the very first keyframe, which keys the base pose);
+tl_value_set keys each channel actually changed, recording
+flag flips in history so undo unkeys. Evaluation
+(tl_update_values_ease), graph stats/curves/points and Auto
+only use keyframes keyed for that channel, interpolating
+between its own keyed neighbours (custom handles or the
+segment's stock transition), so no keyframe is inserted into
+other channels' curves. Caveats: seamless repeat keeps the
+stock segment path; insert-keyframe action still keys
+everything (stock); stock/Vexel ignore GRAPH_*_KEYED and
+would pin every channel at such keyframes (bake later).
+Sims ALL PASS (252 checks). Not compiled/pushed; Brooks is
+collecting bugs, his editor check is the finish line.

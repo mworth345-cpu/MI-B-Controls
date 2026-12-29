@@ -3,6 +3,12 @@
 
 function tl_value_default(valueid)
 {
+	// Graph per-channel keyed flags default to keyed (1):
+	// stock/legacy keyframes key every channel, and only an
+	// unkeyed channel (0, from channel-mode editing) is saved.
+	if (valueid >= e_value.GRAPH_POS_X_KEYED && valueid <= e_value.GRAPH_BEND_Z_KEYED)
+		return 1
+	
 	switch (valueid)
 	{
 		case e_value.SCA_X:
