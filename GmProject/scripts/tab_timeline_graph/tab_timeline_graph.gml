@@ -450,7 +450,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// Everything plot-shaped is clipped to the plot rect:
 	// curve/handle/point values can exceed the shown range
 	// (overshoot, value pan) and must not paint past the
-	// timeline over the viewport or panels around it.
+	// timeline over the viewport or panels around it. Lines
+	// are also clipped geometrically in graph_draw_line_clipped:
+	// a segment starting before the left edge (frame 0 scrolled
+	// under the channel list) used to fan across the list
+	// because only its x was clamped, not interpolated.
 	clip_begin(plotx, ploty, plotw, ploth)
 
 	// Grid in the default keyframe area, faint so curves
@@ -469,7 +473,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		var fx = plotx + fr * timeline_zoom - timeline.hor_scroll.value;
 		if (fx < plotx)
 			continue
-		draw_line_ext(fx, ploty, fx, ploty + ploth, ggrid, .16)
+		graph_draw_line_clipped(fx, ploty, fx, ploty + ploth, plotx, ploty, plotw, ploth, ggrid, .16)
 	}
 	var vallabels = [];
 	if (!timeline_graph_normalize && vmax > vmin)
@@ -483,13 +487,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		for (var gv = ceil(vmin / vstep) * vstep; gv <= vmax; gv += vstep)
 		{
 			var gyy = ploty + ploth - (gv - vmin) / (vmax - vmin) * ploth;
-			draw_line_ext(plotx, gyy, plotx + plotw, gyy, ggrid, .26)
+			graph_draw_line_clipped(plotx, gyy, plotx + plotw, gyy, plotx, ploty, plotw, ploth, ggrid, .26)
 			vallabels[array_length(vallabels)] = [string(round(gv * 100) / 100), gyy]
 		}
 	}
 	else
 		for (var gyi = 1; gyi < 4; gyi++)
-			draw_line_ext(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, ggrid, .26)
+			graph_draw_line_clipped(plotx, ploty + ploth * gyi / 4, plotx + plotw, ploty + ploth * gyi / 4, plotx, ploty, plotw, ploth, ggrid, .26)
 
 	// Visible frame window (viewframe0/1, kfstart/kfend) was
 	// worked out with the channel build above: segments and
@@ -570,7 +574,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				{
 					// Linear (or flat under any ease) is one
 					// straight line: no sampling at all.
-					draw_line_ext(prevx, prevy, px, py, col, alpha)
+					graph_draw_line_clipped(prevx, prevy, px, py, plotx, ploty, plotw, ploth, col, alpha)
 				}
 				else
 				{
@@ -587,7 +591,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 							var cv = graph_curve_eval_handles(prevkf, kf, vid, tt, seghh);
 							var cx2 = prevx + (px - prevx) * tt;
 							var cy2 = ploty + ploth - (cv - lo2) / (hi2 - lo2) * ploth;
-							draw_line_ext(sx, sy, cx2, cy2, col, alpha)
+							graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha)
 							sx = cx2; sy = cy2
 						}
 					}
@@ -620,7 +624,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 							var cv2 = prevv + (v2 - prevv) * cached[1][s2];
 							var cx3 = prevx + (px - prevx) * tt2;
 							var cy3 = ploty + ploth - (cv2 - lo2) / (hi2 - lo2) * ploth;
-							draw_line_ext(sx, sy, cx3, cy3, col, alpha)
+							graph_draw_line_clipped(sx, sy, cx3, cy3, plotx, ploty, plotw, ploth, col, alpha)
 							sx = cx3; sy = cy3
 						}
 					}
@@ -637,8 +641,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					var h1y = ploty + ploth - ((prevv + hh[1]) - lo2) / (hi2 - lo2) * ploth;
 					var h2x = plotx + (kf.position + hh[2]) * timeline_zoom - timeline.hor_scroll.value;
 					var h2y = ploty + ploth - ((v2 + hh[3]) - lo2) / (hi2 - lo2) * ploth;
-					draw_line_ext(prevx, prevy, h1x, h1y, col, .55 * alpha)
-					draw_line_ext(px, py, h2x, h2y, col, .55 * alpha)
+					graph_draw_line_clipped(prevx, prevy, h1x, h1y, plotx, ploty, plotw, ploth, col, .55 * alpha)
+					graph_draw_line_clipped(px, py, h2x, h2y, plotx, ploty, plotw, ploth, col, .55 * alpha)
 					var canhover = plotmouseon && timeline_graph_drag_kf = null;
 					var h1dist = canhover ? sqr(mouse_x - h1x) + sqr(mouse_y - h1y) : 1000000;
 					var h2dist = canhover ? sqr(mouse_x - h2x) + sqr(mouse_y - h2y) : 1000000;
@@ -650,8 +654,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 						draw_box(h1x - 7, h1y - 7, 15, 15, true, gaccent, alpha)
 					if (h2hover)
 						draw_box(h2x - 7, h2y - 7, 15, 15, true, gaccent, alpha)
-					draw_box(h1x - 3, h1y - 3, 7, 7, false, gtext, custom ? alpha : .6 * alpha)
-					draw_box(h2x - 3, h2y - 3, 7, 7, false, gtext, custom ? alpha : .6 * alpha)
+					if (h1x >= plotx && h1x <= plotx + plotw && h1y >= ploty && h1y <= ploty + ploth)
+						draw_box(h1x - 3, h1y - 3, 7, 7, false, gtext, custom ? alpha : .6 * alpha)
+					if (h2x >= plotx && h2x <= plotx + plotw && h2y >= ploty && h2y <= ploty + ploth)
+						draw_box(h2x - 3, h2y - 3, 7, 7, false, gtext, custom ? alpha : .6 * alpha)
 					if (mouse_left_pressed && timeline_graph_drag_kf = null && plotmouseon)
 					{
 						if (h1dist <= 144 && h1dist + 25 < grabdist)
@@ -669,7 +675,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					}
 				}
 			}
-			if (px >= plotx - 12 && px <= plotx + plotw + 12)
+			if (px >= plotx && px <= plotx + plotw && py >= ploty && py <= ploty + ploth)
 			{
 				var pdist = (plotmouseon && timeline_graph_drag_kf = null) ? sqr(mouse_x - px) + sqr(mouse_y - py) : 1000000;
 				var phover = pdist <= 144;
@@ -690,9 +696,9 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		}
 		// Curves run flat past the first/last key to the plot edge
 		if (firstx != null && firstx > plotx)
-			draw_line_ext(plotx, firsty, min(firstx, plotx + plotw), firsty, col, alpha)
+			graph_draw_line_clipped(plotx, firsty, min(firstx, plotx + plotw), firsty, plotx, ploty, plotw, ploth, col, alpha)
 		if (lastx != null && lastx < plotx + plotw)
-			draw_line_ext(max(lastx, plotx), lasty, plotx + plotw, lasty, col, alpha)
+			graph_draw_line_clipped(max(lastx, plotx), lasty, plotx + plotw, lasty, plotx, ploty, plotw, ploth, col, alpha)
 	}
 	clip_end()
 

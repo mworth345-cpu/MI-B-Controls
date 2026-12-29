@@ -250,11 +250,43 @@ check('split brace balance', curve.count('{')==curve.count('}') and add_gml.coun
 check('plot clipped', gml.count('clip_begin(plotx, ploty, plotw, ploth)')==2)
 check('channel rows clipped', 'clip_begin(chanx, listy, chanw, max(1, listh))' in gml)
 check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==3)
-check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('draw_line_ext(sx, sy, cx2, cy2, col, alpha)') < gml.index('clip_end()', gml.index('draw_line_ext(sx, sy')))
+check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha)') < gml.index('clip_end()', gml.index('graph_draw_line_clipped(sx, sy')))
 check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plotx + plotw)' not in gml)
 check('grab only inside plot', 'var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=5)
 # A point above the plot (overshoot) is outside the clip rect
 check('overshoot point outside clip', py(200,*pos) < 24 and 24 <= py(100,*pos) <= 24+200)
+
+# Left spill (Brooks screenshot): frame 0 scrolled under the
+# channel list, so early curve samples sit left of the plot.
+# The old code clamped only x (max(sx, plotx) to cx2), drawing
+# every wholly-left sample back across the list as a fan. Lines
+# are now clipped geometrically (Liang-Barsky) before drawing,
+# so wholly-outside samples draw nothing and a crossing sample
+# starts exactly on the edge at the interpolated height, even
+# if the native clip shader is inactive.
+def clip_line(x1,y1,x2,y2,rx,ry,rw,rh):
+    dx,dy=x2-x1,y2-y1; t0,t1=0.0,1.0
+    for pp,qq in [(-dx,x1-rx),(dx,rx+rw-x1),(-dy,y1-ry),(dy,ry+rh-y1)]:
+        if pp==0:
+            if qq<0: return None
+        else:
+            tt=qq/pp
+            if pp<0:
+                if tt>t1: return None
+                t0=max(t0,tt)
+            else:
+                if tt<t0: return None
+                t1=min(t1,tt)
+    return (x1+dx*t0,y1+dy*t0,x1+dx*t1,y1+dy*t1)
+# Screenshot geometry: plot starts x=135, samples before it
+check('left samples draw nothing', clip_line(40,180,70,170,135,30,700,200) is None and clip_line(100,150,130,145,135,30,700,200) is None)
+cross=clip_line(100,160,170,130,135,30,700,200)
+check('crossing starts on left edge interpolated', cross is not None and abs(cross[0]-135)<1e-9 and abs(cross[1]-145)<1e-9 and cross[2:]==(170,130))
+check('right/top/bottom clipped', clip_line(800,100,900,100,135,30,700,200)[2]==835 and clip_line(200,0,200,100,135,30,700,200)[1]==30 and clip_line(200,200,200,300,135,30,700,200)[3]==230)
+check('diagonal corner clipped', clip_line(0,0,270,60,135,30,700,200)==(135,30,270,60))
+check('inside line unchanged', clip_line(200,50,300,80,135,30,700,200)==(200,50,300,80))
+check('all plot lines geometrically clipped', 'draw_line_ext(' not in gml and gml.count('graph_draw_line_clipped(')==10 and 'function graph_draw_line_clipped' in curve)
+check('points only inside plot', 'if (px >= plotx && px <= plotx + plotw && py >= ploty && py <= ploty + ploth)' in gml and 'px >= plotx - 12' not in gml)
 # ---- Graph mode: no selected-keyframe edit away from marker ----
 # Stock: selected keyframes are edit targets wherever the marker
 # is, and a timeline with a selected keyframe never gets a marker

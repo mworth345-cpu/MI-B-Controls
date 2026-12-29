@@ -20,6 +20,46 @@
 /// and falls back to the shared transition (bake for sharing is
 /// a later stage).
 
+/// Draw a line clipped geometrically to a rectangle. The graph
+/// also uses the native clip shader, but segment endpoints are
+/// clipped here first so a segment that starts before the plot
+/// (for example frame 0 scrolled under the channel list) can
+/// never paint across the list if the shader clip is inactive.
+/// Liang-Barsky: keep the parameter range inside all four edges;
+/// segments wholly outside draw nothing, crossing segments start
+/// exactly on the edge with the correct interpolated height.
+function graph_draw_line_clipped(x1, y1, x2, y2, rx, ry, rw, rh, color, alpha)
+{
+	var dx = x2 - x1, dy = y2 - y1;
+	var t0 = 0, t1 = 1;
+	var edges = [[-dx, x1 - rx], [dx, rx + rw - x1], [-dy, y1 - ry], [dy, ry + rh - y1]];
+	for (var i = 0; i < 4; i++)
+	{
+		var pp = edges[i][0], qq = edges[i][1];
+		if (pp = 0)
+		{
+			if (qq < 0)
+				return 0
+		}
+		else
+		{
+			var tt = qq / pp;
+			if (pp < 0)
+			{
+				if (tt > t1) return 0
+				if (tt > t0) t0 = tt
+			}
+			else
+			{
+				if (tt < t0) return 0
+				if (tt < t1) t1 = tt
+			}
+		}
+	}
+	draw_line_ext(x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1, color, alpha)
+	return 1
+}
+
 function graph_curve_channel(vid)
 {
 	if (vid >= e_value.POS_X && vid <= e_value.SCA_Z)

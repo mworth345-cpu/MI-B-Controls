@@ -191,3 +191,18 @@ of the object name. It is decorative only: still no dropdown
 and no eye on that row, and clicking the icon/name keeps the
 object selected. Sims ALL PASS, not compiled; Brooks's editor
 check is the finish line.
+
+Left-spill pass (Brooks screenshot: red/green fan across the
+channel list): frame 0 was scrolled under the list, so early
+curve samples sat left of the plot. The old draw clamped only
+x (max(sx, plotx) to the sample x), so every wholly-left sample
+drew a line back across the list. All plot lines (grid, curves,
+handles, flat extensions) now go through graph_draw_line_clipped,
+a Liang-Barsky geometric clip to the plot rect: wholly-outside
+samples draw nothing, crossing samples start exactly on the edge
+at the interpolated height. This is in addition to the native
+clip shader, so the spill cannot return even if the shader clip
+is inactive. Point/handle boxes only draw with their centre
+inside the plot. Sims ALL PASS including screenshot-geometry
+left samples, edge crossing, right/top/bottom and corner clips.
+Not compiled; Brooks's editor check is the finish line.
