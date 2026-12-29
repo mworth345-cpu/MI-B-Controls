@@ -382,7 +382,9 @@ function graph_curve_apply_bezier(timeline, channels)
 			if (kf1 != null && is_real(kf.value[vid]))
 				h = graph_curve_handles(kf, kf1, vid)
 			// Snapshot before writing, once per keyframe+value
-			var snap = [[k, base], [k, transvid]];
+			var snap = [];
+			snap[array_length(snap)] = [k, base]
+			snap[array_length(snap)] = [k, transvid]
 			if (h != null)
 			{
 				snap[array_length(snap)] = [k, base + 1]
