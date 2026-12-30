@@ -175,6 +175,19 @@ function graph_curve_progress(kf, channel, t)
 /// Channels selected in the graph channel tree for tl_edit,
 /// as channel indices 0..11. Empty when graph mode is off
 /// or no X/Y/Z row is selected.
+/// Channel lock (v92): locked channel curve/points stay
+/// visible but cannot be grabbed, box-selected, deleted,
+/// transitioned or Auto-smoothed. Session/app state keyed
+/// by object+channel like pin/eye, cleared on project
+/// reset, never written into the project file.
+function graph_channel_locked(timeline, channel)
+{
+	if (!instance_exists(timeline))
+		return false
+	var key = string(timeline) + ":" + string(channel div 3) + ":" + string(channel mod 3);
+	return ds_map_exists(app.timeline_graph_channel_locked, key) && app.timeline_graph_channel_locked[?key]
+}
+
 function graph_curve_selected_channels()
 {
 	var result = [];
@@ -185,7 +198,8 @@ function graph_curve_selected_channels()
 		for (var a = 0; a < 3; a++)
 		{
 			var key = string(app.tl_edit) + ":" + string(g) + ":" + string(a);
-			if (ds_map_exists(app.timeline_graph_channel_selected, key) && app.timeline_graph_channel_selected[?key])
+			if (ds_map_exists(app.timeline_graph_channel_selected, key) && app.timeline_graph_channel_selected[?key] &&
+				!graph_channel_locked(app.tl_edit, g * 3 + a))
 				result[array_length(result)] = g * 3 + a
 		}
 	}
@@ -212,7 +226,7 @@ function graph_curve_delete_selected_channels(timeline, channels)
 			continue
 		for (var i = 0; i < array_length(channels); i++)
 		{
-			if (!graph_curve_is_keyed(kf, channels[i]))
+			if (!graph_curve_is_keyed(kf, channels[i]) || graph_channel_locked(timeline, channels[i]))
 				continue
 			var keyedvid = graph_curve_keyed_vid(channels[i]);
 			oldvalues[array_length(oldvalues)] = [k, keyedvid, kf.value[keyedvid]]
@@ -311,7 +325,7 @@ function graph_points_prune()
 	{
 		var kf = app.timeline_graph_points_kf[i];
 		var chan = app.timeline_graph_points_chan[i];
-		if (instance_exists(kf) && instance_exists(app.tl_edit) && kf.timeline = app.tl_edit && graph_curve_is_keyed(kf, chan))
+		if (instance_exists(kf) && instance_exists(app.tl_edit) && kf.timeline = app.tl_edit && graph_curve_is_keyed(kf, chan) && !graph_channel_locked(app.tl_edit, chan))
 		{
 			keptkf[array_length(keptkf)] = kf
 			keptchan[array_length(keptchan)] = chan
@@ -338,6 +352,8 @@ function graph_points_set_single(kf, channel)
 
 function graph_points_toggle(kf, channel)
 {
+	if (graph_channel_locked(app.tl_edit, channel) && graph_point_index(kf, channel) < 0)
+		return 0
 	var idx = graph_point_index(kf, channel);
 	if (idx >= 0)
 	{
@@ -372,7 +388,7 @@ function graph_curve_delete_points(timeline)
 	{
 		var kf = app.timeline_graph_points_kf[i];
 		var chan = app.timeline_graph_points_chan[i];
-		if (!instance_exists(kf) || kf.timeline != timeline || !graph_curve_is_keyed(kf, chan))
+		if (!instance_exists(kf) || kf.timeline != timeline || !graph_curve_is_keyed(kf, chan) || graph_channel_locked(timeline, chan))
 			continue
 		var keyedvid = graph_curve_keyed_vid(chan);
 		oldvalues[array_length(oldvalues)] = [ds_list_find_index(timeline.keyframe_list, kf), keyedvid, kf.value[keyedvid]]
@@ -436,6 +452,7 @@ function graph_snapshot_destroy(graphsnap)
 /// One whole-list snapshot = one undo entry / exact cancel.
 function graph_multi_drag_start(timeline, rangeslo, rangeshi, grabmode)
 {
+	graph_points_prune() // locked points never join a multi-drag/G grab
 	var npoints = array_length(app.timeline_graph_points_kf);
 	if (npoints = 0 || !instance_exists(timeline))
 		return false

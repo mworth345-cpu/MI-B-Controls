@@ -32,7 +32,7 @@ function action_tl_frame_transition(name)
 		{
 			var pkf = app.timeline_graph_points_kf[pi];
 			var pchan = app.timeline_graph_points_chan[pi];
-			if (!instance_exists(pkf) || pkf.timeline != app.tl_edit)
+			if (!instance_exists(pkf) || pkf.timeline != app.tl_edit || graph_channel_locked(app.tl_edit, pchan))
 				continue
 			var pbase = graph_curve_base(pchan);
 			var ptransvid = graph_curve_transition_vid(pchan);

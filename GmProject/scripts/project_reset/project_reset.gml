@@ -55,6 +55,7 @@ function project_reset()
 	ds_map_clear(timeline_graph_channel_visible)
 	ds_map_clear(timeline_graph_channel_selected)
 	ds_map_clear(timeline_graph_channel_pinned)
+	ds_map_clear(timeline_graph_channel_locked)
 	if (window_busy = "timelinegraphdrag")
 		window_busy = ""
 

@@ -232,6 +232,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var groupbase = [e_value.POS_X, e_value.ROT_X, e_value.SCA_X, e_value.BEND_ANGLE_X];
 	var axisnames = ["X", "Y", "Z"];
 	var axiscolors = [make_color_rgb(230, 60, 60), make_color_rgb(60, 200, 90), make_color_rgb(70, 130, 255)];
+	// Brooks: colour squares a darker tint of the channel
+	// colour, so they stay visible when curve thickness is
+	// turned up (points also draw after every curve, below)
+	var axisdark = [merge_color(axiscolors[0], c_black, .45), merge_color(axiscolors[1], c_black, .45), merge_color(axiscolors[2], c_black, .45)];
 
 	// Build channel-tree rows + visible channel list.
 	// Row: [kind, tl, group, axis]  kind 0=object 1=category 2=channel
@@ -433,7 +437,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 
 			var rselected = (row[0] = 2 && ds_map_exists(timeline_graph_channel_selected, rkey) && timeline_graph_channel_selected[?rkey]);
 			if (rselected)
-				draw_box(chanx, ry, chanw, rowh, false, gselect, a_accent_overlay)
+			{
+				draw_box(chanx, ry, chanw, rowh, false, gselect, min(1, a_accent_overlay * 1.8))
+				draw_box(chanx, ry, 3, rowh, false, gaccent, 1)
+			}
 
 			// Dropdown chevron on category rows only; the
 			// selected object has no dropdown. It gets the
@@ -447,16 +454,19 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					timeline_graph_group_open[?rkey] = !ropen
 			}
 			else if (row[0] = 2)
-				draw_box(indentx, ry + 7, 7, 7, false, axiscolors[row[3]], rvis ? 1 : .25)
+			{
+				draw_box(indentx, ry + 7, 8, 8, false, axisdark[row[3]], rvis ? 1 : .35)
+				draw_box(indentx, ry + 7, 8, 8, true, gtext, rvis ? .55 : .25)
+			}
 
 			// Label (click: category toggles its dropdown,
 			// channel selects it; selected object label just
 			// keeps it selected, with no chevron/eye room)
 			var labelx = indentx + (rselobj ? 24 : ui_px(16));
-			var labelw = max(20, chanx + chanw - (rselobj ? 8 : ui_px(46)) - labelx);
+			var labelw = max(20, chanx + chanw - (rselobj ? 8 : (row[0] = 2 ? ui_px(64) : ui_px(46))) - labelx);
 			var label = (row[0] = 0) ? rtl.display_name : ((row[0] = 1) ? text_get(groupkeys[row[2]]) : axisnames[row[3]]);
 			draw_set_font(font_value)
-			draw_label(string_limit(label, labelw), labelx, ry + rowh / 2, fa_left, fa_middle, rselobj ? c_accent : (rvis ? gtext : gdim), 1, row[0] = 0 ? font_label : font_value)
+			draw_label(string_limit(label, labelw), labelx, ry + rowh / 2, fa_left, fa_middle, rselobj ? c_accent : (rvis ? gtext : gdim), 1, (row[0] = 0 || rselected) ? font_label : font_value)
 			// Category label clicks start right of the chevron:
 			// the chevron is a stock icon button (fires on mouse
 			// RELEASE) while this label fires on PRESS, and the
@@ -484,6 +494,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 
 			if (row[0] = 2)
 			{
+				var rlocked = ds_map_exists(timeline_graph_channel_locked, rkey) && timeline_graph_channel_locked[?rkey];
+				if (draw_button_icon("timelinegraphlock" + rkey, chanx + chanw - ui_px(60), ry + 2, 16, 16, rlocked, rlocked ? icons.LOCK_SMALL : icons.UNLOCK_SMALL, null, false, rlocked ? "timelinegraphunlocktip" : "timelinegraphlocktip"))
+				{
+					timeline_graph_channel_locked[?rkey] = !rlocked
+					if (!rlocked)
+						graph_points_prune() // locking drops its selected points
+				}
 				var rpinned = ds_map_exists(timeline_graph_channel_pinned, rkey) ? timeline_graph_channel_pinned[?rkey] : false;
 				if (draw_button_icon("timelinegraphpin" + rkey, chanx + chanw - ui_px(42), ry + 2, 16, 16, rpinned, icons.PIN_SMALL, null, false, rpinned ? "timelinegraphunpintip" : "timelinegraphpintip"))
 					timeline_graph_channel_pinned[?rkey] = !rpinned
@@ -826,6 +843,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var vispointchan = [];
 	var vispointx = [];
 	var vispointy = [];
+	// Points draw after every curve (v92), so a thick curve
+	// can never cover a point square
+	var pdrawx = []; var pdrawy = []; var pdrawsel = [];
+	var pdrawcol = []; var pdrawalpha = []; var pdrawhover = [];
 	// During a multi-drag the moving carriers are the
 	// selected points on screen (originals are unkeyed for
 	// detached channels), so highlight those instead
@@ -852,7 +873,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		var hi2 = timeline_graph_normalize ? chanhi[ci2] : vmax;
 		var col = axiscolors[axis];
 		var chansel = channels[ci2][4];
+		var chanlocked = graph_channel_locked(tl, chanidx);
 		var alpha = (!anychansel || chansel) ? 1 : .35;
+		if (chanlocked)
+			alpha *= .65
 		// Start from the last real key before the window so the
 		// segment crossing the left edge draws; flat extensions
 		// only from the channel's real first/last key.
@@ -971,7 +995,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					var h2y = ploty + ploth - ((v2 + hh[3]) - lo2) / (hi2 - lo2) * ploth;
 					graph_draw_line_clipped(prevx, prevy, h1x, h1y, plotx, ploty, plotw, ploth, col, .55 * alpha)
 					graph_draw_line_clipped(px, py, h2x, h2y, plotx, ploty, plotw, ploth, col, .55 * alpha)
-					var canhover = plotmouseon && timeline_graph_drag_kf = null;
+					var canhover = plotmouseon && timeline_graph_drag_kf = null && !chanlocked;
 					var h1dist = canhover ? sqr(mouse_x - h1x) + sqr(mouse_y - h1y) : 1000000;
 					var h2dist = canhover ? sqr(mouse_x - h2x) + sqr(mouse_y - h2y) : 1000000;
 					var h1hover = canhover && h1dist <= 144 && h1x >= plotx && h1x <= plotx + plotw && h1y >= ploty && h1y <= ploty + ploth;
@@ -1005,20 +1029,17 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			}
 			if (px >= plotx && px <= plotx + plotw && py >= ploty && py <= ploty + ploth)
 			{
-				if (collectpoints)
+				if (collectpoints && !chanlocked)
 				{
 					vispointkf[array_length(vispointkf)] = kf
 					vispointchan[array_length(vispointchan)] = chanidx
 					vispointx[array_length(vispointx)] = px
 					vispointy[array_length(vispointy)] = py
 				}
-				var pdist = (plotmouseon && timeline_graph_drag_kf = null) ? sqr(mouse_x - px) + sqr(mouse_y - py) : 1000000;
+				var pdist = (plotmouseon && timeline_graph_drag_kf = null && !chanlocked) ? sqr(mouse_x - px) + sqr(mouse_y - py) : 1000000;
 				var phover = pdist <= 144;
 				if (phover)
-				{
 					hoverpoint = true
-					draw_box(px - 7, py - 7, 15, 15, true, gaccent, alpha)
-				}
 				// Selected point, or live box preview: replace
 				// shows only boxed points, Shift adds boxed to
 				// the selection, Ctrl removes boxed from it
@@ -1033,8 +1054,14 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					else
 						psel = psel && !pinbox
 				}
-				var psize = psel ? 9 : 7;
-				draw_box(px - floor(psize / 2), py - floor(psize / 2), psize, psize, false, psel ? gaccent : col, alpha)
+				if (chanlocked)
+					psel = false
+				pdrawx[array_length(pdrawx)] = px
+				pdrawy[array_length(pdrawy)] = py
+				pdrawsel[array_length(pdrawsel)] = psel
+				pdrawcol[array_length(pdrawcol)] = axisdark[axis]
+				pdrawalpha[array_length(pdrawalpha)] = alpha
+				pdrawhover[array_length(pdrawhover)] = phover
 				if (mouse_right_pressed && plotmouseon && pdist <= 144 && pdist < rclickdist)
 				{
 					rclickdist = pdist; rclickkf = kf; rclickchan = chanidx
@@ -1052,6 +1079,17 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			graph_draw_line_clipped(plotx, firsty, min(firstx, plotx + plotw), firsty, plotx, ploty, plotw, ploth, col, alpha, graphthick)
 		if (lastx != null && lastx < plotx + plotw)
 			graph_draw_line_clipped(max(lastx, plotx), lasty, plotx + plotw, lasty, plotx, ploty, plotw, ploth, col, alpha, graphthick)
+	}
+	// Point squares last, over every curve: darker tint fill
+	// with a readable border, sized past the curve thickness
+	// so thickness can never block them from being visible
+	for (var pdi = 0; pdi < array_length(pdrawx); pdi++)
+	{
+		var pdsize = clamp(max(pdrawsel[pdi] ? 9 : 7, graphthick + 5), 7, 13);
+		if (pdrawhover[pdi])
+			draw_box(pdrawx[pdi] - 7, pdrawy[pdi] - 7, 15, 15, true, gaccent, pdrawalpha[pdi])
+		draw_box(pdrawx[pdi] - floor(pdsize / 2), pdrawy[pdi] - floor(pdsize / 2), pdsize, pdsize, false, pdrawsel[pdi] ? gaccent : pdrawcol[pdi], pdrawalpha[pdi])
+		draw_box(pdrawx[pdi] - floor(pdsize / 2), pdrawy[pdi] - floor(pdsize / 2), pdsize, pdsize, true, gtext, .55 * pdrawalpha[pdi])
 	}
 	clip_end()
 
@@ -1507,7 +1545,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		{
 			var atl = channels[aci][0];
 			var avid = channels[aci][3];
-			if (!channels[aci][4])
+			if (!channels[aci][4] || graph_channel_locked(channels[aci][0], channels[aci][1] * 3 + channels[aci][2]))
 				continue
 			var abase = graph_curve_base(channels[aci][1] * 3 + channels[aci][2]);
 			var nk = ds_list_size(atl.keyframe_list);
@@ -1610,6 +1648,53 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 
 	if (mouse_right_released)
 		timeline_graph_swallow_rclick = false
+
+	// Drag readout (v92): while dragging a point/handle or
+	// G-grabbing, a small label by the dragged point shows
+	// frame + channel + real value (Normalize still shows
+	// the real value, not 0..1). Only while dragging, so no
+	// idle cost. Flips side near plot edges, clamped inside.
+	if (timeline_graph_drag_kf != null && instance_exists(timeline_graph_drag_kf) && timeline_graph_drag_chan >= 0)
+	{
+		var rdframe = timeline_graph_drag_kf.position;
+		var rdvalue = timeline_graph_drag_kf.value[timeline_graph_drag_vid];
+		if (timeline_graph_drag_handle = 0)
+		{
+			var rdbase = graph_curve_base(timeline_graph_drag_chan);
+			rdframe = timeline_graph_drag_x0 + timeline_graph_drag_kf.value[rdbase + 1]
+			rdvalue = timeline_graph_drag_v0 + timeline_graph_drag_kf.value[rdbase + 2]
+		}
+		else if (timeline_graph_drag_handle = 1 && instance_exists(timeline_graph_drag_kf2))
+		{
+			var rdbase2 = graph_curve_base(timeline_graph_drag_chan);
+			rdframe = timeline_graph_drag_x1 + timeline_graph_drag_kf2.value[rdbase2 + 3]
+			rdvalue = timeline_graph_drag_v1 + timeline_graph_drag_kf2.value[rdbase2 + 4]
+		}
+		if (is_real(rdvalue))
+		{
+			var rdrange = abs(timeline_graph_drag_hi - timeline_graph_drag_lo);
+			var rddec = (rdrange >= 100) ? 0 : ((rdrange >= 10) ? 1 : ((rdrange >= 1) ? 2 : 3));
+			var rdtext = text_get("timelineframe", string(round(rdframe))) + "  " +
+				text_get(groupkeys[timeline_graph_drag_chan div 3]) + " " + axisnames[timeline_graph_drag_chan mod 3] +
+				"  " + string_format(rdvalue, 0, rddec);
+			if (timeline_graph_drag_multi && array_length(timeline_graph_drag_multi_kf) > 1)
+				rdtext += "  +" + string(array_length(timeline_graph_drag_multi_kf) - 1) + " more"
+			var rdpx = plotx + rdframe * timeline_zoom - timeline.hor_scroll.value;
+			var rdpy = ploty + ploth - (rdvalue - timeline_graph_drag_lo) / max(0.001, timeline_graph_drag_hi - timeline_graph_drag_lo) * ploth;
+			draw_set_font(font_caption)
+			var rdw = string_width(rdtext) + 12;
+			var rdh = 18;
+			var rdx = (rdpx + 12 + rdw <= plotx + plotw) ? rdpx + 12 : rdpx - 12 - rdw;
+			var rdy = (rdpy - rdh - 8 >= ploty) ? rdpy - rdh - 8 : rdpy + 12;
+			rdx = clamp(rdx, plotx + 2, max(plotx + 2, plotx + plotw - rdw - 2))
+			rdy = clamp(rdy, ploty + 2, max(ploty + 2, ploty + ploth - rdh - 2))
+			clip_begin(plotx, ploty, plotw, ploth)
+			draw_box(rdx, rdy, rdw, rdh, false, c_level_middle, .92)
+			draw_box(rdx, rdy, rdw, rdh, true, gaccent, .8)
+			draw_label(rdtext, rdx + 6, rdy + rdh / 2, fa_left, fa_middle, gtext, 1, font_caption)
+			clip_end()
+		}
+	}
 
 	// Value numbers down the left of the plot, over the curves
 	// so they stay readable. Playhead and ruler clicks are the

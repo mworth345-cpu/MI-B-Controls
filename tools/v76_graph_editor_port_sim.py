@@ -114,7 +114,7 @@ click_channel('Steve:0:0',ctrl=True)
 check('ctrl multi channel', len(sel)==2)
 check('channel click branch', 'timeline_graph_channel_selected[?rkey] = true' in gml)
 check('selected highlight', 'rselected' in gml)
-check('pin icon', 'icons.PIN_SMALL' in gml and 'timeline_graph_channel_pinned' in gml and 'LOCK_SMALL' not in gml)
+check('pin icon', 'icons.PIN_SMALL' in gml and 'timeline_graph_channel_pinned' in gml and 'icons.LOCK_SMALL' in gml) # v92 lock added
 check('pin keeps curve', '|| cpinned' in gml)
 check('default list/plot layout passed', 'function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, plotx, ploty, plotw, ploth, itemh)' in gml and 'min(282' not in gml and 'graphfull' in tab)
 check('previous icon toolbar', all(k in gml for k in ['timelinegraphbaketip','icons.EASE_IN_OUT','icons.EASE_CUSTOM','icons.MAXIMIZE','icons.EXTERNAL']) and 'toolkeys' not in gml and 'toolwidths' not in gml)
@@ -256,9 +256,9 @@ check('split brace balance', curve.count('{')==curve.count('}') and add_gml.coun
 # the plot rect; native clip_begin/clip_end (same as stock
 # draw_bezier_graph) cuts grid+curves and value labels to the
 # plot, channel rows to the list area.
-check('plot clipped', gml.count('clip_begin(plotx, ploty, plotw, ploth)')==2)
+check('plot clipped', gml.count('clip_begin(plotx, ploty, plotw, ploth)')==3) # v92 readout clip
 check('channel rows clipped', 'clip_begin(chanx, listy, chanw, max(1, listh))' in gml)
-check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==3)
+check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==4)
 check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha, graphthick)') < gml.index('clip_end()', gml.index('graph_draw_line_clipped(sx, sy')))
 check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plotx + plotw)' not in gml)
 check('grab only inside plot', 'var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=5)
@@ -356,8 +356,8 @@ dy=8; centre_y=100
 check('click select does not snap value', (centre_y+dy)-dy==centre_y)
 check('grab radius 12px source', gml.count('<= 144')>=5 and 'app_mouse_box(px - 6, py - 6, 12, 12' not in gml)
 check('nearest candidate source', 'h1dist + 25 < grabdist' in gml and 'h2dist + 25 < grabdist' in gml and 'pdist < grabdist' in gml and 'grabkf = null && content_mouseon' not in gml)
-check('bigger points and handles', 'var psize = psel ? 9 : 7;' in gml and gml.count('draw_box(h1x - 3, h1y - 3, 7, 7')==1 and 'draw_box(px - 2, py - 2, 5, 5' not in gml)
-check('hover outline and cursor', gml.count('15, 15, true, gaccent, alpha')==3 and 'if (hoverpoint && timeline_graph_drag_kf = null)' in gml)
+check('bigger points and handles', 'pdrawsel[pdi] ? 9 : 7' in gml and gml.count('draw_box(h1x - 3, h1y - 3, 7, 7')==1 and 'draw_box(px - 2, py - 2, 5, 5' not in gml)
+check('hover outline and cursor', gml.count('15, 15, true, gaccent,')>=3 and 'if (hoverpoint && timeline_graph_drag_kf = null)' in gml)
 check('grab offset preserved source', 'grabdx = mouse_x - px; grabdy = mouse_y - py' in gml and 'mouse_y - timeline_graph_drag_dy' in gml and 'mouse_x - timeline_graph_drag_dx' in gml and 'timeline_graph_drag_dx = 0' in startup)
 
 # ---- Eye cascade: category eye closes/opens channel eyes ----
@@ -494,7 +494,7 @@ check('newton few iterations', total_iters/n_eval<8)
 check('newton source', 'for (var i = 0; i < 16; i++)' in curve and 'abs(dx) < 0.000001' in curve and 'function graph_curve_eval_handles' in curve)
 check('handles fetched once per segment', gml.count('graph_curve_handles(prevkf, kf, vid)')==2 and 'seghh = graph_curve_handles(prevkf, kf, vid)' in gml)
 check('ease cache predecessor guard', gml.count('prevkf = tl.keyframe_list[|k2 - 1]')==2)
-check('hover distance gated', 'var canhover = plotmouseon && timeline_graph_drag_kf = null;' in gml)
+check('hover distance gated', 'var canhover = plotmouseon && timeline_graph_drag_kf = null && !chanlocked;' in gml) # v92 locked excluded
 # ---- Right vertical value scrollbar ----
 # Virtual content 3x plot height: thumb centred = pan 0,
 # thumb top = pan +1 (higher values), thumb bottom = pan -1

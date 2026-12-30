@@ -2551,3 +2551,41 @@ Brooks editor check is the finish line, Bake on a copy first.
   check is the finish line (new tab layout at 80% UI scale,
   slider drag/type, Shift+B parent at 1/70/100, settings
   carried over, restore defaults).
+
+## v92 Graph UI: readout, dark squares, channel lock, tooltips (code only)
+- Brooks 2026-12-31 approved the graph UI preview, all
+  four, with colour squares a darker tint because curve
+  thickness can block them from being visible.
+- Drag readout: while dragging a point/handle or
+  G-grabbing, a small dark label by the dragged point
+  shows Frame N, channel (e.g. Position Y) and the real
+  value (Normalize still shows the real value, not 0..1),
+  decimals by range; multi-drag adds "+N more". Flips
+  side near plot edges, clamped inside, only drawn while
+  dragging so no idle cost.
+- Colour squares: channel row squares and point squares
+  are now a dark tint of the channel colour (merged 45%
+  toward black) with a readable border; selected row
+  highlight stronger with accent bar and bold label.
+  Point squares draw after every curve and size past the
+  curve thickness setting, so a thick curve can never
+  cover them.
+- Lock icon per channel next to pin/eye (stock
+  LOCK_SMALL/UNLOCK_SMALL): locked curve/points stay
+  visible dimmed but cannot be grabbed (point or handle),
+  box-selected, Shift-click toggled, multi-dragged,
+  G-grabbed, deleted, transitioned or Auto-smoothed;
+  locking drops its selected points. Session/app state
+  keyed by object+channel like pin/eye, cleared on
+  project reset, never saved in the project file.
+- Toolbar tooltips in plain words via the existing tip
+  system: Normalize/Auto/Fit/Pop/Bake (e.g. "Fit - frame
+  all curves", Bake explains the dropdown).
+- Proof: tools/v92_graph_ui_sim.py ALL PASS (45 checks:
+  readout decimals/flip/clamp/multi/handle, dark tint,
+  points-after-curves, lock exclusion paths, tooltip
+  wiring); v76 (stale checks updated), v90, v71, v91
+  sims ALL PASS; local CppGen Success. Not compiled, not
+  pushed, not GUI-verified; Brooks editor check is the
+  finish line (readout while dragging, squares visible
+  at max thickness, lock blocks edits, tooltips).

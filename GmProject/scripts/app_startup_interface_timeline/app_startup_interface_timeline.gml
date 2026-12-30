@@ -91,6 +91,7 @@ function app_startup_interface_timeline()
 	timeline_graph_channel_visible = ds_map_create()
 	timeline_graph_channel_selected = ds_map_create() // click X/Y/Z row to select channel
 	timeline_graph_channel_pinned = ds_map_create()
+	timeline_graph_channel_locked = ds_map_create() // v92 channel locks, session only, never saved in project
 	timeline_graph_auto_pending = false
 	timeline_graph_drag_kf = null
 	timeline_graph_drag_kf2 = null
