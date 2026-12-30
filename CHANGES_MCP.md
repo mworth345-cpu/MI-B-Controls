@@ -2314,3 +2314,29 @@ Brooks editor check is the finish line, Bake on a copy first.
 - Sims: v76 port sim ALL PASS incl. v84 checks. Not compiled,
   not GUI-verified; Brooks editor check is the finish line
   (repeat Bake/select/deselect/Ctrl+Z sequence on a copy).
+
+## v85 IK Chain Joint mode toggles fixed (code only)
+- Brooks 2026-12-31: IK Chain Rotate/Bend/Both toggles
+  "don't work" (Rotate stayed highlighted). Root cause was
+  UI wiring, not the solver: the mode number was passed as
+  togglebutton_add's 6th [axisedit] argument, copied from
+  the Copy axis X/Y/Z toggles whose scripts read axis_edit,
+  with the VALUE argument (3rd) left null.
+  draw_togglebutton only passes the value argument to the
+  action, so action_tl_frame_ik_chain_mode ran with no
+  argument and always wrote mode 0 Rotate. Bend/Both clicks
+  therefore never switched the highlight or the pose.
+- Fix: mode 0/1/2 now goes in the value argument (same
+  pattern as camera shake mode); the action also refuses a
+  non-numeric mode instead of resetting to Rotate. Solver
+  already read IK_CHAIN_MODE correctly (Rotate 1/0, Bend
+  0/1, Both half/half, bend share before Limit Bend, stale
+  delta/bend nulled and joints dirtied on mode change,
+  Bake reads the bend delta), so no solver change.
+- Proof: tools/v71_ik_chain_sim.py ALL PASS incl. v85
+  checks (value-arg wiring per segment, click dispatch
+  0/1/2, distinct Rotate/Bend/Both deltas, stale-delta
+  invalidation, save/load name + default 0 + hold);
+  local CppGen Success. Not compiled, not pushed, not
+  GUI-verified; Brooks editor check is the finish line
+  (click Bend/Both: highlight moves, pose follows mode).

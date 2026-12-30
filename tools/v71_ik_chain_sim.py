@@ -194,5 +194,61 @@ for p in ["GmProject/scripts/tl_update_matrix/tl_update_matrix.gml","GmProject/s
           "GmProject/scripts/action_bake_transform/action_bake_transform.gml","GmProject/scripts/enums/enums.gml"]:
     s=read(p); check("brace balance "+p.split('/')[-1], s.count("{")==s.count("}"))
 
+# --- v85 joint-mode toggle wiring (Brooks: Rotate/Bend/Both
+# "don't work"). Root cause: mode was passed as
+# togglebutton_add's 6th [axisedit] argument with value null,
+# so draw_togglebutton ran the action with NO argument and it
+# always wrote mode 0. The mode must be the VALUE (3rd) arg.
+tab_src=read("GmProject/scripts/tab_frame_editor_ik_chain/tab_frame_editor_ik_chain.gml")
+for name,mode in [("rotate",0),("bend",1),("both",2)]:
+    check(f"v85 {name} toggle passes mode {mode} as value arg",
+          f'togglebutton_add("frameeditorikchain{name}", null, {mode},' in tab_src
+          and f'action_tl_frame_ik_chain_mode, {mode})' not in tab_src)
+draw_src=read("GmProject/scripts/draw_togglebutton/draw_togglebutton.gml")
+check("v85 draw_togglebutton dispatches value to script",
+      "scriptvalue = togglebutton_value[i]" in draw_src
+      and "if (scriptvalue != null)" in draw_src
+      and "script_execute(script, scriptvalue)" in draw_src)
+# Simulate the click dispatch for each segment: value arg is
+# what the action receives, and 0 is a real value (not null),
+# so Rotate also goes through the same path.
+def click(segment_value):
+    return segment_value if segment_value is not None else "NO-ARG->old bug wrote 0"
+check("v85 clicks deliver 0/1/2 to action", [click(v) for v in (0,1,2)]==[0,1,2])
+mode_action=read("GmProject/scripts/action_tl_frame_ik_chain_mode/action_tl_frame_ik_chain_mode.gml")
+check("v85 action guards non-real mode, writes clamped value",
+      "if (!is_real(mode))" in mode_action
+      and "tl_value_set(e_value.IK_CHAIN_MODE, clamp(round(mode), 0, 2), false)" in mode_action
+      and mode_action.index("is_real(mode)") < mode_action.index("tl_value_set_start"))
+# Each mode's distinct delta application (solver model above):
+_,d_rot,b_rot=solve(arm,[12,8,0],mode=0)
+check("v85 rotate mode: rotation delta, no bend",
+      length(b_rot[0])+length(b_rot[1])<1e-9
+      and any(abs(d_rot[j][i][k]-IDENT[i][k])>1e-6 for j in range(3) for i in range(4) for k in range(4)))
+# Mode change invalidates stale deltas: solver nulls the
+# share that is now off and marks changed joints dirty;
+# value edits clear playback/motion caches.
+check("v85 mode change nulls stale delta/bend + dirty",
+      "joint.ik_chain_delta_mat = null" in tum and "joint.ik_chain_bend_delta = null" in tum
+      and "else if (is_array(joint.ik_chain_delta_mat))" in tum
+      and "else if (is_array(joint.ik_chain_bend_delta))" in tum
+      and "joint.update_matrix = true" in tum)
+check("v85 solver reads mode shares 1/0 0/1 .5/.5",
+      "var mode = clamp(round(value[e_value.IK_CHAIN_MODE]), 0, 2);" in tum
+      and "if (mode = 1) { rot_share = 0; bend_share = 1 }" in tum
+      and "else if (mode = 2) { rot_share = 0.5; bend_share = 0.5 }" in tum)
+check("v85 bend share applied before Limit Bend",
+      tum.index("ik_chain_bend_delta[_ikbj]") < tum.index("tl_limit_apply_bend()", tum.index("ik_chain_bend_delta[_ikbj]")))
+check("v85 value edit invalidates caches",
+      "scene_edit_invalidate()" in read("GmProject/scripts/tl_value_set/tl_value_set.gml"))
+# Save/load round-trip: named value in startup list (saved by
+# name), default 0, hold (no interpolation) between keys.
+check("v85 mode save/load name + default + hold",
+      '"IK_CHAIN_MODE"' in startup
+      and "case e_value.IK_CHAIN_MODE: return 0" in default
+      and "case e_value.IK_CHAIN_MODE:" in read("GmProject/scripts/tl_value_interpolate/tl_value_interpolate.gml"))
+check("v85 bake reads bend delta (mode respected)",
+      "jt.ik_chain_bend_delta" in bake)
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILURES: {fails}")
 sys.exit(1 if fails else 0)

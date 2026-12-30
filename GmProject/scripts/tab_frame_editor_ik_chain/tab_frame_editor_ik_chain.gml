@@ -60,11 +60,17 @@ function tab_frame_editor_ik_chain()
 	tab_next()
 	
 	// Joint mode: Rotate | Bend | Both (single-select
-	// segmented control, same format as the axis toggles)
+	// segmented control). v85 fix: the mode goes in
+	// togglebutton_add's VALUE argument (3rd), which
+	// draw_togglebutton passes to the action. It was in
+	// the 6th [axisedit] slot copied from the Copy axis
+	// toggles (whose scripts read axis_edit), with value
+	// null, so the action ran with no argument and always
+	// wrote mode 0 Rotate: Bend/Both clicks did nothing.
 	tab_control_togglebutton()
-	togglebutton_add("frameeditorikchainrotate", null, null, round(tl_edit.value[e_value.IK_CHAIN_MODE]) = 0, action_tl_frame_ik_chain_mode, 0)
-	togglebutton_add("frameeditorikchainbend", null, null, round(tl_edit.value[e_value.IK_CHAIN_MODE]) = 1, action_tl_frame_ik_chain_mode, 1)
-	togglebutton_add("frameeditorikchainboth", null, null, round(tl_edit.value[e_value.IK_CHAIN_MODE]) = 2, action_tl_frame_ik_chain_mode, 2)
+	togglebutton_add("frameeditorikchainrotate", null, 0, round(tl_edit.value[e_value.IK_CHAIN_MODE]) = 0, action_tl_frame_ik_chain_mode)
+	togglebutton_add("frameeditorikchainbend", null, 1, round(tl_edit.value[e_value.IK_CHAIN_MODE]) = 1, action_tl_frame_ik_chain_mode)
+	togglebutton_add("frameeditorikchainboth", null, 2, round(tl_edit.value[e_value.IK_CHAIN_MODE]) = 2, action_tl_frame_ik_chain_mode)
 	draw_togglebutton("frameeditorikchainmode", dx, dy, true, true)
 	tab_next()
 	
