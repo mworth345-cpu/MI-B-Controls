@@ -6,7 +6,10 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
-## v42 (2026-12-29)
+## v42 (2026-12-30)
+
+Download `MI-B-Controls-Windows-v42.zip` from the GitHub release, unzip
+it anywhere, and run `Mine-imator.exe`. No installer.
 
 ### New in v42
 
@@ -16,19 +19,36 @@ Based on the open-source Mine-imator 2.x (MIT, project format 34).
   only, animated Position/Rotation/Scale/Bend channels with
   dropdowns, pin and eye toggles, real per-channel bezier handles
   (dragging one channel's handle no longer changes the others),
-  per-channel transitions, Auto-Clamped, Normalize, Pop, value
-  scrollbar, Alt+wheel scales the value axis, Ctrl+wheel zooms
-  frames, Fit resets the view.
-- Only the channels you actually move get keyed in graph mode,
-  Delete removes just the selected channel's key, and dragging a
-  point in X and Y does not move other channels' keys.
+  per-channel transitions, Auto-Clamped, Normalize with 0 to 1
+  labels, Pop, value scrollbar, Alt+wheel scales the value axis,
+  Ctrl+wheel zooms frames, and Fit resets the view.
+- Only the channels you actually move get keyed in graph mode.
+  For example, if only Position Y is animated and you move the
+  object in X at frame 10, only Position X gets a key there.
+  Delete removes just the selected channel's key without
+  deselecting the object, and dragging a point in X and Y does
+  not move other channels' keys on the same frame.
 - Bake Graph Curves: the Bake icon at the top right of the graph
-  toolbar (accent coloured while its dropdown is open) bakes all
-  channels to plain stock keyframes with a Range and Step, so the
-  project plays the same in stock Mine-imator, HCl and Vexel.
-  One undo brings the graph curves back.
+  toolbar (accent coloured while its dropdown is open) opens a
+  Mine-imator style dropdown with Start frame, End frame
+  (-1 = all), Step, and a Bake selected timeline toggle that is
+  on by default. The values can be dragged or typed. Clicking
+  outside the dropdown closes it. Baking shows a warning first,
+  then bakes all Position/Rotation/Scale/Bend channels to plain
+  stock keyframes, so the project plays the same in stock
+  Mine-imator, HCl and Vexel. One undo brings the graph curves
+  back.
 - Settings, Program, Graph preferences: Live curve toggle,
-  Curve resolution and Curve thickness.
+  Curve resolution (4 to 64) and Curve thickness (1 to 6 px).
+  With Live curve on, the object follows while you drag a graph
+  key or handle, and the motion path follows too unless Freeze
+  motion path while dragging is on.
+- Graph audit fixes: Bake and detach undo no longer wipe a
+  timeline, undoing an edit that created a keyframe no longer
+  corrupts the next keyframe, partial-range Bake preserves the
+  curve outside the range, inserting a key splits each channel's
+  own curve, and Ctrl+Z after Bake and selection changes no
+  longer crashes with Invalid id 0.
 - Everything from v41.1 below is included. Motion paths,
   constraints, IK Chain, keyframe colour tags, Blender controls
   and UI scaling are unchanged; graph curve edits now also
