@@ -492,6 +492,23 @@ function view_update_surface(view, cam)
 					var _mp_rf_draw = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
 					var _mp_tag_filter = tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBER_TAG]; // v40: 0 = all numbers
 					var _mp_keyed_filter = tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]; // v43: numbers only on keyed frames
+					// v89 (Brooks): numbers draw from the dedicated
+					// 24pt font scaled DOWN (numscale * 8/24), crisp
+					// at every 0.5-3x setting, centred above the
+					// point with a fixed gap so they never drift.
+					// Font/filter set once around the loop, restored
+					// after; sampling and filters untouched.
+					var _numscale = clamp(setting_motion_path_number_scale, 0.5, 3); // v51 (Brooks): Settings number display scale
+					var _numdrawscale = _numscale * 8 / 24;
+					var _numoldfont = draw_get_font();
+					var _numoldfilter = gpu_get_tex_filter();
+					if (tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS])
+					{
+						draw_set_font(font_motion_path_number)
+						draw_set_halign(fa_center)
+						draw_set_valign(fa_bottom)
+						gpu_set_tex_filter(true)
+					}
 					for (var _i = 0; _i < array_length(motion_path_cache_points); _i++)
 					{
 						// v36: within-range is a draw filter over the
@@ -528,19 +545,20 @@ function view_update_surface(view, cam)
 								var _numcol = tl_edit.value[e_value.MOTION_PATH_COLOR];
 								if (is_real(_ptag) && _ptag >= 1 && _ptag <= array_length(setting_theme.accent_list))
 									_numcol = setting_theme.accent_list[_ptag - 1];
-								var _numscale = clamp(setting_motion_path_number_scale, 0.5, 3); // v51 (Brooks): Settings number display scale
-								draw_set_font(font_caption)
-								draw_set_halign(fa_left)
-								draw_set_valign(fa_bottom)
 								var _numoldcol = draw_get_color();
 								draw_set_color(_numcol)
-								draw_text_transformed(_px + 4 * _numscale, _py - 4 * _numscale, string(motion_path_cache_frames[_i]), _numscale, _numscale, 0)
+								draw_text_transformed(_px, _py - 4, string(motion_path_cache_frames[_i]), _numdrawscale, _numdrawscale, 0)
 								draw_set_color(_numoldcol)
-								draw_set_halign(fa_left)
-								draw_set_valign(fa_top)
 							}
 						}
 						_prev = [_px, _py];
+					}
+					if (tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS])
+					{
+						gpu_set_tex_filter(_numoldfilter)
+						draw_set_font(_numoldfont)
+						draw_set_halign(fa_left)
+						draw_set_valign(fa_top)
 					}
 				}
 

@@ -26,6 +26,7 @@ function app_startup_fonts()
 	font_heading = -1
 	font_body_big = -1
 	font_heading_big = -1
+	font_motion_path_number = -1 // v89: dedicated motion-path frame-number font
 	ui_metrics_apply(1)
 }
 
@@ -69,7 +70,7 @@ function ui_metrics_apply(scale)
 function ui_fonts_load()
 {
 	var old_subheading, old_label, old_value, old_digits, old_caption, old_button;
-	var old_upgrade, old_heading, old_body_big, old_heading_big;
+	var old_upgrade, old_heading, old_body_big, old_heading_big, old_motion_path_number;
 	old_subheading = font_subheading
 	old_label = font_label
 	old_value = font_value
@@ -80,6 +81,7 @@ function ui_fonts_load()
 	old_heading = font_heading
 	old_body_big = font_body_big
 	old_heading_big = font_heading_big
+	old_motion_path_number = font_motion_path_number
 
 	font_subheading = font_add(fonts_directory + "rubik_medium.ttf", 8.5 * ui_scale, false, false, 32, 1024)
 	font_label = font_add(fonts_directory + "noto_bold.ttf", 9 * ui_scale, false, false, 32, 1024)
@@ -93,6 +95,11 @@ function ui_fonts_load()
 	font_heading = font_add(fonts_directory + "rubik_medium.ttf", 10 * ui_scale, false, false, 32, 1024)
 	font_body_big = font_add(fonts_directory + "noto_regular.ttf", 12 * ui_scale, false, false, 32, 1024)
 	font_heading_big = font_add(fonts_directory + "rubik_medium.ttf", 13 * ui_scale, false, false, 32, 1024)
+	// v89 (Brooks): motion-path numbers at the biggest size the
+	// 0.5-3x setting can ask for (caption 8pt x 3), always scaled
+	// down when drawn, so they stay crisp instead of stretching
+	// the tiny caption font up.
+	font_motion_path_number = font_add(fonts_directory + "noto_regular.ttf", 24 * ui_scale, false, false, 32, 1024)
 
 	if (font_exists(old_subheading)) font_delete(old_subheading)
 	if (font_exists(old_label)) font_delete(old_label)
@@ -104,4 +111,5 @@ function ui_fonts_load()
 	if (font_exists(old_heading)) font_delete(old_heading)
 	if (font_exists(old_body_big)) font_delete(old_body_big)
 	if (font_exists(old_heading_big)) font_delete(old_heading_big)
+	if (font_exists(old_motion_path_number)) font_delete(old_motion_path_number)
 }

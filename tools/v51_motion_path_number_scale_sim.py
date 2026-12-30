@@ -23,7 +23,7 @@ check("registered","action_setting_motion_path_number_scale" in read("GmProject/
 lang=read("GmProject/datafiles/Data/Languages/english.milanguage")
 check("labels",'"motionpathnumberscale": "Motion path number size"' in lang and '"motionpathnumberscaletip"' in lang)
 view=read("GmProject/scripts/view_update_surface/view_update_surface.gml")
-check("draw scaled","draw_text_transformed(_px + 4 * _numscale, _py - 4 * _numscale" in view and "_numscale, _numscale, 0" in view)
+check("draw scaled","draw_text_transformed(_px, _py - 4" in view and "_numdrawscale, _numdrawscale, 0" in view) # v89 centred, downscaled
 check("old draw gone","draw_label(string(motion_path_cache_frames[_i])" not in view)
 for p in ["GmProject/scripts/view_update_surface/view_update_surface.gml","GmProject/scripts/tab_settings_controls/tab_settings_controls.gml"]:
     s=read(p); check("braces "+p,s.count("{")==s.count("}"))

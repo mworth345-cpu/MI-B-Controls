@@ -2417,3 +2417,33 @@ Brooks editor check is the finish line, Bake on a copy first.
   Not compiled, not pushed, not GUI-verified; Brooks
   editor check is the finish line (re-import the Miku
   .miobject on a copy, parts should appear as bodyparts).
+
+## v89 Motion path numbers crisp + centred (code only)
+- Brooks 2026-12-31: scaled motion-path frame numbers
+  blurry and drifting away from their point; tell-first
+  plan approved (Option B + centred-above anchoring).
+  Root cause: numbers drew font_caption (8pt x UI scale,
+  ~9px at his 80%) stretched up by the 0.5-3x setting,
+  anchored bottom-left with the 4px gap also multiplied
+  by scale, so they softened and walked off the dot.
+- Fix: dedicated font_motion_path_number loaded in
+  ui_fonts_load at 24pt x UI scale (8pt x max 3x),
+  reloaded/deleted with the other fonts on UI scale
+  change; numbers always scale DOWN (numscale * 8/24,
+  1/6 at 0.5x, 1/3 at 1x, native at 3x), same visual
+  size as before. Smoothing on once around the number
+  loop, previous filter/font/alignment restored after.
+  Anchor fa_center/fa_bottom at the point x, fixed 4px
+  above point y, gap not scaled: centred above the dot
+  at any size. Tag/path colours, filters, sample cap,
+  freeze behaviour and sampling untouched; setting
+  range/saved value unchanged. Per-frame cost identical
+  (same digits), one extra font in memory.
+- Proof: tools/v89_motion_path_number_font_sim.py ALL
+  PASS (29 checks: font formula, downscale 0.5/1/3,
+  anchor + fixed gap, smoothing/font restore, UI-scale
+  reload), v51 sim ALL PASS (draw check updated),
+  local CppGen Success. Not compiled, not pushed, not
+  GUI-verified; Brooks editor check is the finish line
+  (crisp at 3x, centred on dots, no shimmer orbiting,
+  FPS unchanged).
