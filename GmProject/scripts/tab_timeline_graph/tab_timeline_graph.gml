@@ -482,7 +482,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				max((timeline_length * timeline_zoom_goal), (timeline_marker * timeline_zoom_goal)),
 				round(timeline.hor_scroll.value + ((mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom - (mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom_goal) * timeline_zoom_goal))
 		}
-		else if (keyboard_check(vk_alt))
+		else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))
 		{
 			// Scale Y around the value under the cursor, so
 			// that value stays under the mouse while the graph

@@ -2190,3 +2190,24 @@ Brooks editor check is the finish line, Bake on a copy first.
   language wiring); local CppGen Success. Not compiled,
   not pushed, not GUI-verified. Brooks editor check is
   the finish line, Bake on a copy first.
+
+## v79 Alt+wheel broken on Windows (code only)
+- Brooks 2026-12-30: Alt+wheel Y-scale did nothing in v42
+  (it fell through to plain wheel pan). Root cause in the
+  C++ input layer, not the graph: Windows Alt/Ctrl/Shift
+  side keys arrive via native scan codes into
+  keyWinStateMap (vk_lalt/vk_ralt/...), which nothing read,
+  so keyboard_check(vk_alt) could stay false while Alt was
+  held. keyboard_check_direct's Windows branch was identical
+  to its else branch, the tell.
+- Fix: InputFunc keyboard_check/keyboard_check_direct now
+  fall back to keyWinStateMap for modifier keys
+  (vk_alt/vk_control/vk_shift and the left/right variants);
+  keyboard_clear clears both maps. This also fixes
+  Alt+G/R/S clear and keybind Alt capture. Graph wheel
+  branch also accepts vk_lalt/vk_ralt/direct as a belt.
+- Proof: tools/v76_graph_editor_port_sim.py ALL PASS
+  (incl. win modifier map read). C++ change, not compiled,
+  not GUI-verified. Brooks editor check: Alt+wheel over
+  graph stretches Y around cursor value, plain wheel pans,
+  Ctrl+wheel zooms frames.

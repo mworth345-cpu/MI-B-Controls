@@ -567,9 +567,16 @@ for _ in range(50): sc,_=alt_wheel(sc,0,-1,.5)
 check('alt wheel scale clamps tall', sc==.05)
 for _ in range(100): sc,_=alt_wheel(sc,0,1,.5)
 check('alt wheel scale clamps short', sc==20)
-check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt))' in gml and gml.count('keyboard_check(vk_shift)')==0 and 'bakestepdelta' not in gml)
-check('ctrl wheel still zooms frames', 'if (keyboard_check(vk_control))' in gml and 'timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)' in gml and gml.index('if (keyboard_check(vk_control))') < gml.index('else if (keyboard_check(vk_alt))'))
+check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))' in gml and gml.count('keyboard_check(vk_shift)')==0 and 'bakestepdelta' not in gml)
+check('ctrl wheel still zooms frames', 'if (keyboard_check(vk_control))' in gml and 'timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)' in gml and gml.index('if (keyboard_check(vk_control))') < gml.index('else if (keyboard_check(vk_alt)'))
 check('alt wheel help text', 'Alt+wheel scales the Y axis' in lang and 'Shift+wheel scales the Y axis' not in lang and 'Ctrl+wheel zooms frames' in lang)
+# Alt broken in v42 (Brooks): Windows Alt arrives via native
+# scan codes into keyWinStateMap (vk_lalt/vk_ralt), which
+# nothing read, so keyboard_check(vk_alt) stayed false and
+# Alt+wheel fell through to plain pan. InputFunc must consult
+# that map for modifier keys.
+inputfunc = (root/'CppProject/Gml/InputFunc.cpp').read_text()
+check('win modifier map read', 'win_modifier_down' in inputfunc and 'keyWinStateMap[vk_lalt].down' in inputfunc and 'keyWinStateMap[vk_ralt].down' in inputfunc and 'App->keyStateMap[key].down || win_modifier_down(key)' in inputfunc)
 check('alt wheel no longer horizontal', 'timeline.hor_scroll.value_goal += mouse_wheel * 120' not in gml)
 check('y scale applied shared+channels', 'var panrange = (vmax - vmin) * timeline_graph_scale_v;' in gml and '(chanhi[pci] - chanlo[pci]) * timeline_graph_scale_v' in gml)
 check('fit resets y scale', 'timeline_graph_scale_v = 1' in gml and 'timeline_graph_scale_v = 1' in startup)
