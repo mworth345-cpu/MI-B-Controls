@@ -2340,3 +2340,26 @@ Brooks editor check is the finish line, Bake on a copy first.
   local CppGen Success. Not compiled, not pushed, not
   GUI-verified; Brooks editor check is the finish line
   (click Bend/Both: highlight moves, pose follows mode).
+
+## v86 Bake icon brightness matches toolbar neighbours (code only)
+- Brooks 2026-12-31 screenshot: the graph toolbar Bake
+  diamond was brighter than Normalize/Auto/Fit/Pop.
+  Root cause: it is custom-drawn (triangle fan), and its
+  vertices hardcoded alpha 1, while the stock
+  draw_button_icon neighbours draw at a_text_secondary
+  (0.6) inactive and a_text_main (0.9) on hover, with
+  a_accent (1) only while active/open. Same colour, full
+  opacity, so it read as solid white next to grey icons.
+- Fix: bakeiconalpha mirrors the neighbours exactly
+  (open a_accent, hover a_text_main, inactive
+  a_text_secondary) and all four diamond vertices use it.
+  Accent colour still only while the dropdown is open;
+  outside-click close still deselects. No other change.
+- Proof: tools/v76_graph_editor_port_sim.py ALL PASS incl.
+  new v86 checks (neighbour colour+alpha pairing, matched
+  alpha wiring, vertices use it, accent only when open,
+  theme alphas, equal brightness every state); local
+  CppGen Success. Not compiled, not pushed, not
+  GUI-verified; Brooks editor check is the finish line
+  (Bake icon same grey as its neighbours, accent when
+  its dropdown is open).

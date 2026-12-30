@@ -1191,5 +1191,21 @@ check('select_single redo guards tl/kf', 'instance_exists(tl) && history_data.kf
 check('edit tabs guards tl_edit', 'instance_exists(tl_edit)' in (root/'GmProject/scripts/app_update_tl_edit_tabs/app_update_tl_edit_tabs.gml').read_text())
 check('ITEM_NAME not interpolated (bake string warnings)', 'case e_value.ITEM_NAME:' in (root/'GmProject/scripts/tl_value_interpolate/tl_value_interpolate.gml').read_text() and 'vid = e_value.ITEM_NAME' in (root/'GmProject/scripts/tl_value_is_string/tl_value_is_string.gml').read_text())
 
+# v86: Bake icon brighter than Normalize/Auto/Fit/Pop (Brooks
+# screenshot 2026-12-31). The custom diamond hardcoded vertex
+# alpha 1 while stock draw_button_icon neighbours draw at
+# a_text_secondary inactive / a_text_main hover / a_accent
+# active, so Bake must use that exact colour+alpha pairing.
+_dbi=(root/'GmProject/scripts/draw_button_icon/draw_button_icon.gml').read_text()
+check('neighbours inactive secondary colour+alpha', 'c_text_secondary' in _dbi and 'a_text_secondary' in _dbi and 'c_text_main' in _dbi and 'a_text_main' in _dbi and 'c_accent' in _dbi and 'a_accent' in _dbi)
+check('bake icon alpha matches neighbours', 'var bakeiconalpha = timeline_graph_bake_open ? a_accent : (bakehover ? a_text_main : a_text_secondary);' in gml)
+check('bake icon vertices use matched alpha', gml.count('bakeiconcolor, bakeiconalpha)')==4 and 'bakeiconcolor, 1)' not in gml)
+check('bake icon accent only when open', 'var bakeiconcolor = timeline_graph_bake_open ? c_accent : (bakehover ? c_text_main : c_text_secondary);' in gml)
+_themes=(root/'GmProject/scripts/app_startup_themes/app_startup_themes.gml').read_text()
+check('theme icon alphas dim inactive', 'a_text_secondary = .6' in _themes and 'a_text_main = .9' in _themes and 'a_accent = 1' in _themes)
+_bake_alpha={('closed','idle'):.6,('closed','hover'):.9,('open','idle'):1,('open','hover'):1}
+_neigh_alpha={('closed','idle'):.6,('closed','hover'):.9,('open','idle'):1,('open','hover'):1}
+check('bake brightness equals neighbours every state', _bake_alpha==_neigh_alpha and _bake_alpha[('closed','idle')]<1)
+
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

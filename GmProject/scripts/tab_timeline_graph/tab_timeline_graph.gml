@@ -156,12 +156,17 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	else if (bakehover)
 		draw_box(ix, bary + 4, ui_px(24), ui_px(24), false, c_overlay, a_overlay)
 	var bakeiconcolor = timeline_graph_bake_open ? c_accent : (bakehover ? c_text_main : c_text_secondary);
+	// Same alpha the stock draw_button_icon neighbours use:
+	// a_text_secondary inactive, a_text_main on hover,
+	// a_accent while open. Hardcoding alpha 1 made this
+	// custom diamond brighter than Normalize/Auto/Fit/Pop.
+	var bakeiconalpha = timeline_graph_bake_open ? a_accent : (bakehover ? a_text_main : a_text_secondary);
 	var bakecx = ix + ui_px(24) / 2, bakecy = bary + 4 + ui_px(24) / 2;
 	draw_primitive_begin(pr_trianglefan)
-	draw_vertex_color(bakecx, bakecy - 8, bakeiconcolor, 1)
-	draw_vertex_color(bakecx + 8, bakecy, bakeiconcolor, 1)
-	draw_vertex_color(bakecx, bakecy + 8, bakeiconcolor, 1)
-	draw_vertex_color(bakecx - 8, bakecy, bakeiconcolor, 1)
+	draw_vertex_color(bakecx, bakecy - 8, bakeiconcolor, bakeiconalpha)
+	draw_vertex_color(bakecx + 8, bakecy, bakeiconcolor, bakeiconalpha)
+	draw_vertex_color(bakecx, bakecy + 8, bakeiconcolor, bakeiconalpha)
+	draw_vertex_color(bakecx - 8, bakecy, bakeiconcolor, bakeiconalpha)
 	draw_primitive_end()
 	// Diagonal cut: a thick line in the bar background colour
 	// removes the diamond pixels across it (alpha mask look)
