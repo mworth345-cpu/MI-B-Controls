@@ -12,6 +12,27 @@ function action_tl_keyframes_remove()
 {
 	if (!history_undo && !history_redo)
 	{
+		// Graph point selection (box-select): Delete unkeys
+		// exactly the selected points' channel keys, one
+		// undo, object stays selected
+		if (app.timeline_graph_show && array_length(app.timeline_graph_points_kf) > 0 && instance_exists(app.tl_edit))
+		{
+			var pointold = graph_curve_delete_points(app.tl_edit);
+			if (array_length(pointold) > 0)
+			{
+				action_graph_kf_edit(app.tl_edit, pointold)
+				graph_points_clear()
+				project_changed = true
+				render_samples = -1
+				scene_edit_invalidate()
+				with (obj_timeline)
+					tl_update_values()
+				tl_update_matrix()
+				tl_update_length()
+				app_update_tl_edit()
+				return 0
+			}
+		}
 		var channels = graph_curve_selected_channels();
 		if (array_length(channels) > 0 && instance_exists(app.tl_edit) && app.tl_edit.keyframe_select_amount > 0)
 		{

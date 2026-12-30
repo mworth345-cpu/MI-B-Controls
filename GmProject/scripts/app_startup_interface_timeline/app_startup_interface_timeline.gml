@@ -123,6 +123,33 @@ function app_startup_interface_timeline()
 	timeline_graph_bake_step = 1 // Bake step in frames
 timeline_graph_bake_selected = true // Bake only the selected timeline (off = every timeline with graph curves)
 	timeline_graph_bake_tbx = [new_textbox_integer(), new_textbox_integer(), new_textbox_integer()] // Start/End/Step dragger textboxes
+	// Graph point selection + box-select + multi-drag (v90):
+	// selected points are (keyframe, channel) pairs on the
+	// selected object, parallel arrays; box-select is the
+	// stock timeline left-drag-empty gesture in the plot,
+	// G grabs the selection while the mouse is over the plot
+	timeline_graph_points_kf = []
+	timeline_graph_points_chan = []
+	timeline_graph_box_active = false
+	timeline_graph_box_x0 = 0
+	timeline_graph_box_y0 = 0
+	timeline_graph_box_mode = 0 // 0 replace, 1 add (Shift), 2 remove (Ctrl)
+	timeline_graph_plot_rect = [0, 0, 0, 0] // plot x/y/w/h, for G gating
+	timeline_graph_swallow_rclick = false // cancel right-click must not open the transition menu
+	timeline_graph_drag_multi = false
+	timeline_graph_drag_grab = false // G grab: click confirms instead of release
+	timeline_graph_drag_changed = false
+	timeline_graph_drag_min_delta = 0
+	timeline_graph_drag_max_delta = 0
+	timeline_graph_drag_multi_kf = []
+	timeline_graph_drag_multi_chan = []
+	timeline_graph_drag_multi_vid = []
+	timeline_graph_drag_multi_orig_kf = []
+	timeline_graph_drag_multi_orig_pos = []
+	timeline_graph_drag_multi_orig_val = []
+	timeline_graph_drag_multi_detach = []
+	timeline_graph_drag_multi_lo = []
+	timeline_graph_drag_multi_hi = []
 	
 	timeline_search = ""
 	timeline_rename = null

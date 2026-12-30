@@ -823,13 +823,22 @@ function view_control_box_select_update(view)
 	var x2 = mouse_x - content_x;
 	var y2 = mouse_y - content_y;
 
-	// Draw rectangle outline (v11: content coords scaled to render-surface
-	// pixels at the draw boundary; selection logic below stays content px)
+	// Draw the rectangle with the timeline box-select look
+	// (v90, Brooks: same look as the timeline box, functions
+	// unchanged): accent overlay fill + accent outline via
+	// draw_box_selection, the exact draw the stock timeline
+	// selection rectangle uses. Content coords scaled to
+	// render-surface pixels at the draw boundary; selection
+	// logic below stays content px.
 	// v23: hidden with overlays off; selection logic still runs.
 	if (!view_control_overlay_hidden)
 	{
-	draw_set_color(c_white)
-	draw_rectangle(min(x1, x2) * view_overlay_scale_x, min(y1, y2) * view_overlay_scale_y, max(x1, x2) * view_overlay_scale_x, max(y1, y2) * view_overlay_scale_y, true)
+		var boxx1 = min(x1, x2) * view_overlay_scale_x;
+		var boxy1 = min(y1, y2) * view_overlay_scale_y;
+		var boxw = abs(x2 - x1) * view_overlay_scale_x;
+		var boxh = abs(y2 - y1) * view_overlay_scale_y;
+		if (boxw > 0 && boxh > 0)
+			draw_box_selection(boxx1, boxy1, boxw, boxh)
 	}
 
 	if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)

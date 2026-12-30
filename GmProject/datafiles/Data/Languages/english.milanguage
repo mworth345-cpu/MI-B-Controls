@@ -3127,7 +3127,7 @@
 		"unusedbodypart": "Unused body part",
 		"frame": "Frame %1",
 		"graph": "Graph",
-		"graphtip": "Graph editor: edit keyframe curves. Each channel has its own handles, dragging one only changes that channel.",
+		"graphtip": "Graph editor: edit keyframe curves. Each channel has its own handles, dragging one only changes that channel. Drag empty space to box-select points (Shift adds, Ctrl removes), drag a selected point or press G over the graph to move them all together.",
 		"graphselect": "Select a timeline",
 		"graphposition": "Position",
 		"graphrotation": "Rotation",

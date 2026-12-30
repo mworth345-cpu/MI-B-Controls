@@ -163,7 +163,10 @@ function app_update_keyboard()
 		}
 		
 		// Modal controls (Blender-style)
-		if (keybinds[e_keybind.TOOL_MOVE].pressed && !keyboard_check(vk_alt) && setting_blender_modal_controls && tl_edit != null)
+		// Graph G grab: with graph points selected and the
+		// mouse over the graph plot, G grabs the points in
+		// tab_timeline_graph instead of moving the object
+		if (keybinds[e_keybind.TOOL_MOVE].pressed && !keyboard_check(vk_alt) && setting_blender_modal_controls && tl_edit != null && !graph_points_g_ready())
 		{
 			setting_tool_move = true
 			tl_edit.show_tool_position = true

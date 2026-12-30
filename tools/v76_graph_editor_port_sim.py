@@ -356,7 +356,7 @@ dy=8; centre_y=100
 check('click select does not snap value', (centre_y+dy)-dy==centre_y)
 check('grab radius 12px source', gml.count('<= 144')>=5 and 'app_mouse_box(px - 6, py - 6, 12, 12' not in gml)
 check('nearest candidate source', 'h1dist + 25 < grabdist' in gml and 'h2dist + 25 < grabdist' in gml and 'pdist < grabdist' in gml and 'grabkf = null && content_mouseon' not in gml)
-check('bigger points and handles', 'var psize = kf.selected ? 9 : 7;' in gml and gml.count('draw_box(h1x - 3, h1y - 3, 7, 7')==1 and 'draw_box(px - 2, py - 2, 5, 5' not in gml)
+check('bigger points and handles', 'var psize = psel ? 9 : 7;' in gml and gml.count('draw_box(h1x - 3, h1y - 3, 7, 7')==1 and 'draw_box(px - 2, py - 2, 5, 5' not in gml)
 check('hover outline and cursor', gml.count('15, 15, true, gaccent, alpha')==3 and 'if (hoverpoint && timeline_graph_drag_kf = null)' in gml)
 check('grab offset preserved source', 'grabdx = mouse_x - px; grabdy = mouse_y - py' in gml and 'mouse_y - timeline_graph_drag_dy' in gml and 'mouse_x - timeline_graph_drag_dx' in gml and 'timeline_graph_drag_dx = 0' in startup)
 
@@ -567,7 +567,7 @@ for _ in range(50): sc,_=alt_wheel(sc,0,-1,.5)
 check('alt wheel scale clamps tall', sc==.05)
 for _ in range(100): sc,_=alt_wheel(sc,0,1,.5)
 check('alt wheel scale clamps short', sc==20)
-check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))' in gml and gml.count('keyboard_check(vk_shift)')==1 and 'bakestepdelta' not in gml)
+check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))' in gml and 'window_busy = "" && !keyboard_check(vk_shift)' in gml and 'bakestepdelta' not in gml)
 check('ctrl wheel still zooms frames', 'if (keyboard_check(vk_control))' in gml and 'timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)' in gml and gml.index('if (keyboard_check(vk_control))') < gml.index('else if (keyboard_check(vk_alt)'))
 check('alt wheel help text', 'Alt+wheel scales the Y axis' in lang and 'Shift+wheel scales the Y axis' not in lang and 'Ctrl+wheel zooms frames' in lang)
 # Alt broken in v42 (Brooks): Windows Alt arrives via native

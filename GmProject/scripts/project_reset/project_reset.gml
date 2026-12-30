@@ -33,7 +33,23 @@ function project_reset()
 	timeline_graph_drag_tl = null
 	timeline_graph_drag_detach = false
 	timeline_graph_drag_orig_kf = null
+	graph_snapshot_destroy(timeline_graph_drag_snapshot)
 	timeline_graph_drag_snapshot = -1
+	timeline_graph_points_kf = []
+	timeline_graph_points_chan = []
+	timeline_graph_box_active = false
+	timeline_graph_swallow_rclick = false
+	timeline_graph_drag_multi = false
+	timeline_graph_drag_grab = false
+	timeline_graph_drag_multi_kf = []
+	timeline_graph_drag_multi_chan = []
+	timeline_graph_drag_multi_vid = []
+	timeline_graph_drag_multi_orig_kf = []
+	timeline_graph_drag_multi_orig_pos = []
+	timeline_graph_drag_multi_orig_val = []
+	timeline_graph_drag_multi_detach = []
+	timeline_graph_drag_multi_lo = []
+	timeline_graph_drag_multi_hi = []
 	ds_map_clear(timeline_graph_group_open)
 	ds_map_clear(timeline_graph_group_visible)
 	ds_map_clear(timeline_graph_channel_visible)

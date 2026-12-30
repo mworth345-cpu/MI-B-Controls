@@ -48,6 +48,16 @@
 /// updates on release, faster on big rigs), Curve
 /// resolution caps samples between two keys, Curve
 /// thickness is the curve line width in pixels.
+/// Box-select + multi-key drag (v90): left-drag empty plot
+/// box-selects points (keyframe+channel pairs, stock
+/// timeline gesture; Shift+drag adds, Ctrl+drag removes,
+/// Shift+click toggles one point, click empty clears).
+/// Grabbing a selected point drags every selected point
+/// together in X and Y (spacing kept, group stops at the
+/// first unselected neighbour, Normalize points stay
+/// together on screen); G with the mouse over the plot
+/// grabs the selection, click confirms. Esc/right-click
+/// cancels a box or restores a drag. One undo per move.
 /// Interpolation is per channel like Blender: picking a
 /// transition (Keyframe settings or right-click in the plot)
 /// with a channel selected sets that channel's own transition
@@ -84,6 +94,11 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			if (window_busy = "timelinegraphdrag")
 				window_busy = ""
 		}
+		timeline_graph_box_active = false
+		if (timeline_graph_drag_multi)
+			graph_multi_drag_cleanup()
+		if (window_busy = "timelinegraphbox")
+			window_busy = ""
 		if (timeline_graph_bake_open)
 		{
 			timeline_graph_bake_open = false
@@ -108,6 +123,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var bakepanely = clamp(bary + barh + 4, content_y, max(content_y, content_y + content_height - bakepanelh));
 	var bakemouseon = timeline_graph_bake_open && app_mouse_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, "place");
 	content_mouseon = (mouseinplot || mouseinchannels) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon && !bakemouseon
+	timeline_graph_plot_rect = [plotx, ploty, plotw, ploth]
+	graph_points_prune()
 	// Clicking anywhere that is not the Bake dropdown (or
 	// its toolbar icon, which toggles it on release) closes
 	// the dropdown and deselects the icon, like a context
@@ -148,7 +165,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var iconstep = ui_px(24) + 2;
 	var ix = bakeiconx;
 	tip_set(text_get("timelinegraphbaketip"), ix, bary + 4, 24, 24)
-	var bakehover = content_mouseon && timeline_graph_drag_kf = null && app_mouse_box(ix, bary + 4, ui_px(24), ui_px(24), "place");
+	var bakehover = content_mouseon && timeline_graph_drag_kf = null && !timeline_graph_box_active && app_mouse_box(ix, bary + 4, ui_px(24), ui_px(24), "place");
 	if (bakehover)
 		mouse_cursor = cr_handpoint
 	if (timeline_graph_bake_open)
@@ -457,6 +474,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					timeline_graph_group_open[?rkey] = !ropen
 				else
 				{
+					graph_points_clear()
 					if (!keyboard_check(vk_control))
 						ds_map_clear(timeline_graph_channel_selected)
 					timeline_graph_channel_selected[?rkey] = true
@@ -635,10 +653,58 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var panrange = (vmax - vmin) * timeline_graph_scale_v;
 	vmin = vcentre - panrange / 2 + timeline_graph_pan_v * panrange
 	vmax = vcentre + panrange / 2 + timeline_graph_pan_v * panrange
+	// Frozen per-channel ranges for a multi-drag starting
+	// this frame (Normalize: each channel's own range, so
+	// points stay together on screen; shared: the shared
+	// range). Channels not currently plotted fall back to
+	// their raw range with the same pad/scale/pan maths.
+	var rangeslo = array_create(12, vmin);
+	var rangeshi = array_create(12, vmax);
+	if (timeline_graph_normalize)
+	{
+		for (var rci = 0; rci < 12; rci++)
+		{
+			var rlo = chanmin[rci];
+			var rhi = chanmax[rci];
+			if (rlo = null) { rlo = 0; rhi = 1 }
+			var rpad = max(0.05, (rhi - rlo) * 0.1);
+			rlo -= rpad; rhi += rpad
+			var rcentre = (rlo + rhi) / 2;
+			var rrange = (rhi - rlo) * timeline_graph_scale_v;
+			rangeslo[rci] = rcentre - rrange / 2 + timeline_graph_pan_v * rrange
+			rangeshi[rci] = rcentre + rrange / 2 + timeline_graph_pan_v * rrange
+		}
+		for (var rci2 = 0; rci2 < array_length(channels); rci2++)
+		{
+			rangeslo[channels[rci2][1] * 3 + channels[rci2][2]] = chanlo[rci2]
+			rangeshi[channels[rci2][1] * 3 + channels[rci2][2]] = chanhi[rci2]
+		}
+	}
 	// While dragging, freeze the shown range at grab time:
 	// ranges recomputed from live values rescaled the graph
 	// under the hand, so the point lagged below the cursor.
-	if (timeline_graph_drag_kf != null)
+	if (timeline_graph_drag_kf != null && timeline_graph_drag_multi)
+	{
+		// Multi-drag: every channel keeps its grab-time range
+		for (var mdci = 0; mdci < array_length(channels); mdci++)
+		{
+			var mdchan = channels[mdci][1] * 3 + channels[mdci][2];
+			for (var mdi = 0; mdi < array_length(timeline_graph_drag_multi_chan); mdi++)
+			{
+				if (timeline_graph_drag_multi_chan[mdi] = mdchan)
+				{
+					chanlo[mdci] = timeline_graph_drag_multi_lo[mdi]
+					chanhi[mdci] = timeline_graph_drag_multi_hi[mdi]
+				}
+			}
+		}
+		if (!timeline_graph_normalize && array_length(timeline_graph_drag_multi_lo) > 0)
+		{
+			vmin = timeline_graph_drag_multi_lo[0]
+			vmax = timeline_graph_drag_multi_hi[0]
+		}
+	}
+	else if (timeline_graph_drag_kf != null)
 	{
 		if (!timeline_graph_normalize)
 		{
@@ -752,6 +818,30 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// transition, so it is worked out once and reused by up to
 	// 12 channels instead of once per channel.
 	var easecache = array_create(max(1, graphnkf), null);
+	// Box-select: visible point screen positions are only
+	// collected while a box is active or starting this
+	// frame, so idle frames pay nothing for it.
+	var collectpoints = timeline_graph_box_active || (mouse_left_pressed && plotmouseon && timeline_graph_drag_kf = null);
+	var vispointkf = [];
+	var vispointchan = [];
+	var vispointx = [];
+	var vispointy = [];
+	// During a multi-drag the moving carriers are the
+	// selected points on screen (originals are unkeyed for
+	// detached channels), so highlight those instead
+	var pointset = null;
+	if (timeline_graph_drag_multi)
+	{
+		pointset = ds_map_create()
+		for (var psi = 0; psi < array_length(timeline_graph_drag_multi_kf); psi++)
+			pointset[?(string(timeline_graph_drag_multi_kf[psi]) + ":" + string(timeline_graph_drag_multi_chan[psi]))] = true
+	}
+	else if (array_length(timeline_graph_points_kf) > 0)
+		pointset = graph_point_set()
+	var boxx1 = min(timeline_graph_box_x0, mouse_x);
+	var boxx2 = max(timeline_graph_box_x0, mouse_x);
+	var boxy1 = min(timeline_graph_box_y0, mouse_y);
+	var boxy2 = max(timeline_graph_box_y0, mouse_y);
 	for (var ci2 = 0; ci2 < array_length(channels); ci2++)
 	{
 		var tl = channels[ci2][0];
@@ -872,7 +962,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				// key. Ghost handles on inherit segments show the
 				// seed positions; grabbing one makes only this
 				// channel custom.
-				if ((prevkf.selected || kf.selected || custom) && (!anychansel || chansel) && (chanmode != 2 || trans = "bezier"))
+				if ((prevkf.selected || kf.selected || custom || (pointset != null && (ds_map_exists(pointset, string(prevkf) + ":" + string(chanidx)) || ds_map_exists(pointset, string(kf) + ":" + string(chanidx))))) && (!anychansel || chansel) && (chanmode != 2 || trans = "bezier"))
 				{
 					var hh = (seghh != null) ? seghh : graph_curve_handles(prevkf, kf, vid);
 					var h1x = plotx + (prevkf.position + hh[0]) * timeline_zoom - timeline.hor_scroll.value;
@@ -915,6 +1005,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			}
 			if (px >= plotx && px <= plotx + plotw && py >= ploty && py <= ploty + ploth)
 			{
+				if (collectpoints)
+				{
+					vispointkf[array_length(vispointkf)] = kf
+					vispointchan[array_length(vispointchan)] = chanidx
+					vispointx[array_length(vispointx)] = px
+					vispointy[array_length(vispointy)] = py
+				}
 				var pdist = (plotmouseon && timeline_graph_drag_kf = null) ? sqr(mouse_x - px) + sqr(mouse_y - py) : 1000000;
 				var phover = pdist <= 144;
 				if (phover)
@@ -922,8 +1019,22 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 					hoverpoint = true
 					draw_box(px - 7, py - 7, 15, 15, true, gaccent, alpha)
 				}
-				var psize = kf.selected ? 9 : 7;
-				draw_box(px - floor(psize / 2), py - floor(psize / 2), psize, psize, false, kf.selected ? gaccent : col, alpha)
+				// Selected point, or live box preview: replace
+				// shows only boxed points, Shift adds boxed to
+				// the selection, Ctrl removes boxed from it
+				var psel = kf.selected || (pointset != null && ds_map_exists(pointset, string(kf) + ":" + string(chanidx)));
+				if (timeline_graph_box_active)
+				{
+					var pinbox = (px >= boxx1 && px <= boxx2 && py >= boxy1 && py <= boxy2);
+					if (timeline_graph_box_mode = 0)
+						psel = pinbox
+					else if (timeline_graph_box_mode = 1)
+						psel = psel || pinbox
+					else
+						psel = psel && !pinbox
+				}
+				var psize = psel ? 9 : 7;
+				draw_box(px - floor(psize / 2), py - floor(psize / 2), psize, psize, false, psel ? gaccent : col, alpha)
 				if (mouse_right_pressed && plotmouseon && pdist <= 144 && pdist < rclickdist)
 				{
 					rclickdist = pdist; rclickkf = kf; rclickchan = chanidx
@@ -947,8 +1058,157 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	if (hoverpoint && timeline_graph_drag_kf = null)
 		mouse_cursor = cr_handpoint
 
+	// Box-select (v90): left-drag empty plot, the stock
+	// timeline gesture. Shift+drag adds, Ctrl+drag removes,
+	// click empty (tiny box) clears, Esc/right-click cancels
+	// without changing the selection. The rectangle uses
+	// the timeline box-select look (draw_box_selection).
+	if (timeline_graph_box_active)
+	{
+		var bx1 = clamp(min(timeline_graph_box_x0, mouse_x), plotx, plotx + plotw);
+		var bx2 = clamp(max(timeline_graph_box_x0, mouse_x), plotx, plotx + plotw);
+		var by1 = clamp(min(timeline_graph_box_y0, mouse_y), ploty, ploty + ploth);
+		var by2 = clamp(max(timeline_graph_box_y0, mouse_y), ploty, ploty + ploth);
+		if (bx2 > bx1 && by2 > by1)
+			draw_box_selection(bx1, by1, bx2 - bx1, by2 - by1)
+		if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
+		{
+			timeline_graph_box_active = false
+			if (mouse_right_pressed)
+				timeline_graph_swallow_rclick = true
+			else
+				app_mouse_clear()
+			if (window_busy = "timelinegraphbox")
+				window_busy = ""
+		}
+		else if (!mouse_left)
+		{
+			timeline_graph_box_active = false
+			if (window_busy = "timelinegraphbox")
+				window_busy = ""
+			if (abs(mouse_x - timeline_graph_box_x0) < 4 && abs(mouse_y - timeline_graph_box_y0) < 4)
+			{
+				// Click empty plot: clear the point selection
+				if (timeline_graph_box_mode = 0)
+				{
+					graph_points_clear()
+					graph_points_sync(true)
+				}
+			}
+			else if (timeline_graph_box_mode = 0)
+			{
+				graph_points_clear()
+				for (var bpi = 0; bpi < array_length(vispointkf); bpi++)
+				{
+					if (vispointx[bpi] >= bx1 && vispointx[bpi] <= bx2 && vispointy[bpi] >= by1 && vispointy[bpi] <= by2 &&
+						graph_point_index(vispointkf[bpi], vispointchan[bpi]) < 0)
+					{
+						timeline_graph_points_kf[array_length(timeline_graph_points_kf)] = vispointkf[bpi]
+						timeline_graph_points_chan[array_length(timeline_graph_points_chan)] = vispointchan[bpi]
+					}
+				}
+				graph_points_sync(true)
+			}
+			else if (timeline_graph_box_mode = 1)
+			{
+				for (var bpi2 = 0; bpi2 < array_length(vispointkf); bpi2++)
+				{
+					if (vispointx[bpi2] >= bx1 && vispointx[bpi2] <= bx2 && vispointy[bpi2] >= by1 && vispointy[bpi2] <= by2 &&
+						graph_point_index(vispointkf[bpi2], vispointchan[bpi2]) < 0)
+					{
+						timeline_graph_points_kf[array_length(timeline_graph_points_kf)] = vispointkf[bpi2]
+						timeline_graph_points_chan[array_length(timeline_graph_points_chan)] = vispointchan[bpi2]
+					}
+				}
+				graph_points_sync(false)
+			}
+			else
+			{
+				for (var bpi3 = 0; bpi3 < array_length(vispointkf); bpi3++)
+				{
+					if (vispointx[bpi3] >= bx1 && vispointx[bpi3] <= bx2 && vispointy[bpi3] >= by1 && vispointy[bpi3] <= by2)
+					{
+						var bridx = graph_point_index(vispointkf[bpi3], vispointchan[bpi3]);
+						if (bridx >= 0)
+						{
+							var bkeptkf = [];
+							var bkeptchan = [];
+							for (var bki = 0; bki < array_length(timeline_graph_points_kf); bki++)
+							{
+								if (bki = bridx)
+									continue
+								bkeptkf[array_length(bkeptkf)] = timeline_graph_points_kf[bki]
+								bkeptchan[array_length(bkeptchan)] = timeline_graph_points_chan[bki]
+							}
+							timeline_graph_points_kf = bkeptkf
+							timeline_graph_points_chan = bkeptchan
+						}
+					}
+				}
+				graph_points_sync(false)
+			}
+			app_mouse_clear()
+		}
+	}
+	else if (grabkf = null && timeline_graph_drag_kf = null && mouse_left_pressed && plotmouseon && window_busy = "")
+	{
+		timeline_graph_box_active = true
+		timeline_graph_box_x0 = mouse_x
+		timeline_graph_box_y0 = mouse_y
+		timeline_graph_box_mode = keyboard_check(vk_shift) ? 1 : (keyboard_check(vk_control) ? 2 : 0)
+		window_busy = "timelinegraphbox"
+		window_focus = "timeline"
+	}
+
+	// G grab (v90): points selected + mouse over the plot,
+	// G grabs the whole selection; mouse moves it, click
+	// confirms, Esc/right-click restores. The viewport
+	// modal move is gated off in app_update_keyboard while
+	// this is ready, so G here never moves the object.
+	if (grabkf = null && !timeline_graph_box_active && timeline_graph_drag_kf = null &&
+		keyboard_check_pressed(ord("G")) && !keyboard_check(vk_control) && !keyboard_check(vk_alt) && !keyboard_check(vk_shift) &&
+		graph_points_g_ready() && instance_exists(tl_edit))
+	{
+		if (graph_multi_drag_start(tl_edit, rangeslo, rangeshi, true))
+		{
+			window_busy = "timelinegraphdrag"
+			window_focus = "timeline"
+			timeline_graph_drag_chan = timeline_graph_drag_multi_chan[0]
+			timeline_graph_drag_vid = timeline_graph_drag_multi_vid[0]
+			timeline_graph_drag_lo = timeline_graph_drag_multi_lo[0]
+			timeline_graph_drag_hi = timeline_graph_drag_multi_hi[0]
+		}
+	}
+
 	// Start a drag: snapshot old values for one undo entry, freeze
 	// the channel range so the point tracks the mouse exactly.
+	if (grabkf != null && grabhandle = -1 && keyboard_check(vk_shift))
+	{
+		// Shift+click a point toggles it in/out of the
+		// selection without starting a drag
+		graph_points_toggle(grabkf, channels[grabci][1] * 3 + channels[grabci][2])
+		grabkf = null
+		app_mouse_clear()
+	}
+	else if (grabkf != null && grabhandle = -1 && array_length(timeline_graph_points_kf) > 1 &&
+		graph_point_selected(grabkf, channels[grabci][1] * 3 + channels[grabci][2]))
+	{
+		// Grabbing a selected point drags every selected
+		// point together (v90 multi-drag)
+		if (graph_multi_drag_start(grabtl, rangeslo, rangeshi, false))
+		{
+			window_busy = "timelinegraphdrag"
+			window_focus = "timeline"
+			timeline_graph_drag_chan = channels[grabci][1] * 3 + channels[grabci][2]
+			timeline_graph_drag_vid = grabvid
+			timeline_graph_drag_lo = rangeslo[timeline_graph_drag_chan]
+			timeline_graph_drag_hi = rangeshi[timeline_graph_drag_chan]
+			var grabpidx = graph_point_index(grabkf, timeline_graph_drag_chan);
+			if (grabpidx >= 0)
+				timeline_graph_drag_kf = timeline_graph_drag_multi_kf[grabpidx]
+		}
+		grabkf = null
+	}
 	if (grabkf != null)
 	{
 		window_busy = "timelinegraphdrag" // wheel/toolbar must not fight the drag
@@ -1043,15 +1303,73 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			// handle used to convert the easing shape.
 		}
 		action_tl_keyframe_select_single(grabtl, timeline_graph_drag_kf)
-		// keep channel selection in sync with grabbed point/handle
+		// keep channel + point selection in sync with the
+		// grabbed point/handle (grabbing an unselected point
+		// makes it the only selection, as before)
 		ds_map_clear(timeline_graph_channel_selected)
 		timeline_graph_channel_selected[?(string(grabtl) + ":" + string(channels[grabci][1]) + ":" + string(channels[grabci][2]))] = true
+		graph_points_set_single(timeline_graph_drag_detach ? timeline_graph_drag_kf : ((grabhandle = 1 && grabkf2 != null) ? grabkf2 : grabkf), channels[grabci][1] * 3 + channels[grabci][2])
 	}
 
 	// Dragging: point moves its keyframe in X (frame) and
 	// Y (value) together, handle edits this channel's
 	// absolute handle offset (frames, value) from its keyframe.
-	if (timeline_graph_drag_kf != null)
+	if (timeline_graph_drag_kf != null && timeline_graph_drag_multi)
+	{
+		// Multi-drag / G grab: Esc or right-click restores
+		// everything (and must not open the transition
+		// menu); mouse drag finishes on release, G grab
+		// finishes on click. Live curve / motion path
+		// behave exactly like the single-point drag.
+		mouse_cursor = cr_size_all
+		if (keyboard_check_pressed(vk_escape) || mouse_right_pressed)
+		{
+			if (mouse_right_pressed)
+				timeline_graph_swallow_rclick = true
+			graph_multi_drag_cancel()
+			if (instance_exists(tl_edit))
+			{
+				with (tl_edit)
+					tl_update_values()
+				tl_update_matrix()
+				render_samples = -1
+			}
+			if (!mouse_right_pressed)
+				app_mouse_clear()
+		}
+		else if ((timeline_graph_drag_grab && mouse_left_pressed) || (!timeline_graph_drag_grab && !mouse_left))
+		{
+			var multidragtl = timeline_graph_drag_tl;
+			graph_multi_drag_finish()
+			if (instance_exists(multidragtl))
+			{
+				with (multidragtl)
+					tl_update_values()
+				tl_update_matrix()
+				render_samples = -1
+			}
+			app_mouse_clear()
+		}
+		else if (instance_exists(timeline_graph_drag_tl))
+		{
+			if (timeline_graph_drag_seeded || abs(mouse_x - timeline_graph_drag_mx) + abs(mouse_y - timeline_graph_drag_my) > 3)
+			{
+				timeline_graph_drag_seeded = true
+				graph_multi_drag_apply(ploth, timeline_zoom)
+				project_changed = true
+				render_samples = -1
+				if (setting_graph_live_curve)
+				{
+					with (timeline_graph_drag_tl)
+						tl_update_values()
+					tl_update_matrix()
+					if (!setting_motion_path_freeze_drag)
+						scene_edit_invalidate()
+				}
+			}
+		}
+	}
+	else if (timeline_graph_drag_kf != null)
 	{
 		mouse_cursor = (timeline_graph_drag_handle >= 0) ? cr_handpoint : cr_size_all
 		if (mouse_left && instance_exists(timeline_graph_drag_kf) && instance_exists(timeline_graph_drag_tl))
@@ -1128,6 +1446,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				timeline_graph_drag_tl.keyframe_select = null
 				timeline_graph_drag_tl.keyframe_select_amount = 0
 				tl_keyframe_select(mergedkf)
+				graph_points_set_single(mergedkf, timeline_graph_drag_chan)
 				if (dragchanged)
 					action_graph_snapshot_edit(timeline_graph_drag_tl, timeline_graph_drag_snapshot)
 				timeline_graph_drag_detach = false
@@ -1259,15 +1578,24 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// the selected channel on the selected keyframe only
 	// (per-channel interpolation, see action_tl_frame_transition).
 	// No selected channel/key: no menu, nothing changes.
-	if (rclickkf != null && instance_exists(rclickkf) && instance_exists(tl_edit))
+	if (rclickkf != null && instance_exists(rclickkf) && instance_exists(tl_edit) && !timeline_graph_swallow_rclick)
 	{
 		// Right-click selects the clicked point/channel first,
-		// so the transition menu edits that key, not the old one
-		action_tl_keyframe_select_single(tl_edit, rclickkf)
-		ds_map_clear(timeline_graph_channel_selected)
-		timeline_graph_channel_selected[?(string(tl_edit) + ":" + string(rclickchan div 3) + ":" + string(rclickchan mod 3))] = true
+		// so the transition menu edits that key, not the old
+		// one. Right-clicking a point inside a multi
+		// selection keeps the whole selection, and the menu
+		// then applies per selected point.
+		if (!(array_length(timeline_graph_points_kf) > 1 && graph_point_selected(rclickkf, rclickchan)))
+		{
+			action_tl_keyframe_select_single(tl_edit, rclickkf)
+			ds_map_clear(timeline_graph_channel_selected)
+			timeline_graph_channel_selected[?(string(tl_edit) + ":" + string(rclickchan div 3) + ":" + string(rclickchan mod 3))] = true
+			graph_points_set_single(rclickkf, rclickchan)
+		}
 	}
-	if (mouse_right_released && content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place") &&
+	if (pointset != null)
+		ds_map_destroy(pointset)
+	if (!timeline_graph_swallow_rclick && mouse_right_released && content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place") &&
 		timeline_settings_keyframes && instance_exists(tl_edit) && tl_edit.keyframe_select != null &&
 		array_length(graph_curve_selected_channels()) > 0)
 	{
@@ -1279,6 +1607,9 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		if (settings_menu_y + settings_menu_h + 32 > window_height)
 			settings_menu_y = (window_height - (settings_menu_h + 32))
 	}
+
+	if (mouse_right_released)
+		timeline_graph_swallow_rclick = false
 
 	// Value numbers down the left of the plot, over the curves
 	// so they stay readable. Playhead and ruler clicks are the

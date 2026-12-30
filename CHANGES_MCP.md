@@ -2447,3 +2447,61 @@ Brooks editor check is the finish line, Bake on a copy first.
   GUI-verified; Brooks editor check is the finish line
   (crisp at 3x, centred on dots, no shimmer orbiting,
   FPS unchanged).
+
+## v90 Graph box-select + multi-key drag, Shift+B box look (code only)
+- Brooks 2026-12-31 approved both: graph box-select and
+  dragging several keys at once (no B key; G grab instead,
+  points stay together on screen under Normalize), and the
+  viewport Shift+B box drawn like the timeline box.
+- Box-select: left-drag empty graph plot (stock timeline
+  gesture), live highlight, release confirms; Shift+drag
+  adds, Ctrl+drag removes boxed points, Shift+click
+  toggles one point, click empty clears, Esc/right-click
+  cancels (right-click does not open the transition
+  menu). Selection is per point (keyframe+channel) on the
+  selected object only, synced with stock keyframe flags
+  and channel-tree selection; stale points (undo restore,
+  other object, unkeyed) prune. Visible point positions
+  are only collected while a box is active/starting.
+- Multi-drag: grabbing a selected point moves every
+  selected point together in X and Y, spacing kept,
+  handles travel with points (handle drag itself stays
+  single-segment), grabbing an unselected point keeps the
+  old single behaviour. G with points selected and mouse
+  over the plot grabs the selection (click confirms,
+  Esc/right-click restores); the viewport modal move is
+  gated off while that is ready, G elsewhere unchanged.
+  Y under Normalize is the same screen distance per point
+  (per-channel range), shared axis the same value delta.
+  Group X clamp stops when the first point would land on
+  or cross an unselected neighbour on its channel; whole
+  keyframes (every keyed channel selected) move whole and
+  stop at non-moving keyframes, partial channels detach
+  onto carriers and merge back on release (single detach
+  generalised). One whole-list snapshot = one undo entry
+  and exact cancel. Dragging never keys new channels;
+  affected-channel keying untouched. Live curve and
+  motion-path freeze behaviour match the single drag.
+- Delete unkeys exactly the selected points (one undo,
+  object stays selected); transition picks with several
+  points selected apply per selected point (named and
+  Bezier), single/no selection keeps existing behaviour;
+  right-click inside a multi selection keeps it.
+- Viewport Shift+B: functions unchanged (70% parent rule,
+  Ctrl add, Esc/right cancel, overlay-off hide), drawn
+  rectangle now draw_box_selection (accent overlay fill +
+  accent outline), the exact timeline box-select look;
+  the graph box uses the same draw.
+- Help tooltip updated with box/G instructions.
+- Proof: tools/v90_graph_box_select_sim.py ALL PASS (51
+  checks: box replace/add/remove/toggle/clear model,
+  group clamp incl. mixed channels and whole-kf stop,
+  Normalize screen-together maths, shared/partial,
+  wiring for box/G/Delete/transition/prune, Shift+B look
+  parity + functions unchanged, brace balance); v76, v71,
+  v89, v88, v42 tag and modal-axis sims ALL PASS (two
+  stale v76 source checks updated for psel/wheel gate);
+  local CppGen Success. Not compiled, not pushed, not
+  GUI-verified; Brooks editor check is the finish line
+  (box-select points, drag them together, G grab/cancel,
+  Delete/transition on the selection, Shift+B box look).

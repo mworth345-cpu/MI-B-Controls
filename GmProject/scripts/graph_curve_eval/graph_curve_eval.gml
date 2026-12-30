@@ -222,6 +222,446 @@ function graph_curve_delete_selected_channels(timeline, channels)
 	return oldvalues
 }
 
+/// Graph point selection (v90 box-select / multi-drag): a
+/// selected point is one (keyframe, channel) pair on the
+/// selected object only, kept in parallel arrays on app
+/// (timeline_graph_points_kf / _chan). Parallel arrays keep
+/// CppGen typing simple. The point set is kept in sync with
+/// the stock keyframe selection flags and the channel-tree
+/// selection, so Delete, the transition menu and Auto keep
+/// working: Delete unkeys exactly the selected points, the
+/// transition menu applies per selected point when several
+/// are selected, and a single selected point behaves exactly
+/// like the old click-a-point selection.
+function graph_point_index(kf, channel)
+{
+	for (var i = 0; i < array_length(app.timeline_graph_points_kf); i++)
+		if (app.timeline_graph_points_kf[i] = kf && app.timeline_graph_points_chan[i] = channel)
+			return i
+	return -1
+}
+
+function graph_point_selected(kf, channel)
+{
+	return graph_point_index(kf, channel) >= 0
+}
+
+/// Fast membership set for one graph draw pass, so checking
+/// every visible point against a big box selection is not
+/// a scan per point. Caller destroys the map.
+function graph_point_set()
+{
+	var pointset = ds_map_create();
+	for (var i = 0; i < array_length(app.timeline_graph_points_kf); i++)
+		pointset[?(string(app.timeline_graph_points_kf[i]) + ":" + string(app.timeline_graph_points_chan[i]))] = true
+	return pointset
+}
+
+function graph_points_clear()
+{
+	app.timeline_graph_points_kf = []
+	app.timeline_graph_points_chan = []
+	return 0
+}
+
+/// Sync stock keyframe flags + channel-tree selection from
+/// the point set. clearchan also clears the channel-tree
+/// selection when the point set is empty (click-empty).
+function graph_points_sync(clearchan)
+{
+	if (!instance_exists(app.tl_edit))
+		return 0
+	var tl = app.tl_edit;
+	for (var k = 0; k < ds_list_size(tl.keyframe_list); k++)
+		tl.keyframe_list[|k].selected = false
+	tl.keyframe_select = null
+	tl.keyframe_select_amount = 0
+	if (array_length(app.timeline_graph_points_kf) > 0 || clearchan)
+		ds_map_clear(app.timeline_graph_channel_selected)
+	for (var i = 0; i < array_length(app.timeline_graph_points_kf); i++)
+	{
+		var kf = app.timeline_graph_points_kf[i];
+		var chan = app.timeline_graph_points_chan[i];
+		if (!instance_exists(kf))
+			continue
+		if (!kf.selected)
+		{
+			kf.selected = true
+			tl.keyframe_select_amount++
+		}
+		tl.keyframe_select = kf
+		app.timeline_graph_channel_selected[?(string(tl) + ":" + string(chan div 3) + ":" + string(chan mod 3))] = true
+	}
+	return 0
+}
+
+/// Drop points whose keyframe died (undo/redo snapshot
+/// restore recreates keyframes), belongs to another object
+/// (selected-object-only rule), or is no longer keyed for
+/// that channel. Skipped while dragging: a detached
+/// carrier unkeys the original for that channel mid-drag.
+function graph_points_prune()
+{
+	if (app.timeline_graph_drag_kf != null || array_length(app.timeline_graph_points_kf) = 0)
+		return 0
+	var keptkf = [];
+	var keptchan = [];
+	var dropped = false;
+	for (var i = 0; i < array_length(app.timeline_graph_points_kf); i++)
+	{
+		var kf = app.timeline_graph_points_kf[i];
+		var chan = app.timeline_graph_points_chan[i];
+		if (instance_exists(kf) && instance_exists(app.tl_edit) && kf.timeline = app.tl_edit && graph_curve_is_keyed(kf, chan))
+		{
+			keptkf[array_length(keptkf)] = kf
+			keptchan[array_length(keptchan)] = chan
+		}
+		else
+			dropped = true
+	}
+	if (dropped)
+	{
+		app.timeline_graph_points_kf = keptkf
+		app.timeline_graph_points_chan = keptchan
+		graph_points_sync(false)
+	}
+	return 0
+}
+
+function graph_points_set_single(kf, channel)
+{
+	app.timeline_graph_points_kf = [kf]
+	app.timeline_graph_points_chan = [channel]
+	graph_points_sync(false)
+	return 0
+}
+
+function graph_points_toggle(kf, channel)
+{
+	var idx = graph_point_index(kf, channel);
+	if (idx >= 0)
+	{
+		var keptkf = [];
+		var keptchan = [];
+		for (var i = 0; i < array_length(app.timeline_graph_points_kf); i++)
+		{
+			if (i = idx)
+				continue
+			keptkf[array_length(keptkf)] = app.timeline_graph_points_kf[i]
+			keptchan[array_length(keptchan)] = app.timeline_graph_points_chan[i]
+		}
+		app.timeline_graph_points_kf = keptkf
+		app.timeline_graph_points_chan = keptchan
+	}
+	else
+	{
+		app.timeline_graph_points_kf[array_length(app.timeline_graph_points_kf)] = kf
+		app.timeline_graph_points_chan[array_length(app.timeline_graph_points_chan)] = channel
+	}
+	graph_points_sync(false)
+	return 0
+}
+
+/// Delete exactly the selected points' channel keys (one
+/// undo snapshot for action_graph_kf_edit). Other channels
+/// on the same frames stay, the object stays selected.
+function graph_curve_delete_points(timeline)
+{
+	var oldvalues = [];
+	for (var i = 0; i < array_length(app.timeline_graph_points_kf); i++)
+	{
+		var kf = app.timeline_graph_points_kf[i];
+		var chan = app.timeline_graph_points_chan[i];
+		if (!instance_exists(kf) || kf.timeline != timeline || !graph_curve_is_keyed(kf, chan))
+			continue
+		var keyedvid = graph_curve_keyed_vid(chan);
+		oldvalues[array_length(oldvalues)] = [ds_list_find_index(timeline.keyframe_list, kf), keyedvid, kf.value[keyedvid]]
+		kf.value[keyedvid] = 0
+	}
+	return oldvalues
+}
+
+/// Next keyframe keyed for this channel after kf, or null.
+function graph_curve_next_keyed(timeline, kf, channel)
+{
+	var vid = graph_curve_vid(channel);
+	var start = ds_list_find_index(timeline.keyframe_list, kf);
+	for (var k = start + 1; k < ds_list_size(timeline.keyframe_list); k++)
+	{
+		var cand = timeline.keyframe_list[|k];
+		if (graph_curve_is_keyed(cand, channel) && is_real(cand.value[vid]))
+			return cand
+	}
+	return null
+}
+
+/// True when G should grab the graph point selection
+/// instead of starting the viewport modal move: graph on,
+/// points selected, mouse over the graph plot (rect stored
+/// by tab_timeline_graph each draw), nothing else busy.
+function graph_points_g_ready()
+{
+	if (!app.timeline_graph_show || array_length(app.timeline_graph_points_kf) = 0)
+		return false
+	if (app.window_busy != "" || app.timeline_graph_drag_kf != null || app.timeline_graph_box_active)
+		return false
+	var rect = app.timeline_graph_plot_rect;
+	return mouse_x >= rect[0] && mouse_x <= rect[0] + rect[2] && mouse_y >= rect[1] && mouse_y <= rect[1] + rect[3]
+}
+
+function graph_snapshot_destroy(graphsnap)
+{
+	if (is_real(graphsnap) && graphsnap >= 0 && ds_exists(graphsnap, ds_type_list))
+	{
+		for (var i = 0; i < ds_list_size(graphsnap); i++)
+			ds_list_destroy(graphsnap[|i])
+		ds_list_destroy(graphsnap)
+	}
+	return 0
+}
+
+/// Start dragging every selected point together (mouse
+/// drag of a selected point, or G grab). Shared keyframes:
+/// when every keyed channel on a keyframe is selected the
+/// whole keyframe moves; when only some channels are
+/// selected each one detaches onto its own carrier (the
+/// single-point detach, generalised) and merges back on
+/// release. Group X clamp is worked out here: the whole
+/// group stops when the first point would land on or cross
+/// an unselected neighbour key on its channel (whole
+/// keyframes also stop at any non-moving keyframe), so
+/// spacing inside the group is kept and nothing collides.
+/// rangeslo/hi are the frozen per-channel value ranges, so
+/// a Normalize Y drag moves points together on screen.
+/// One whole-list snapshot = one undo entry / exact cancel.
+function graph_multi_drag_start(timeline, rangeslo, rangeshi, grabmode)
+{
+	var npoints = array_length(app.timeline_graph_points_kf);
+	if (npoints = 0 || !instance_exists(timeline))
+		return false
+	// Whole-keyframe flags first, before any detach unkeys
+	// channels on the originals
+	var wholeflags = array_create(npoints, false);
+	for (var i = 0; i < npoints; i++)
+	{
+		var kf = app.timeline_graph_points_kf[i];
+		var whole = true;
+		for (var c = 0; c < 12; c++)
+		{
+			if (graph_curve_is_keyed(kf, c) && graph_point_index(kf, c) < 0)
+				whole = false
+		}
+		wholeflags[i] = whole
+	}
+	// Group clamp from unselected neighbours
+	var mindelta = -1000000;
+	var maxdelta = 1000000;
+	for (var i2 = 0; i2 < npoints; i2++)
+	{
+		var pkf = app.timeline_graph_points_kf[i2];
+		var pchan = app.timeline_graph_points_chan[i2];
+		mindelta = max(mindelta, -pkf.position)
+		for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
+		{
+			var cand = timeline.keyframe_list[|k];
+			if (cand = pkf)
+				continue
+			// Channel neighbour that is not itself selected
+			if (graph_curve_is_keyed(cand, pchan) && graph_point_index(cand, pchan) < 0)
+			{
+				if (cand.position < pkf.position)
+					mindelta = max(mindelta, cand.position + 1 - pkf.position)
+				else if (cand.position > pkf.position)
+					maxdelta = min(maxdelta, cand.position - 1 - pkf.position)
+			}
+			// A whole moving keyframe also stops at any
+			// keyframe that is not moving whole with it
+			if (wholeflags[i2])
+			{
+				var candmoving = false;
+				for (var j = 0; j < npoints; j++)
+					if (wholeflags[j] && app.timeline_graph_points_kf[j] = cand)
+						candmoving = true
+				if (!candmoving)
+				{
+					if (cand.position < pkf.position)
+						mindelta = max(mindelta, cand.position + 1 - pkf.position)
+					else if (cand.position > pkf.position)
+						maxdelta = min(maxdelta, cand.position - 1 - pkf.position)
+				}
+			}
+		}
+	}
+	if (maxdelta < mindelta)
+	{
+		mindelta = 0
+		maxdelta = 0
+	}
+	app.timeline_graph_drag_snapshot = graph_curve_snapshot(timeline)
+	app.timeline_graph_drag_multi_kf = []
+	app.timeline_graph_drag_multi_chan = []
+	app.timeline_graph_drag_multi_vid = []
+	app.timeline_graph_drag_multi_orig_kf = []
+	app.timeline_graph_drag_multi_orig_pos = []
+	app.timeline_graph_drag_multi_orig_val = []
+	app.timeline_graph_drag_multi_detach = []
+	app.timeline_graph_drag_multi_lo = []
+	app.timeline_graph_drag_multi_hi = []
+	for (var i3 = 0; i3 < npoints; i3++)
+	{
+		var okf = app.timeline_graph_points_kf[i3];
+		var ochan = app.timeline_graph_points_chan[i3];
+		var ovid = graph_curve_vid(ochan);
+		var carrier = wholeflags[i3] ? okf : graph_curve_detach_channel(timeline, okf, ochan);
+		app.timeline_graph_drag_multi_kf[i3] = carrier
+		app.timeline_graph_drag_multi_chan[i3] = ochan
+		app.timeline_graph_drag_multi_vid[i3] = ovid
+		app.timeline_graph_drag_multi_orig_kf[i3] = okf
+		app.timeline_graph_drag_multi_orig_pos[i3] = okf.position
+		app.timeline_graph_drag_multi_orig_val[i3] = okf.value[ovid]
+		app.timeline_graph_drag_multi_detach[i3] = !wholeflags[i3]
+		app.timeline_graph_drag_multi_lo[i3] = rangeslo[ochan]
+		app.timeline_graph_drag_multi_hi[i3] = rangeshi[ochan]
+	}
+	app.timeline_graph_drag_multi = true
+	app.timeline_graph_drag_grab = grabmode
+	app.timeline_graph_drag_changed = false
+	app.timeline_graph_drag_min_delta = mindelta
+	app.timeline_graph_drag_max_delta = maxdelta
+	app.timeline_graph_drag_tl = timeline
+	app.timeline_graph_drag_handle = -1
+	app.timeline_graph_drag_seeded = false
+	app.timeline_graph_drag_mx = mouse_x
+	app.timeline_graph_drag_my = mouse_y
+	app.timeline_graph_drag_kf = app.timeline_graph_drag_multi_kf[0]
+	app.timeline_graph_drag_kf2 = null
+	return true
+}
+
+/// Apply the multi-drag delta: same frame shift for every
+/// point (group-clamped), same screen Y distance for every
+/// point (per-channel range, so Normalize points stay
+/// together on screen). Handles travel with their points
+/// because handle offsets are relative to the keyframe.
+function graph_multi_drag_apply(ploth, zoom)
+{
+	var dframes = clamp(round((mouse_x - app.timeline_graph_drag_mx) / max(0.001, zoom)), app.timeline_graph_drag_min_delta, app.timeline_graph_drag_max_delta);
+	var dypx = mouse_y - app.timeline_graph_drag_my;
+	for (var i = 0; i < array_length(app.timeline_graph_drag_multi_kf); i++)
+	{
+		var kf = app.timeline_graph_drag_multi_kf[i];
+		if (!instance_exists(kf))
+			continue
+		kf.position = app.timeline_graph_drag_multi_orig_pos[i] + dframes
+		kf.value[app.timeline_graph_drag_multi_vid[i]] = app.timeline_graph_drag_multi_orig_val[i] - dypx / max(1, ploth) * (app.timeline_graph_drag_multi_hi[i] - app.timeline_graph_drag_multi_lo[i])
+	}
+	if (dframes != 0 || dypx != 0)
+		app.timeline_graph_drag_changed = true
+	graph_curve_sort_keyframes(app.timeline_graph_drag_tl)
+	tl_update_length()
+	return 0
+}
+
+function graph_multi_drag_cleanup()
+{
+	app.timeline_graph_drag_multi = false
+	app.timeline_graph_drag_grab = false
+	app.timeline_graph_drag_multi_kf = []
+	app.timeline_graph_drag_multi_chan = []
+	app.timeline_graph_drag_multi_vid = []
+	app.timeline_graph_drag_multi_orig_kf = []
+	app.timeline_graph_drag_multi_orig_pos = []
+	app.timeline_graph_drag_multi_orig_val = []
+	app.timeline_graph_drag_multi_detach = []
+	app.timeline_graph_drag_multi_lo = []
+	app.timeline_graph_drag_multi_hi = []
+	app.timeline_graph_drag_detach = false
+	app.timeline_graph_drag_orig_kf = null
+	app.timeline_graph_drag_snapshot = -1
+	app.timeline_graph_drag_kf = null
+	app.timeline_graph_drag_kf2 = null
+	app.timeline_graph_drag_tl = null
+	if (app.window_busy = "timelinegraphdrag")
+		app.window_busy = ""
+	return 0
+}
+
+/// Release/confirm a multi-drag: detached carriers merge
+/// back into their original (same frame) or an existing
+/// keyframe at the target frame, the point selection is
+/// rebuilt on the merged keyframes, and the whole move is
+/// one undo entry. No change = no undo entry.
+function graph_multi_drag_finish()
+{
+	var timeline = app.timeline_graph_drag_tl;
+	var changed = app.timeline_graph_drag_changed;
+	var graphsnap = app.timeline_graph_drag_snapshot;
+	var newkf = [];
+	var newchan = [];
+	for (var i = 0; i < array_length(app.timeline_graph_drag_multi_kf); i++)
+	{
+		var carrier = app.timeline_graph_drag_multi_kf[i];
+		var chan = app.timeline_graph_drag_multi_chan[i];
+		var holder = carrier;
+		if (app.timeline_graph_drag_multi_detach[i] && instance_exists(carrier) && instance_exists(app.timeline_graph_drag_multi_orig_kf[i]))
+			holder = graph_curve_merge_channel(timeline, carrier, app.timeline_graph_drag_multi_orig_kf[i], chan)
+		if (instance_exists(holder))
+		{
+			newkf[array_length(newkf)] = holder
+			newchan[array_length(newchan)] = chan
+		}
+	}
+	graph_curve_sort_keyframes(timeline)
+	app.timeline_graph_points_kf = newkf
+	app.timeline_graph_points_chan = newchan
+	graph_points_sync(false)
+	if (changed)
+		action_graph_snapshot_edit(timeline, graphsnap)
+	else
+		graph_snapshot_destroy(graphsnap)
+	graph_multi_drag_cleanup()
+	return changed
+}
+
+/// Esc/right-click during a multi-drag or G grab: restore
+/// the exact pre-drag keyframe list and rebuild the point
+/// selection on the restored keyframes (snapshot restore
+/// recreates instances, so points are found by frame+channel).
+function graph_multi_drag_cancel()
+{
+	var timeline = app.timeline_graph_drag_tl;
+	var graphsnap = app.timeline_graph_drag_snapshot;
+	var wantpos = [];
+	var wantchan = [];
+	for (var i = 0; i < array_length(app.timeline_graph_drag_multi_chan); i++)
+	{
+		wantpos[i] = app.timeline_graph_drag_multi_orig_pos[i]
+		wantchan[i] = app.timeline_graph_drag_multi_chan[i]
+	}
+	graph_curve_snapshot_restore(timeline, graphsnap)
+	graph_snapshot_destroy(graphsnap)
+	var newkf = [];
+	var newchan = [];
+	for (var j = 0; j < array_length(wantchan); j++)
+	{
+		for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
+		{
+			var kf = timeline.keyframe_list[|k];
+			if (kf.position = wantpos[j] && graph_curve_is_keyed(kf, wantchan[j]))
+			{
+				newkf[array_length(newkf)] = kf
+				newchan[array_length(newchan)] = wantchan[j]
+				break
+			}
+		}
+	}
+	app.timeline_graph_points_kf = newkf
+	app.timeline_graph_points_chan = newchan
+	graph_points_sync(false)
+	graph_multi_drag_cleanup()
+	return 0
+}
+
 /// Transition the Keyframe settings should show: the first
 /// selected graph channel's effective transition on the
 /// selected keyframe, else the stock shared transition.
