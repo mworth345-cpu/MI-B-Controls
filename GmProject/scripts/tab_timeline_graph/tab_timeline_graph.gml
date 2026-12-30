@@ -4,9 +4,10 @@
 /// marker, markers and horizontal scrollbar, then calls this to
 /// swap only two things: the list rows become the channel tree
 /// and the keyframe area becomes curves with value numbers down
-/// its left side. The previous icon toolbar (help, normalize,
-/// auto, fit, pop) sits at the right end of the default frame
-/// bar (the first icon is Bake: a keyframe diamond cut by a
+/// its left side. The icon toolbar (bake, normalize, auto, fit,
+/// pop) floats transparent inside the top-right of the curve
+/// space, below the frame ruler (the first icon is Bake: a
+/// keyframe diamond cut by a
 /// diagonal line, normal icon colour when inactive, accent
 /// while its Range/Step dropdown is open; baking writes ALL
 /// Position/Rotation/Scale/Bend channels to stock keyframes
@@ -18,8 +19,7 @@
 /// Alt+wheel scales the Y axis around the cursor value
 /// (wheel up = taller graph, wheel down = shorter), Fit
 /// resets pan and Y scale.
-/// The frame bar's ruler labels/ticks reserve the toolbar
-/// space, so nothing overlaps. Pop expands the default layout full width and
+/// The frame bar ruler keeps its full width again. Pop expands the default layout full width and
 /// hides the channel list.
 /// Only the selected object (tl_edit) appears in the graph,
 /// like HCl: selecting another object replaces the channel
@@ -117,10 +117,22 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// Bake dropdown panel (drawn at the end, over the plot):
 	// the mouse over it must not grab points, pan or open the
 	// transition menu underneath it
+	// Icon toolbar geometry: inside the top-right of the
+	// curve space, below the frame ruler, transparent (no
+	// black bar), clear of the 12px value-scrollbar strip
+	// at plotx + plotw. Drawn after the curves (end of this
+	// script) so icons stay clickable above them; mouse
+	// over the row is excluded from plot grab/box below.
+	var iconbox = ui_px(24);
+	var iconstep = iconbox + 2;
+	var toolbarw = iconstep * 5 - 2;
+	var toolbarx = plotx + plotw - toolbarw - 4;
+	var toolbary = ploty + 4;
+	var toolbarmouseon = app_mouse_box(toolbarx, toolbary, toolbarw, iconbox, "place");
 	var bakepanelw = 264;
 	var bakepanelh = 192;
-	var bakepanelx = clamp(barx + barw - bakepanelw, content_x, max(content_x, content_x + content_width - bakepanelw));
-	var bakepanely = clamp(bary + barh + 4, content_y, max(content_y, content_y + content_height - bakepanelh));
+	var bakepanelx = clamp(plotx + plotw - bakepanelw, content_x, max(content_x, content_x + content_width - bakepanelw));
+	var bakepanely = clamp(toolbary + iconbox + 4, content_y, max(content_y, content_y + content_height - bakepanelh));
 	var bakemouseon = timeline_graph_bake_open && app_mouse_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, "place");
 	content_mouseon = (mouseinplot || mouseinchannels) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon && !bakemouseon
 	timeline_graph_plot_rect = [plotx, ploty, plotw, ploth]
@@ -133,8 +145,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// popup/toast/context menu are theirs, not an outside
 	// click. Press (not release) so dragging a value out
 	// of the panel does not close it mid-drag.
-	var bakeiconx = barx + barw - (ui_px(24) + 2) * 5;
-	var bakeiconmouseon = app_mouse_box(bakeiconx, bary + 4, ui_px(24), ui_px(24), "place");
+	var bakeiconx = toolbarx;
+	var bakeiconmouseon = app_mouse_box(bakeiconx, toolbary, iconbox, iconbox, "place");
 	if (timeline_graph_bake_open && (mouse_left_pressed || mouse_right_pressed) && !bakemouseon && !bakeiconmouseon && !popup_mouseon && !toast_mouseon && !context_menu_mouseon)
 	{
 		timeline_graph_bake_open = false
@@ -154,79 +166,6 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var gaccent = c_accent;
 	var gtext = c_text_main;
 	var gdim = c_text_secondary;
-
-	// Icon toolbar at the right end of the default frame bar:
-	// bake, normalize, auto, fit, pop. The Bake icon replaces
-	// the old question-mark help icon: a normal keyframe
-	// diamond with a diagonal alpha-mask cut across it. Like
-	// Normalize it is the normal icon colour when inactive
-	// and switches to the accent colour while selected (its
-	// Range/Step dropdown open).
-	var iconstep = ui_px(24) + 2;
-	var ix = bakeiconx;
-	tip_set(text_get("timelinegraphbaketip"), ix, bary + 4, 24, 24)
-	var bakehover = content_mouseon && timeline_graph_drag_kf = null && !timeline_graph_box_active && app_mouse_box(ix, bary + 4, ui_px(24), ui_px(24), "place");
-	if (bakehover)
-		mouse_cursor = cr_handpoint
-	if (timeline_graph_bake_open)
-		draw_box(ix, bary + 4, ui_px(24), ui_px(24), false, c_accent_overlay, a_accent_overlay)
-	else if (bakehover)
-		draw_box(ix, bary + 4, ui_px(24), ui_px(24), false, c_overlay, a_overlay)
-	var bakeiconcolor = timeline_graph_bake_open ? c_accent : (bakehover ? c_text_main : c_text_secondary);
-	// Same alpha the stock draw_button_icon neighbours use:
-	// a_text_secondary inactive, a_text_main on hover,
-	// a_accent while open. Hardcoding alpha 1 made this
-	// custom diamond brighter than Normalize/Auto/Fit/Pop.
-	var bakeiconalpha = timeline_graph_bake_open ? a_accent : (bakehover ? a_text_main : a_text_secondary);
-	var bakecx = ix + ui_px(24) / 2, bakecy = bary + 4 + ui_px(24) / 2;
-	// Stock filled-keyframe sprite through the exact draw
-	// path the Normalize/Auto/Fit/Pop neighbours use
-	// (draw_button_icon: spr_icons frame at box centre,
-	// scale 1), so the diamond has the same native 24x24
-	// resolution and filtering as theirs. The old
-	// hand-drawn triangle fan rasterised at fractional
-	// centre coordinates (ui_px(24) is odd at 80% UI
-	// scale) and looked chunkier/blurrier than the
-	// sprite icons beside it.
-	draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)
-	// Diagonal cut: a thick line in the bar background colour
-	// removes the diamond pixels across it (alpha mask look).
-	// Endpoints snapped to whole pixels so the cut stays
-	// crisp instead of smearing across fractional coords.
-	var bakecutcolor = timeline_graph_bake_open ? merge_color(c_level_middle, c_accent_overlay, a_accent_overlay) : c_level_middle;
-	draw_line_width_color(round(bakecx - 7), round(bakecy + 5), round(bakecx + 7), round(bakecy - 5), 3, bakecutcolor, bakecutcolor)
-	if (bakehover && mouse_left_released)
-	{
-		timeline_graph_bake_open = !timeline_graph_bake_open
-		if (!timeline_graph_bake_open)
-		{
-			for (var bfi = 0; bfi < 3; bfi++)
-				if (window_focus = string(timeline_graph_bake_tbx[bfi]))
-					window_focus = ""
-		}
-		app_mouse_clear()
-	}
-	ix += iconstep
-	if (draw_button_icon("timelinegraphnormalize", ix, bary + 4, 24, 24, timeline_graph_normalize, icons.EASE_IN_OUT, null, false, "timelinegraphnormalizetip"))
-		timeline_graph_normalize = !timeline_graph_normalize
-	ix += iconstep
-	if (draw_button_icon("timelinegraphauto", ix, bary + 4, 24, 24, false, icons.EASE_CUSTOM, null, false, "timelinegraphautotip"))
-		timeline_graph_auto_pending = true
-	ix += iconstep
-	if (draw_button_icon("timelinegraphfit", ix, bary + 4, 24, 24, false, icons.MAXIMIZE, null, false, "timelinegraphfittip"))
-	{
-		timeline_graph_pan_v = 0
-		timeline_graph_scale_v = 1
-		timeline_graph_chan_scroll = 0
-		timeline_graph_chan_scroll_goal = 0
-		timeline.hor_scroll.value = 0
-		timeline.hor_scroll.value_goal = 0
-		if (timeline_length > 0)
-			timeline_zoom_goal = clamp(plotw / max(1, timeline_length), 0.25, 32)
-	}
-	ix += iconstep
-	if (draw_button_icon("timelinegraphpop", ix, bary + 4, 24, 24, timeline_graph_fullscreen, icons.EXTERNAL, null, false, "timelinegraphpoptip"))
-		timeline_graph_fullscreen = !timeline_graph_fullscreen
 
 	var groupkeys = ["timelinegraphposition", "timelinegraphrotation", "timelinegraphscale", "timelinegraphbend"];
 	var groupbase = [e_value.POS_X, e_value.ROT_X, e_value.SCA_X, e_value.BEND_ANGLE_X];
@@ -597,7 +536,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	timeline_graph_chan_scroll += (timeline_graph_chan_scroll_goal - timeline_graph_chan_scroll) * 0.35
 	if (abs(timeline_graph_chan_scroll_goal - timeline_graph_chan_scroll) < 0.5)
 		timeline_graph_chan_scroll = timeline_graph_chan_scroll_goal
-	if (window_busy = "" && mouse_middle_pressed && graphmouseon)
+	if (window_busy = "" && mouse_middle_pressed && graphmouseon && !toolbarmouseon)
 	{
 		window_focus = "timeline"
 		window_busy = "timelinedrag"
@@ -823,7 +762,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// wrong X/Y/Z point easy to grab). Handles get a small
 	// distance penalty so a point beats its own handle when
 	// both are under the mouse.
-	var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");
+	var plotmouseon = content_mouseon && !toolbarmouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");
 	var grabdist = 1000000;
 	var rclickkf = null, rclickchan = -1, rclickdist = 1000000;
 	var grabdx = 0, grabdy = 0;
@@ -1633,7 +1572,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	}
 	if (pointset != null)
 		ds_map_destroy(pointset)
-	if (!timeline_graph_swallow_rclick && mouse_right_released && content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place") &&
+	if (!timeline_graph_swallow_rclick && mouse_right_released && content_mouseon && !toolbarmouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place") &&
 		timeline_settings_keyframes && instance_exists(tl_edit) && tl_edit.keyframe_select != null &&
 		array_length(graph_curve_selected_channels()) > 0)
 	{
@@ -1709,6 +1648,116 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		draw_label(vtext, plotx + 5, vy, fa_left, fa_middle, gdim, 1, font_caption)
 	}
 	clip_end()
+
+	// Icon toolbar inside the top-right of the curve space,
+	// below the frame ruler, transparent background:
+	// bake, normalize, auto, fit, pop. The Bake icon replaces
+	// the old question-mark help icon: a normal keyframe
+	// diamond with a diagonal alpha-mask cut across it. Like
+	// Normalize it is the normal icon colour when inactive
+	// and switches to the accent colour while selected (its
+	// Range/Step dropdown open).
+	var ix = bakeiconx;
+	tip_set(text_get("timelinegraphbaketip"), ix, toolbary, 24, 24)
+	var bakehover = content_mouseon && timeline_graph_drag_kf = null && !timeline_graph_box_active && app_mouse_box(ix, toolbary, iconbox, iconbox, "place");
+	if (bakehover)
+		mouse_cursor = cr_handpoint
+	if (timeline_graph_bake_open)
+		draw_box(ix, toolbary, iconbox, iconbox, false, c_accent_overlay, a_accent_overlay)
+	else if (bakehover)
+		draw_box(ix, toolbary, iconbox, iconbox, false, c_overlay, a_overlay)
+	var bakeiconcolor = timeline_graph_bake_open ? c_accent : (bakehover ? c_text_main : c_text_secondary);
+	// Same alpha the stock draw_button_icon neighbours use:
+	// a_text_secondary inactive, a_text_main on hover,
+	// a_accent while open. Hardcoding alpha 1 made this
+	// custom diamond brighter than Normalize/Auto/Fit/Pop.
+	var bakeiconalpha = timeline_graph_bake_open ? a_accent : (bakehover ? a_text_main : a_text_secondary);
+	var bakecx = ix + iconbox / 2, bakecy = toolbary + iconbox / 2;
+	// Stock filled-keyframe sprite through the exact draw
+	// path the Normalize/Auto/Fit/Pop neighbours use
+	// (draw_button_icon: spr_icons frame at box centre,
+	// scale 1), so the diamond has the same native 24x24
+	// resolution and filtering as theirs. The old
+	// hand-drawn triangle fan rasterised at fractional
+	// centre coordinates (iconbox is odd at 80% UI
+	// scale) and looked chunkier/blurrier than the
+	// sprite icons beside it.
+	draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)
+	// Diagonal cut: a thick line in the plot background colour
+	// removes the diamond pixels across it (alpha mask look).
+	// Endpoints snapped to whole pixels so the cut stays
+	// crisp instead of smearing across fractional coords.
+	var bakecutcolor = timeline_graph_bake_open ? merge_color(c_level_middle, c_accent_overlay, a_accent_overlay) : c_level_middle;
+	draw_line_width_color(round(bakecx - 7), round(bakecy + 5), round(bakecx + 7), round(bakecy - 5), 3, bakecutcolor, bakecutcolor)
+	if (bakehover && mouse_left_released)
+	{
+		timeline_graph_bake_open = !timeline_graph_bake_open
+		if (!timeline_graph_bake_open)
+		{
+			for (var bfi = 0; bfi < 3; bfi++)
+				if (window_focus = string(timeline_graph_bake_tbx[bfi]))
+					window_focus = ""
+		}
+		app_mouse_clear()
+	}
+	ix += iconstep
+	if (draw_button_icon("timelinegraphnormalize", ix, toolbary, 24, 24, timeline_graph_normalize, icons.EASE_IN_OUT, null, false, "timelinegraphnormalizetip"))
+		timeline_graph_normalize = !timeline_graph_normalize
+	ix += iconstep
+	if (draw_button_icon("timelinegraphauto", ix, toolbary, 24, 24, false, icons.EASE_CUSTOM, null, false, "timelinegraphautotip"))
+		timeline_graph_auto_pending = true
+	ix += iconstep
+	if (draw_button_icon("timelinegraphfit", ix, toolbary, 24, 24, false, icons.MAXIMIZE, null, false, "timelinegraphfittip"))
+	{
+		timeline_graph_pan_v = 0
+		timeline_graph_scale_v = 1
+		timeline_graph_chan_scroll = 0
+		timeline_graph_chan_scroll_goal = 0
+		timeline.hor_scroll.value = 0
+		timeline.hor_scroll.value_goal = 0
+		if (timeline_length > 0)
+			timeline_zoom_goal = clamp(plotw / max(1, timeline_length), 0.25, 32)
+	}
+	ix += iconstep
+	// Expand (Pop): Brooks picked four diagonal arrows out.
+	// No stock sprite matches (MAXIMIZE is two arrows, MOVE
+	// is cardinal), so clean vector arrows snapped to whole
+	// pixels in the same 24px box: crisp at 80% UI scale
+	// like the v87 Bake sprite, no half-pixel blur. Colour
+	// states mirror the neighbours/Bake exactly: dim
+	// secondary inactive, brighter main on hover, accent
+	// while expanded; soft hover/active overlay only, the
+	// row background stays transparent over the curves.
+	// Function unchanged: expand plot full width hiding
+	// channels/search, click again to restore.
+	tip_set(text_get("timelinegraphpoptip"), ix, toolbary, 24, 24)
+	var pophover = content_mouseon && timeline_graph_drag_kf = null && !timeline_graph_box_active && app_mouse_box(ix, toolbary, iconbox, iconbox, "place");
+	if (pophover)
+		mouse_cursor = cr_handpoint
+	if (timeline_graph_fullscreen)
+		draw_box(ix, toolbary, iconbox, iconbox, false, c_accent_overlay, a_accent_overlay)
+	else if (pophover)
+		draw_box(ix, toolbary, iconbox, iconbox, false, c_overlay, a_overlay)
+	var popcolor = timeline_graph_fullscreen ? c_accent : (pophover ? c_text_main : c_text_secondary);
+	var popalpha = timeline_graph_fullscreen ? a_accent : (pophover ? a_text_main : a_text_secondary);
+	var popcx = round(ix + iconbox / 2), popcy = round(toolbary + iconbox / 2);
+	var popalphasave = draw_get_alpha();
+	draw_set_alpha(popalphasave * popalpha)
+	for (var popq = 0; popq < 4; popq++)
+	{
+		var popsx = (popq = 1 || popq = 2) ? 1 : -1;
+		var popsy = (popq >= 2) ? 1 : -1;
+		var poptx = popcx + popsx * 7, popty = popcy + popsy * 7;
+		draw_line_width_color(popcx + popsx * 3, popcy + popsy * 3, poptx, popty, 2, popcolor, popcolor)
+		draw_line_width_color(poptx, popty, poptx - popsx * 4, popty, 2, popcolor, popcolor)
+		draw_line_width_color(poptx, popty, poptx, popty - popsy * 4, 2, popcolor, popcolor)
+	}
+	draw_set_alpha(popalphasave)
+	if (pophover && mouse_left_released)
+	{
+		timeline_graph_fullscreen = !timeline_graph_fullscreen
+		app_mouse_clear()
+	}
 
 	// Bake dropdown, same look as the constraint Bake panels
 	// (Brooks screenshot): Start frame / End frame (-1 = all)

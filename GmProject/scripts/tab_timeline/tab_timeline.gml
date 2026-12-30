@@ -433,12 +433,11 @@ function tab_timeline()
 			}
 		}
 		
-		// Vertical notch in timeline bar (right end reserved
-		// for the graph icon toolbar in graph mode)
-		if (!timeline_graph_show || dx < barw - 150)
-			draw_line_ext(linex, (bary + barh - (highlight ? 6 : 3)), linex, bary + barh, linecolor, linealpha)
+		// Vertical notch in timeline bar (graph toolbar floats
+		// inside the plot now, ruler keeps full width)
+		draw_line_ext(linex, (bary + barh - (highlight ? 6 : 3)), linex, bary + barh, linecolor, linealpha)
 		
-		if (highlight && (!timeline_graph_show || dx < barw - 150))
+		if (highlight)
 		{
 			var oldcol = draw_get_color();
 			var oldalpha = draw_get_alpha();
@@ -895,7 +894,7 @@ function tab_timeline()
 	
 	// Graph channels/curves inside the default list/keyframe
 	// areas, value numbers down the left of the plot, icon
-	// toolbar at the right end of the default frame bar.
+	// toolbar floating inside the top-right of the plot.
 	if (timeline_graph_show)
 		tab_timeline_graph(listx, listy, listw, listh, barx, bary, barw, barh, tlx, tly, tlw, markerh, itemh)
 	
@@ -1611,8 +1610,8 @@ function tab_timeline()
 	
 	}
 
-	// Bar (default marker/region drag; graph icons reserve the right end)
-	if (app_mouse_box(barx, bary + 5 * (tab.panel = panel_map[?"bottom"]), barw, barh - 5 * (tab.panel = panel_map[?"bottom"]), "place") && !(timeline_graph_show && mouse_x >= barx + barw - 140) && !popup_mouseon && !context_menu_mouseon && !toast_mouseon)
+	// Bar (default marker/region drag)
+	if (app_mouse_box(barx, bary + 5 * (tab.panel = panel_map[?"bottom"]), barw, barh - 5 * (tab.panel = panel_map[?"bottom"]), "place") && !popup_mouseon && !context_menu_mouseon && !toast_mouseon)
 	{
 		mouse_cursor = cr_handpoint
 		

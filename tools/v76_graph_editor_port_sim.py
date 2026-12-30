@@ -88,7 +88,7 @@ check('header toggle', 'timeline_graph_show = !timeline_graph_show' in tab and '
 check('graph inside default timeline', 'tab_timeline_graph(listx, listy, listw, listh, barx, bary, barw, barh, tlx, tly, tlw, markerh, itemh)' in tab and 'tab_timeline_graph(content_x' not in tab)
 check('default chrome retained', tab.index('draw_textfield("timelinesearch"') < tab.index('tab_timeline_graph(listx') and 'spr_marker_playback' in tab and 'scrollbar_draw(timeline.hor_scroll' in tab)
 check('rows keyframes swapped only', tab.count('!timeline_graph_show && t < ds_list_size(tree_visible_list)')==3)
-check('frame bar reserves icons', 'dx < barw - 150' in tab and 'mouse_x >= barx + barw - 140' in tab)
+check('frame bar full width (v94 toolbar in plot)', 'barw - 150' not in tab and 'barw - 140' not in tab)
 check('four categories', all(k in gml for k in ['timelinegraphposition','timelinegraphrotation','timelinegraphscale','timelinegraphbend']))
 check('category bases', all(k in gml for k in ['e_value.POS_X','e_value.ROT_X','e_value.SCA_X','e_value.BEND_ANGLE_X']))
 check('eye right side rows', 'chanx + chanw - ui_px(24)' in gml and 'icons.VISIBLE_SMALL' in gml and 'icons.HIDDEN_SMALL' in gml)
@@ -117,9 +117,9 @@ check('selected highlight', 'rselected' in gml)
 check('pin icon', 'icons.PIN_SMALL' in gml and 'timeline_graph_channel_pinned' in gml and 'icons.LOCK_SMALL' in gml) # v92 lock added
 check('pin keeps curve', '|| cpinned' in gml)
 check('default list/plot layout passed', 'function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, plotx, ploty, plotw, ploth, itemh)' in gml and 'min(282' not in gml and 'graphfull' in tab)
-check('previous icon toolbar', all(k in gml for k in ['timelinegraphbaketip','icons.EASE_IN_OUT','icons.EASE_CUSTOM','icons.MAXIMIZE','icons.EXTERNAL']) and 'toolkeys' not in gml and 'toolwidths' not in gml)
-check('icon toolbar order', gml.index('timelinegraphbaketip') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('EXTERNAL'))
-check('icons in default frame bar', 'var bakeiconx = barx + barw - (ui_px(24) + 2) * 5;' in gml and 'var ix = bakeiconx;' in gml and 'bary + 4' in gml)
+check('previous icon toolbar', all(k in gml for k in ['timelinegraphbaketip','icons.EASE_IN_OUT','icons.EASE_CUSTOM','icons.MAXIMIZE','timelinegraphpoptip']) and 'toolkeys' not in gml and 'toolwidths' not in gml)
+check('icon toolbar order', gml.index('timelinegraphbaketip') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('timelinegraphpoptip'))
+check('icons float inside plot (v94)', 'var toolbarx = plotx + plotw - toolbarw - 4;' in gml and 'var toolbary = ploty + 4;' in gml and 'bary + 4' not in gml)
 check('pop expands default layout', 'timeline_graph_fullscreen = !timeline_graph_fullscreen' in gml and 'timeline_graph_fullscreen = false' in startup and 'listw = 0' in tab and 'barx = content_x' in tab and 'tlx = content_x' in tab)
 check('category chevron, square channel only', 'if (row[0] = 1)' in gml and 'else if (row[0] = 2)' in gml)
 # HCl behaviour: only tl_edit (the selected object) enters the
@@ -261,7 +261,7 @@ check('channel rows clipped', 'clip_begin(chanx, listy, chanw, max(1, listh))' i
 check('clip begin/end balanced', gml.count('clip_begin(')==gml.count('clip_end()')==4)
 check('clip wraps curves', gml.index('clip_begin(plotx, ploty, plotw, ploth)') < gml.index('graph_draw_line_clipped(sx, sy, cx2, cy2, plotx, ploty, plotw, ploth, col, alpha, graphthick)') < gml.index('clip_end()', gml.index('graph_draw_line_clipped(sx, sy')))
 check('no slope-bending x clamp', 'max(sx, plotx)' not in gml and 'min(cx2, plotx + plotw)' not in gml)
-check('grab only inside plot', 'var plotmouseon = content_mouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=5)
+check('grab only inside plot', 'var plotmouseon = content_mouseon && !toolbarmouseon && app_mouse_box(plotx, ploty, plotw, ploth, "place");' in gml and gml.count('plotmouseon')>=5)
 # A point above the plot (overshoot) is outside the clip rect
 check('overshoot point outside clip', py(200,*pos) < 24 and 24 <= py(100,*pos) <= 24+200)
 
@@ -1176,7 +1176,7 @@ check('bake popup click stays', not bake_outside_close(True,True,False,False,pop
 check('bake no press stays', not bake_outside_close(True,False,False,False))
 check('bake outside close wiring', 'if (timeline_graph_bake_open && (mouse_left_pressed || mouse_right_pressed) && !bakemouseon && !bakeiconmouseon && !popup_mouseon && !toast_mouseon && !context_menu_mouseon)' in gml)
 check('bake outside close before toolbar/panel draw', gml.index('bakeiconmouseon') < gml.index('tip_set(text_get("timelinegraphbaketip")') < gml.index('Bake dropdown, same look'))
-check('bake icon x shared with toolbar', 'var bakeiconx = barx + barw - (ui_px(24) + 2) * 5;' in gml and 'var ix = bakeiconx;' in gml)
+check('bake icon x shared with toolbar', 'var bakeiconx = toolbarx;' in gml and 'var ix = bakeiconx;' in gml)
 check('bake outside close clears tbx focus', gml.count('window_focus = string(timeline_graph_bake_tbx[bfi])')>=3)
 
 # v84: Ctrl+Z fatal Invalid id 0 undoing keyframe select (Brooks log
@@ -1217,7 +1217,7 @@ check('bake brightness equals neighbours every state', _bake_alpha==_neigh_alpha
 # snapped to whole pixels.
 check('neighbours draw spr_icons scale 1 at centre', 'draw_image(sprite, icon, xx + wid/2, yy + hei/2, 1, 1, oniconcolor, oniconalpha)' in _dbi and 'sprite = spr_icons' in _dbi)
 check('bake icon stock sprite same draw path', 'draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)' in gml)
-check('bake icon centre matches neighbour formula', 'var bakecx = ix + ui_px(24) / 2, bakecy = bary + 4 + ui_px(24) / 2;' in gml)
+check('bake icon centre matches neighbour formula', 'var bakecx = ix + iconbox / 2, bakecy = toolbary + iconbox / 2;' in gml)
 check('bake icon no hand-drawn diamond', 'pr_trianglefan' not in gml and 'draw_vertex_color(bakecx' not in gml)
 check('bake cut snapped whole pixels', 'draw_line_width_color(round(bakecx - 7), round(bakecy + 5), round(bakecx + 7), round(bakecy - 5), 3, bakecutcolor, bakecutcolor)' in gml)
 _spr=(root/'GmProject/sprites/spr_icons/spr_icons.yy').read_text()

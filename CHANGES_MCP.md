@@ -2625,3 +2625,35 @@ Brooks editor check is the finish line, Bake on a copy first.
   toggle, orange-red default on a new object, numbers dropdown
   hiding dependents, Frames in range slider, old project numbers
   unchanged).
+
+## v94 Graph toolbar floats in plot + four-arrows expand icon (code only)
+- Brooks 2026-12-31: move Normalize/Auto/Fit/Pop/Bake
+  below the frame counter/ruler, inside the top of the
+  graph curve space, transparent background not black.
+  Toolbar now floats top-right inside the plot, clear of
+  the value scrollbar, drawn after curves/value numbers
+  so icons stay clickable above them; soft hover/active
+  overlay only, no bar behind the row. Mouse over the
+  row wins over point grab, box-select, right-click
+  transition menu and middle-drag pan. Bake dropdown
+  opens below the icons, outside-click close kept,
+  tooltips kept. Frame ruler labels/ticks and marker
+  drag get their full width back. Pop expanded state
+  keeps icons top-right of the wider plot.
+- Expand (Pop) icon: Brooks picked option 1, four
+  diagonal arrows out. No stock sprite matches
+  (MAXIMIZE two arrows, MOVE cardinal), so clean
+  vector arrows snapped to whole pixels in the same
+  24px box, crisp at 80% UI scale like the v87 Bake
+  sprite. Original function unchanged (expand plot
+  hiding channels/search, click again restores) and
+  original colour behaviour (dim secondary inactive,
+  brighter main hover, accent while expanded, matching
+  alpha).
+- Proof: tools/v94_graph_toolbar_pop_icon_sim.py ALL
+  PASS (38 checks: geometry/scrollbar/expanded, mouse
+  exclusion, Bake panel/outside-click, tooltips, four
+  arrows/function/colour/snapping); v76 (stale toolbar
+  checks updated), v90, v91, v92, v93 sims ALL PASS;
+  local CppGen Success. Not GUI-verified; Brooks editor
+  check is the finish line.
