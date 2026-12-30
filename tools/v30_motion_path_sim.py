@@ -22,7 +22,7 @@ yyp=rd("GmProject/Mine-imator.yyp")
 for s,v in acts.items():
     name=f"action_tl_frame_motion_path_{s}"
     body=rd(f"GmProject/scripts/{name}/{name}.gml")
-    ck(f"{name} sets only {v}",f"tl_value_set(e_value.{v}, val" in body and body.count("tl_value_set(e_value.")==1 and name in yyp and name in mp)
+    ck(f"{name} sets only {v}",(f"tl_value_set(e_value.{v}, val" in body or f"tl_value_set(e_value.{v}, !val" in body) and body.count("tl_value_set(e_value.")==1 and name in yyp and name in mp)
 ck("colour cannot toggle custom origin / write origin Z",
    "MOTION_PATH_CUSTOM_ORIGIN" not in rd("GmProject/scripts/action_tl_frame_motion_path_color/action_tl_frame_motion_path_color.gml")
    and "ORIGIN_Z" not in rd("GmProject/scripts/action_tl_frame_motion_path_color/action_tl_frame_motion_path_color.gml"))

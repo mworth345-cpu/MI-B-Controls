@@ -139,6 +139,15 @@ function project_load_timeline(map)
 		
 		// Default values
 		project_load_values(map[?"default_values"], value_default)
+
+		// v93 migration: MOTION_PATH_KEYED_ONLY default is now true
+		// (only keyed frame numbers, "Show unkeyed frames" off). Old
+		// files that never stored it meant off (all numbers), so an
+		// absent key loads as false instead of flipping silently.
+		// New saves always write it in default_values
+		// (project_save_values), so their choice survives reload.
+		if (!ds_map_valid(map[?"default_values"]) || !ds_map_exists(map[?"default_values"], "MOTION_PATH_KEYED_ONLY"))
+			value_default[e_value.MOTION_PATH_KEYED_ONLY] = false
 		
 		// Keyframes
 		var kfmap = map[?"keyframes"];

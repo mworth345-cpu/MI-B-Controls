@@ -2589,3 +2589,39 @@ Brooks editor check is the finish line, Bake on a copy first.
   pushed, not GUI-verified; Brooks editor check is the
   finish line (readout while dragging, squares visible
   at max thickness, lock blocks edits, tooltips).
+
+## v93 Motion Path Appearance arrangement (code only)
+- Brooks 2026-12-31 approved the final per-object Motion Path
+  layout in Appearance: "Show motion path" toggle on the section
+  header line (stock collapse-with-switch pattern), controls
+  hidden while off or collapsed. Order: path colour first with
+  no "Look" label, Frame numbers dropdown, Frames in range,
+  Custom origin dropdown last. Nothing else removed or renamed.
+- Default path colour is now Blender-like orange-red #E66E28
+  (230,110,40) for new objects, was teal; saved colours in
+  existing projects unchanged.
+- Frame numbers is a dropdown toggle: on expands "Show unkeyed
+  frames" and the tag filter, off hides both with settings kept.
+  "Show unkeyed frames" replaces "Only show keyed frames" and is
+  off by default, so only keyed frame numbers show. The stored
+  MOTION_PATH_KEYED_ONLY meaning is unchanged (switch and action
+  invert), so existing projects keep their exact behaviour:
+  explicit saved values load as-is, an old file that never stored
+  it loads as old off (all numbers), and new saves always write
+  it in default_values so the choice survives reload.
+- "Within range of marker" renamed "Frames in range" (grammar),
+  just the name plus its Frames slider, no "Range" label above.
+  Draw-filter behaviour unchanged.
+- Custom origin dropdown: on expands Origin X/Y/Z and bent-half
+  parent, off hides them. Tag AND logic, sampling, freeze while
+  dragging and the v89 number font untouched.
+- Proof: tools/v93_motion_path_appearance_sim.py ALL PASS (40
+  checks: header toggle, order, no Look/Range labels, dropdown
+  visibility, default colour, inverted switch, migration round
+  trips, tag AND, brace balance); v30/v39/v43 sims updated for
+  the inverted switch and ALL PASS, v36/v40/v74/v89 ALL PASS;
+  local CppGen Success. Not compiled, not pushed, not
+  GUI-verified; Brooks editor check is the finish line (header
+  toggle, orange-red default on a new object, numbers dropdown
+  hiding dependents, Frames in range slider, old project numbers
+  unchanged).

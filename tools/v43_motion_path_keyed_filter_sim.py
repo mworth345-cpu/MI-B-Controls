@@ -69,12 +69,12 @@ assert numbers([7], {7}, {}, True, 0) == [7]
 
 # ---- UI: under Show frame numbers, gone from within-range ----
 mp = rd('GmProject/scripts/tab_frame_editor_motion_path/tab_frame_editor_motion_path.gml')
-assert mp.count('v28motionpathkeyedonly') == 1
-assert mp.index('v28motionpathframenumbers') < mp.index('v28motionpathframenumbertag') \
-     < mp.index('v28motionpathkeyedonly') < mp.index('v28motionpathrange') \
+assert mp.count('v28motionpathshowunkeyed') == 1  # v93 inverted switch
+assert mp.index('v28motionpathframenumbers') < mp.index('v28motionpathshowunkeyed') \
+     < mp.index('v28motionpathframenumbertag') < mp.index('v28motionpathrange') \
      < mp.index('v28motionpathcustomorigin')
 range_block = mp[mp.index('v28motionpathrange'):mp.index('v28motionpathcustomorigin')]
-assert 'keyedonly' not in range_block and 'KEYED_ONLY' not in range_block
+assert 'showunkeyed' not in range_block and 'KEYED_ONLY' not in range_block
 
 # ---- sampling/draw in view_update_surface ----
 v = rd('GmProject/scripts/view_update_surface/view_update_surface.gml')

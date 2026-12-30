@@ -106,7 +106,8 @@ function view_update_surface(view, cam)
 		var _mp_ox = tl_edit.value[e_value.MOTION_PATH_ORIGIN_X];
 		var _mp_oy = tl_edit.value[e_value.MOTION_PATH_ORIGIN_Y];
 		var _mp_oz = tl_edit.value[e_value.MOTION_PATH_ORIGIN_Z];
-		// v43 (Brooks): "Only show keyed frames" is a filter in
+		// v43/v93 (Brooks): keyed-only numbers ("Show unkeyed
+		// frames" off) is a filter in
 		// the Show frame numbers section (like the v40 tag filter),
 		// not a within-range sub-option. It only filters the frame
 		// numbers at draw time; here it just adds the keyed frames
@@ -484,14 +485,14 @@ function view_update_surface(view, cam)
 				}
 				
 
-				// v28 motion path draw: teal line + frame dots,
+				// v28 motion path draw: path-colour line + frame dots,
 				// current-frame sample highlighted. Overlay only.
 				if (view.gizmos && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0 && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 0)
 				{
 					var _prev = null;
 					var _mp_rf_draw = max(1, tl_edit.value[e_value.MOTION_PATH_RANGE_FRAMES]);
 					var _mp_tag_filter = tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBER_TAG]; // v40: 0 = all numbers
-					var _mp_keyed_filter = tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]; // v43: numbers only on keyed frames
+					var _mp_keyed_filter = tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY]; // v43/v93: stored keyed-only; UI switch is inverted "Show unkeyed frames"
 					// v89 (Brooks): numbers draw from the dedicated
 					// 24pt font scaled DOWN (numscale * 8/24), crisp
 					// at every 0.5-3x setting, centred above the

@@ -53,10 +53,10 @@ assert 'KEYFRAME_TAG' not in isbool                      # numeric tag, default 
 
 # ---- keyed-only UI: v43 nested under Show frame numbers, label + action ----
 mp = rd('GmProject/scripts/tab_frame_editor_motion_path/tab_frame_editor_motion_path.gml')
-assert 'draw_switch("v28motionpathkeyedonly", dx, dy, tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY], action_tl_frame_motion_path_keyed_only)' in mp
-assert mp.index('v28motionpathframenumbers') < mp.index('v28motionpathkeyedonly') < mp.index('v28motionpathrange')
+assert 'draw_switch("v28motionpathshowunkeyed", dx, dy, !tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY], action_tl_frame_motion_path_keyed_only)' in mp  # v93 inverted
+assert mp.index('v28motionpathframenumbers') < mp.index('v28motionpathshowunkeyed') < mp.index('v28motionpathrange')
 lang = rd('GmProject/datafiles/Data/Languages/english.milanguage')
-assert '"motionpathkeyedonly": "Only show keyed frames"' in lang
+assert '"motionpathshowunkeyed": "Show unkeyed frames"' in lang  # v93
 yyp = rd('GmProject/Mine-imator.yyp')
 for name, val in [('action_tl_frame_motion_path_keyed_only', 'MOTION_PATH_KEYED_ONLY'),
                   ('action_tl_frame_keyframe_tag', 'KEYFRAME_TAG')]:

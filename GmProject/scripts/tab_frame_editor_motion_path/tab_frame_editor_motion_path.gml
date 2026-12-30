@@ -1,7 +1,12 @@
 /// tab_frame_editor_motion_path()
 /// @desc v30 (Brooks): motion path per object in object properties
-/// (Appearance section). Toggle on top; dropdown (colour, frame
-/// numbers, within-range, custom origin cursor) hidden when off.
+/// (Appearance section). v93: "Show motion path" toggle sits on
+/// the section header line (stock collapse-with-switch pattern);
+/// controls below hidden while off or collapsed. Order: path
+/// colour (no group label), Frame numbers dropdown (Show unkeyed
+/// frames + tag filter inside, hidden while numbers off), Frames
+/// in range (name + slider only, no group label), Custom origin
+/// dropdown last.
 /// Label keys need the "v28" prefix (language file nests them under
 /// "v28/", flattened to v28<name>); unprefixed names showed
 /// "<No text found ...>". Each control has its own action script:
@@ -12,14 +17,11 @@ function tab_frame_editor_motion_path()
 	if (!tl_edit.value_type[e_value_type.TRANSFORM_POS])
 		return 0
 	tab_control_switch()
-	draw_button_collapse("motionpath", collapse_map[?"motionpath"], null, true, "v28motionpaths", "v28motionpathstip")
+	draw_button_collapse("motionpath", collapse_map[?"motionpath"], action_tl_frame_motion_path_on, tl_edit.value[e_value.MOTION_PATH], "v28motionpathon", "v28motionpathstip")
 	tab_next()
 	if (!collapse_map[?"motionpath"])
 		return 0
 	tab_collapse_start()
-	tab_control_switch()
-	draw_switch("v28motionpathon", dx, dy, tl_edit.value[e_value.MOTION_PATH], action_tl_frame_motion_path_on)
-	tab_next()
 	if (!tl_edit.value[e_value.MOTION_PATH])
 	{
 		tab_collapse_end()
@@ -27,13 +29,21 @@ function tab_frame_editor_motion_path()
 	}
 	// Dropdown settings (only when on)
 	tab_control_color()
-	draw_button_color("v28motionpathcolor", dx, dy, dw, tl_edit.value[e_value.MOTION_PATH_COLOR], make_color_rgb(45, 212, 191), false, action_tl_frame_motion_path_color)
+	draw_button_color("v28motionpathcolor", dx, dy, dw, tl_edit.value[e_value.MOTION_PATH_COLOR], make_color_rgb(230, 110, 40), false, action_tl_frame_motion_path_color)
 	tab_next()
 	tab_control_switch()
 	draw_switch("v28motionpathframenumbers", dx, dy, tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS], action_tl_frame_motion_path_frame_numbers)
 	tab_next()
 	if (tl_edit.value[e_value.MOTION_PATH_FRAME_NUMBERS])
 	{
+		// v93 (Brooks): "Show unkeyed frames" replaces "Only show
+		// keyed frames", off by default so only keyed numbers show.
+		// Stored value stays MOTION_PATH_KEYED_ONLY (inverted here
+		// and in the action) so existing projects keep their exact
+		// behaviour; see tl_value_default/project_load_timeline.
+		tab_control_switch()
+		draw_switch("v28motionpathshowunkeyed", dx, dy, !tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY], action_tl_frame_motion_path_keyed_only)
+		tab_next()
 		// v40 (Brooks): filter frame numbers by keyframe colour
 		// tag. All + the same 5 tag swatches as Keyframe settings
 		// (red/yellow/green/blue/purple); picking a tag shows only
@@ -65,13 +75,6 @@ function tab_frame_editor_motion_path()
 					action_tl_frame_motion_path_frame_number_tag(tagval)
 			}
 		}
-		tab_next()
-		// v43 (Brooks): "Only show keyed frames" is a frame-number
-		// filter like the tag filter above -- it lives here, not
-		// under within-range. On: numbers only at keyed frames;
-		// the path line/dots are untouched.
-		tab_control_switch()
-		draw_switch("v28motionpathkeyedonly", dx, dy, tl_edit.value[e_value.MOTION_PATH_KEYED_ONLY], action_tl_frame_motion_path_keyed_only)
 		tab_next()
 	}
 	tab_control_switch()

@@ -9,7 +9,12 @@ function project_save_values(name, arr, defarr)
 	
 		for (var v = 0; v < e_value.amount; v++)
 		{
-			if (arr[@ v] != defarr[@ v])
+			// v93: MOTION_PATH_KEYED_ONLY default flipped to true
+			// (only keyed numbers). Always write it in
+			// default_values so a reload can tell a new save from
+			// an old file that never stored it (old implicit off
+			// = all numbers, migrated in project_load_timeline).
+			if (arr[@ v] != defarr[@ v] || (name = "default_values" && v = e_value.MOTION_PATH_KEYED_ONLY))
 			{
 				if (tl_value_is_bool(v))
 					json_save_var_bool(value_name_list[|v], arr[@ v])
