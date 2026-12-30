@@ -1179,5 +1179,17 @@ check('bake outside close before toolbar/panel draw', gml.index('bakeiconmouseon
 check('bake icon x shared with toolbar', 'var bakeiconx = barx + barw - (ui_px(24) + 2) * 5;' in gml and 'var ix = bakeiconx;' in gml)
 check('bake outside close clears tbx focus', gml.count('window_focus = string(timeline_graph_bake_tbx[bfi])')>=3)
 
+# v84: Ctrl+Z fatal Invalid id 0 undoing keyframe select (Brooks log
+# 2026-12-30: Undo action_tl_keyframe_select_single -> Asset::Find:86)
+for _n in ['history_restore_tl_select','history_restore_tl_select_new']:
+    _t=(root/f'GmProject/scripts/{_n}/{_n}.gml').read_text()
+    check(_n+' skips missing timeline', 'if (!instance_exists(restoretl))' in _t and 'with (save_id_find(' not in _t)
+    check(_n+' bounds kf index', 'restorekfi < ds_list_size(keyframe_list)' in _t)
+check('tl_keyframe_select guards id 0', 'if (!instance_exists(kf))' in (root/'GmProject/scripts/tl_keyframe_select/tl_keyframe_select.gml').read_text())
+_ss=(root/'GmProject/scripts/action_tl_keyframe_select_single/action_tl_keyframe_select_single.gml').read_text()
+check('select_single redo guards tl/kf', 'instance_exists(tl) && history_data.kf_index >= 0' in _ss and 'if (instance_exists(kf))' in _ss)
+check('edit tabs guards tl_edit', 'instance_exists(tl_edit)' in (root/'GmProject/scripts/app_update_tl_edit_tabs/app_update_tl_edit_tabs.gml').read_text())
+check('ITEM_NAME not interpolated (bake string warnings)', 'case e_value.ITEM_NAME:' in (root/'GmProject/scripts/tl_value_interpolate/tl_value_interpolate.gml').read_text() and 'vid = e_value.ITEM_NAME' in (root/'GmProject/scripts/tl_value_is_string/tl_value_is_string.gml').read_text())
+
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

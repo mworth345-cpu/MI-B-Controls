@@ -3,6 +3,8 @@
 
 function tl_keyframe_select(kf)
 {
+	if (!instance_exists(kf)) // v84: stale index/id 0 must not fatal
+		return 0
 	if (kf.selected)
 		return 0
 	

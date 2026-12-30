@@ -3,7 +3,8 @@
 
 function tl_value_is_string(vid)
 {
-	return (vid = e_value.TEXT ||
+	return (vid = e_value.ITEM_NAME ||
+			vid = e_value.TEXT ||
 			vid = e_value.TEXT_HALIGN ||
 			vid = e_value.TEXT_VALIGN ||
 			vid = e_value.TRANSITION ||

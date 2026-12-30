@@ -6,7 +6,7 @@ function app_update_tl_edit_tabs()
 	showtl = false
 	showkf = false
 	
-	if (tl_edit_amount > 0)
+	if (tl_edit_amount > 0 && instance_exists(tl_edit)) // v84
 	{
 		showtl = true
 		if (tl_edit.type = e_tl_type.AUDIO)

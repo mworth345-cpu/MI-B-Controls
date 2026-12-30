@@ -2296,3 +2296,21 @@ Brooks editor check is the finish line, Bake on a copy first.
 - Sims: v76 port sim ALL PASS incl. new outside/inside/
   icon/popup close checks; local CppGen Success. Not
   compiled, not GUI-verified.
+
+## v84 Ctrl+Z fatal Invalid id 0 (code only)
+- Brooks 2026-12-30 log: Bake, select area, transition, tag,
+  select single x2, deselect all x2, then Ctrl+Z x3; undoing
+  action_tl_keyframe_select_single hit fatal Invalid id 0
+  (Asset::Find:86). Selection restore trusted saved timeline
+  save_ids and keyframe indexes blindly: with(null) or
+  selecting a stale index (id 0, e.g. after graph detach/Bake
+  rebuilt the keyframe list) is fatal in this engine.
+- history_restore_tl_select/_new now skip missing timelines
+  and out-of-range keyframe indexes; tl_keyframe_select,
+  select-single redo and edit-tabs guard invalid ids too.
+- Bake log also spammed Variant String warnings: ITEM_NAME
+  was missing from the no-interpolation/string lists, so Bake
+  sampling subtracted strings. Added to both.
+- Sims: v76 port sim ALL PASS incl. v84 checks. Not compiled,
+  not GUI-verified; Brooks editor check is the finish line
+  (repeat Bake/select/deselect/Ctrl+Z sequence on a copy).

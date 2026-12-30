@@ -150,6 +150,7 @@ function tl_value_interpolate(vid, p, val1, val2)
 		case e_value.SOUND_PITCH:
 		case e_value.SOUND_START:
 		case e_value.SOUND_END:
+		case e_value.ITEM_NAME: // v84: string, Bake sampling subtracted it (log warnings)
 		case e_value.TEXT:
 		case e_value.TEXT_FONT:
 		case e_value.TEXT_HALIGN:

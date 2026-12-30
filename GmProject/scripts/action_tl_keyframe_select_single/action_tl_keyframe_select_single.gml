@@ -18,7 +18,7 @@ function action_tl_keyframe_select_single(timeline, keyframe)
 			with (history_data)
 			{
 				tl = save_id_find(history_data.tl_save_id)
-				kf = tl.keyframe_list[|history_data.kf_index]
+				kf = (instance_exists(tl) && history_data.kf_index >= 0 && history_data.kf_index < ds_list_size(tl.keyframe_list)) ? tl.keyframe_list[|history_data.kf_index] : null // v84
 			}
 		}
 		else
@@ -35,7 +35,8 @@ function action_tl_keyframe_select_single(timeline, keyframe)
 		}
 		
 		tl_deselect_all()
-		tl_keyframe_select(kf)
+		if (instance_exists(kf))
+			tl_keyframe_select(kf)
 	}
 	
 	app_update_tl_edit()
