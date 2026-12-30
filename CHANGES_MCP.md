@@ -2657,3 +2657,13 @@ Brooks editor check is the finish line, Bake on a copy first.
   checks updated), v90, v91, v92, v93 sims ALL PASS;
   local CppGen Success. Not GUI-verified; Brooks editor
   check is the finish line.
+
+## v95 Compile fix: pi variable renamed (code only)
+- First batch compile (run 52861923796) failed in
+  generated C++: the v90 multi-point transition loop
+  used a variable named pi, which collides with the
+  pi constant macro in generated code (syntax error,
+  ++ needs l-value). Renamed pi to pti in
+  action_tl_frame_transition, behaviour unchanged.
+  Local CppGen Success, generated loop verified,
+  v90 sim ALL PASS.

@@ -28,10 +28,10 @@ function action_tl_frame_transition(name)
 	{
 		var pointold = [];
 		var pointseen = ds_map_create();
-		for (var pi = 0; pi < array_length(app.timeline_graph_points_kf); pi++)
+		for (var pti = 0; pti < array_length(app.timeline_graph_points_kf); pti++)
 		{
-			var pkf = app.timeline_graph_points_kf[pi];
-			var pchan = app.timeline_graph_points_chan[pi];
+			var pkf = app.timeline_graph_points_kf[pti];
+			var pchan = app.timeline_graph_points_chan[pti];
 			if (!instance_exists(pkf) || pkf.timeline != app.tl_edit || graph_channel_locked(app.tl_edit, pchan))
 				continue
 			var pbase = graph_curve_base(pchan);
