@@ -567,7 +567,7 @@ for _ in range(50): sc,_=alt_wheel(sc,0,-1,.5)
 check('alt wheel scale clamps tall', sc==.05)
 for _ in range(100): sc,_=alt_wheel(sc,0,1,.5)
 check('alt wheel scale clamps short', sc==20)
-check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt))' in gml and gml.count('keyboard_check(vk_shift)')==1 and 'bakestepdelta' in gml)
+check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt))' in gml and gml.count('keyboard_check(vk_shift)')==0 and 'bakestepdelta' not in gml)
 check('ctrl wheel still zooms frames', 'if (keyboard_check(vk_control))' in gml and 'timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)' in gml and gml.index('if (keyboard_check(vk_control))') < gml.index('else if (keyboard_check(vk_alt))'))
 check('alt wheel help text', 'Alt+wheel scales the Y axis' in lang and 'Shift+wheel scales the Y axis' not in lang and 'Ctrl+wheel zooms frames' in lang)
 check('alt wheel no longer horizontal', 'timeline.hor_scroll.value_goal += mouse_wheel * 120' not in gml)
@@ -1041,10 +1041,24 @@ check('bake yyp registered', 'action_graph_bake/action_graph_bake.yy' in yyp)
 check('bake icon replaces help', 'icons.HELP_CIRCLE' not in gml and 'timelinegraphhelptip' not in gml and 'timelinegraphbaketip' in gml)
 check('bake icon diamond cut', 'draw_primitive_begin(pr_trianglefan)' in gml and 'draw_line_width_color(bakecx - 7, bakecy + 5, bakecx + 7, bakecy - 5, 3, bakecutcolor, bakecutcolor)' in gml)
 check('bake icon accent when open', 'var bakeiconcolor = timeline_graph_bake_open ? c_accent : (bakehover ? c_text_main : c_text_secondary);' in gml)
-check('bake dropdown range step only', 'timeline_graph_bake_start' in gml and 'timeline_graph_bake_end' in gml and 'timeline_graph_bake_step' in gml and 'graph_curve_bake(timeline_graph_bake_start, timeline_graph_bake_end, timeline_graph_bake_step)' in gml)
-check('bake no remove curves option', 'remove' not in gml.split('Bake dropdown: Range + Step only')[1].split('toast_new')[0].lower().replace('no remove-curves option',''))
+check('bake dropdown range step only', 'timeline_graph_bake_start' in gml and 'timeline_graph_bake_end' in gml and 'timeline_graph_bake_step' in gml and 'graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step)' in gml)
+check('bake no remove curves option', 'remove' not in gml.split('Bake dropdown, same look')[1].split('toast_new')[0].lower().replace('no remove-curves option',''))
 check('bake panel blocks plot mouse', 'bakemouseon' in gml and '&& !bakemouseon' in gml)
 check('bake toasts', 'timelinegraphbakedone' in gml and 'timelinegraphbakenothing' in gml and 'timelinegraphbaketoomany' in gml)
+
+# Brooks: Bake dropdown like the constraint Bake panels:
+# Start/End (-1 = all)/Step stock draggers (drag + type),
+# grey border instead of white highlight, green Bake button
+check('bake ui reuses dragger', 'draw_dragger(bakelabels[br]' in gml and 'action_graph_bake_range' in gml and 'timeline_graph_bake_tbx[br]' in gml)
+check('bake ui labels reused', all(k in gml for k in ['frameeditorbaketransformstart','frameeditorbaketransformend','frameeditorbaketransformstep']))
+check('bake ui no steppers', 'bakestepdelta' not in gml and 'bakerowlabel' not in gml)
+check('bake ui grey border', 'draw_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, true, c_overlay, a_overlay)' in gml)
+check('bake ui primary button', 'draw_button_label("timelinegraphbakebutton"' in gml and 'e_button.PRIMARY' in gml.split('Bake dropdown, same look')[1])
+check('bake end minus1 all', 'var bakeendresolved = (timeline_graph_bake_end < 0) ? timeline_length : timeline_graph_bake_end;' in gml)
+bake_range_src=(root/'GmProject/scripts/action_graph_bake_range/action_graph_bake_range.gml').read_text()
+check('bake range action clamps', 'clamp(round(timeline_graph_bake_start * add + val), 0, 100000)' in bake_range_src and 'clamp(round(timeline_graph_bake_end * add + val), -1, 100000)' in bake_range_src and 'clamp(round(timeline_graph_bake_step * add + val), 1, 1000)' in bake_range_src)
+check('bake range yyp', 'action_graph_bake_range/action_graph_bake_range.yy' in yyp)
+check('bake tbx startup', 'timeline_graph_bake_tbx = [new_textbox_integer(), new_textbox_integer(), new_textbox_integer()]' in (root/'GmProject/scripts/app_startup_interface_timeline/app_startup_interface_timeline.gml').read_text())
 for key in ['graphbake','graphbaketip','graphbakerange','graphbakestep','graphbakeframes','graphbakebutton','graphbakeall','graphbakedone','graphbakenothing','graphbaketoomany']:
     check('lang bake '+key, f'"{key}":' in lang)
 for name,src in [('bake_src',bake_src),('gml',gml),('curve',curve)]:
@@ -1070,10 +1084,11 @@ check('main list resize units kept', 'timeline_list_resize_start = tab.list_widt
 check('main constraint cache dirty kept', value_set.count('copy_constraint_cache_dirty = true')>=1 and ease_gml.count('copy_constraint_cache_dirty = true')==2)
 check('main scene invalidate kept', 'scene_edit_invalidate() // v74/v75: value edit or undo/redo restore' in value_set)
 check('graph undo invalidates caches', 'scene_edit_invalidate()' in (root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text() and 'scene_edit_invalidate()' in (root/'GmProject/scripts/action_graph_bake/action_graph_bake.gml').read_text())
+check('live curve motion path', 'if (!setting_motion_path_freeze_drag)' in gml and 'scene_edit_invalidate()' in gml.split('Live motion path too')[1].split('}')[0] and 'timeline_graph_drag_kf != null' in (root/'GmProject/scripts/view_update_surface/view_update_surface.gml').read_text())
 check('motion path hash includes graph', '[e_value.GRAPH_POS_X_MODE, e_value.GRAPH_BEND_Z_TRANSITION]' in (root/'GmProject/scripts/view_update_surface/view_update_surface.gml').read_text())
 check('main defaults kept', 'setting_advanced_mode = true' in (root/'GmProject/scripts/settings_startup/settings_startup.gml').read_text() and 'setting_mcp_bridge = false' in (root/'GmProject/scripts/settings_startup/settings_startup.gml').read_text())
 check('graph prefs in main settings', 'draw_button_collapse("graph", collapse_map[?"graph"], null, true, "settingsgraphpreferences")' in (root/'GmProject/scripts/tab_settings_program/tab_settings_program.gml').read_text() and 'collapse_register("graph")' in (root/'GmProject/scripts/app_startup_collapse/app_startup_collapse.gml').read_text())
-check('bake in main graph toolbar', 'timelinegraphbaketip' in gml and 'graph_curve_bake(timeline_graph_bake_start, timeline_graph_bake_end, timeline_graph_bake_step)' in gml)
+check('bake in main graph toolbar', 'timelinegraphbaketip' in gml and 'graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step)' in gml)
 for n in ['tab_timeline_graph','graph_curve_eval','action_graph_kf_edit','action_graph_snapshot_edit','action_graph_bake','action_setting_graph_live_curve','action_setting_graph_curve_resolution','action_setting_graph_curve_thickness']:
     check('main yyp '+n, f'{n}/{n}.yy' in yyp and (root/f'GmProject/scripts/{n}/{n}.gml').exists())
 

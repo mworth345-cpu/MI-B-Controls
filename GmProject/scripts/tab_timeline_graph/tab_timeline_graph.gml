@@ -84,7 +84,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var bakepanelx = barx + barw - 264;
 	var bakepanely = bary + barh + 4;
 	var bakepanelw = 264;
-	var bakepanelh = 176;
+	var bakepanelh = 160;
 	var bakemouseon = timeline_graph_bake_open && app_mouse_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, "place");
 	content_mouseon = (mouseinplot || mouseinchannels) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon && !bakemouseon
 
@@ -131,8 +131,6 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	if (bakehover && mouse_left_released)
 	{
 		timeline_graph_bake_open = !timeline_graph_bake_open
-		if (timeline_graph_bake_open && timeline_graph_bake_end < 0)
-			timeline_graph_bake_end = timeline_length
 		app_mouse_clear()
 	}
 	ix += 26
@@ -1005,6 +1003,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 				with (timeline_graph_drag_tl)
 					tl_update_values()
 				tl_update_matrix()
+				// Live motion path too: bump the edit revision
+				// so the path resamples with the curve, unless
+				// Freeze motion path while dragging is on
+				// (then view_update_surface defers and the
+				// path updates once on release, FPS-safe)
+				if (!setting_motion_path_freeze_drag)
+					scene_edit_invalidate()
 			}
 		}
 		else
@@ -1153,66 +1158,42 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	}
 	clip_end()
 
-	// Bake dropdown: Range + Step only (all Position/Rotation/
+	// Bake dropdown, same look as the constraint Bake panels
+	// (Brooks screenshot): Start frame / End frame (-1 = all)
+	// / Step rows reusing the stock draw_dragger fields, so
+	// values drag sideways and click-to-type like everywhere
+	// else in Mine-imator, then the green primary Bake button.
+	// Grey border, no white highlight. All Position/Rotation/
 	// Scale/Bend channels bake, no channel/keyframe selection,
 	// no remove-curves option: baking itself writes the stock
-	// keyframes other Mine-imator builds can play). Steppers
-	// change by 1, Shift by 10.
+	// keyframes other Mine-imator builds can play.
 	if (timeline_graph_bake_open)
 	{
-		if (timeline_graph_bake_end < timeline_graph_bake_start)
-			timeline_graph_bake_end = timeline_graph_bake_start
+		var bakeendresolved = (timeline_graph_bake_end < 0) ? timeline_length : timeline_graph_bake_end;
+		if (bakeendresolved < timeline_graph_bake_start)
+			bakeendresolved = timeline_graph_bake_start
 		draw_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, false, c_level_middle, 1)
-		draw_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, true, c_border, 1)
-		draw_label(text_get("timelinegraphbake"), bakepanelx + 12, bakepanely + 16, fa_left, fa_middle, gtext, 1, font_label)
-		var bakestepdelta = keyboard_check(vk_shift) ? 10 : 1;
-		// Rows: 0 = range start, 1 = range end, 2 = step
-		var bakerowlabel = [text_get("timelinegraphbakerange"), "", text_get("timelinegraphbakestep")];
-		var bakerowval = [timeline_graph_bake_start, timeline_graph_bake_end, timeline_graph_bake_step];
-		var bakerowx = [bakepanelx + 64, bakepanelx + 156, bakepanelx + 64];
-		var bakerowy = [bakepanely + 40, bakepanely + 40, bakepanely + 80];
+		draw_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, true, c_overlay, a_overlay)
+		var bakelabels = ["frameeditorbaketransformstart", "frameeditorbaketransformend", "frameeditorbaketransformstep"];
+		var bakevals = [timeline_graph_bake_start, timeline_graph_bake_end, timeline_graph_bake_step];
+		var bakemins = [0, -1, 1];
+		var bakedefs = [0, -1, 1];
+		// draw_dragger/draw_button_label read the tab content
+		// globals; point them at this panel while it draws
+		var bakemouseonsave = content_mouseon;
+		var bakedwsave = dw;
+		content_mouseon = bakemouseon && !popup_mouseon && !toast_mouseon && !context_menu_mouseon
+		dw = bakepanelw - 24
 		for (var br = 0; br < 3; br++)
 		{
-			if (bakerowlabel[br] != "")
-				draw_label(bakerowlabel[br], bakepanelx + 12, bakerowy[br] + 12, fa_left, fa_middle, gdim, 1, font_value)
-			var brx = bakerowx[br], bry = bakerowy[br];
-			draw_box(brx, bry, 24, 24, false, c_overlay, a_overlay)
-			draw_label("-", brx + 12, bry + 12, fa_center, fa_middle, gtext, 1, font_value)
-			draw_box(brx + 26, bry, 40, 24, false, c_overlay, a_overlay)
-			draw_label(string(bakerowval[br]), brx + 46, bry + 12, fa_center, fa_middle, gtext, 1, font_value)
-			draw_box(brx + 68, bry, 24, 24, false, c_overlay, a_overlay)
-			draw_label("+", brx + 80, bry + 12, fa_center, fa_middle, gtext, 1, font_value)
-			if (mouse_left_pressed && !popup_mouseon && !toast_mouseon)
-			{
-				var brdelta = 0;
-				if (app_mouse_box(brx, bry, 24, 24, "place"))
-					brdelta = -bakestepdelta
-				else if (app_mouse_box(brx + 68, bry, 24, 24, "place"))
-					brdelta = bakestepdelta
-				if (brdelta != 0)
-				{
-					if (br = 0)
-						timeline_graph_bake_start = clamp(timeline_graph_bake_start + brdelta, 0, timeline_graph_bake_end)
-					else if (br = 1)
-						timeline_graph_bake_end = clamp(timeline_graph_bake_end + brdelta, timeline_graph_bake_start, 100000)
-					else
-						timeline_graph_bake_step = clamp(timeline_graph_bake_step + brdelta, 1, 1000)
-					app_mouse_clear()
-				}
-			}
+			axis_edit = br
+			draw_dragger(bakelabels[br], bakepanelx + 12, bakepanely + 12 + br * 32, 90, bakevals[br], 1, bakemins[br], no_limit, bakedefs[br], 1, timeline_graph_bake_tbx[br], action_graph_bake_range, 150)
 		}
-		var bakeframes = (timeline_graph_bake_end - timeline_graph_bake_start) div max(1, timeline_graph_bake_step) + 1;
-		draw_label(text_get("timelinegraphbakeframes", string(bakeframes)) + " - " + text_get("timelinegraphbakeall"), bakepanelx + 12, bakepanely + 120, fa_left, fa_middle, gdim, 1, font_caption)
-		var bakebtnx = bakepanelx + 12, bakebtny = bakepanely + 134, bakebtnw = bakepanelw - 24, bakebtnh = 32;
-		var bakebtnhover = app_mouse_box(bakebtnx, bakebtny, bakebtnw, bakebtnh, "place") && !popup_mouseon && !toast_mouseon;
-		if (bakebtnhover)
-			mouse_cursor = cr_handpoint
-		draw_box(bakebtnx, bakebtny, bakebtnw, bakebtnh, false, bakeframes > 5000 ? c_overlay : c_accent, bakeframes > 5000 ? a_overlay : 1)
-		draw_label(text_get("timelinegraphbakebutton"), bakebtnx + bakebtnw / 2, bakebtny + bakebtnh / 2, fa_center, fa_middle, bakeframes > 5000 ? gdim : c_level_middle, 1, font_label)
-		if (bakebtnhover && mouse_left_released)
+		var bakeframes = (bakeendresolved - timeline_graph_bake_start) div max(1, timeline_graph_bake_step) + 1;
+		if (draw_button_label("timelinegraphbakebutton", bakepanelx + 12, bakepanely + 116, bakepanelw - 24, null, e_button.PRIMARY, null, e_anchor.LEFT, bakeframes > 5000))
 		{
 			app_mouse_clear()
-			var bakeresult = graph_curve_bake(timeline_graph_bake_start, timeline_graph_bake_end, timeline_graph_bake_step);
+			var bakeresult = graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step);
 			if (bakeresult > 0)
 			{
 				toast_new(e_toast.POSITIVE, text_get("timelinegraphbakedone", string(bakeresult)))
@@ -1226,6 +1207,8 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			else
 				toast_new(e_toast.WARNING, text_get("timelinegraphbaketoomany"))
 		}
+		content_mouseon = bakemouseonsave
+		dw = bakedwsave
 	}
 	return 0
 }

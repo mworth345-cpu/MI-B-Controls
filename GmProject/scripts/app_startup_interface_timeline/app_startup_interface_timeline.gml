@@ -118,6 +118,7 @@ function app_startup_interface_timeline()
 	timeline_graph_bake_start = 0 // Bake range start frame
 	timeline_graph_bake_end = -1 // Bake range end frame, -1 = timeline length when opened
 	timeline_graph_bake_step = 1 // Bake step in frames
+	timeline_graph_bake_tbx = [new_textbox_integer(), new_textbox_integer(), new_textbox_integer()] // Start/End/Step dragger textboxes
 	
 	timeline_search = ""
 	timeline_rename = null

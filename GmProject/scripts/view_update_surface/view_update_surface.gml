@@ -89,7 +89,7 @@ function view_update_surface(view, cam)
 	// ("Freeze motion path while dragging", default ON). Off =
 	// never defer: the path resamples live every drag frame
 	// (the v44 FPS cost) for a live-updating path.
-	var _mp_defer = setting_motion_path_freeze_drag && (view_control_modal || place_gg || motion_path_cursor_drag || window_busy = "rendercontrol" || window_busy = "timelinemovekeyframes" || string_copy(window_busy, max(1, string_length(window_busy) - 3), 4) = "drag") && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 0;
+	var _mp_defer = setting_motion_path_freeze_drag && (view_control_modal || place_gg || motion_path_cursor_drag || timeline_graph_drag_kf != null || window_busy = "rendercontrol" || window_busy = "timelinemovekeyframes" || string_copy(window_busy, max(1, string_length(window_busy) - 3), 4) = "drag") && motion_path_cache_tl = tl_edit && array_length(motion_path_cache_points) > 0;
 	if (!_mp_defer && tl_edit != null && instance_exists(tl_edit) && tl_edit.value[e_value.MOTION_PATH] && timeline_length > 0)
 	{
 		// v36 (Brooks): capture settings ONCE at the marker and use

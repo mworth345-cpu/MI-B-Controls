@@ -1224,6 +1224,7 @@
     {"id":{"name":"action_graph_kf_edit","path":"scripts/action_graph_kf_edit/action_graph_kf_edit.yy",},"order":2,},
     {"id":{"name":"action_graph_snapshot_edit","path":"scripts/action_graph_snapshot_edit/action_graph_snapshot_edit.yy",},"order":2,},
     {"id":{"name":"action_graph_bake","path":"scripts/action_graph_bake/action_graph_bake.yy",},"order":2,},
+    {"id":{"name":"action_graph_bake_range","path":"scripts/action_graph_bake_range/action_graph_bake_range.yy",},"order":3,},
     {"id":{"name":"graph_curve_eval","path":"scripts/graph_curve_eval/graph_curve_eval.yy",},"order":2,},
     {"id":{"name":"action_setting_graph_live_curve","path":"scripts/action_setting_graph_live_curve/action_setting_graph_live_curve.yy",},"order":2,},
     {"id":{"name":"action_setting_graph_curve_resolution","path":"scripts/action_setting_graph_curve_resolution/action_setting_graph_curve_resolution.yy",},"order":2,},
