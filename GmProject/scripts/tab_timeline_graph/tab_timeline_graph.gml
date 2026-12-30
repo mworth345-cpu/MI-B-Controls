@@ -84,6 +84,13 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			if (window_busy = "timelinegraphdrag")
 				window_busy = ""
 		}
+		if (timeline_graph_bake_open)
+		{
+			timeline_graph_bake_open = false
+			for (var bfi = 0; bfi < 3; bfi++)
+				if (window_focus = string(timeline_graph_bake_tbx[bfi]))
+					window_focus = ""
+		}
 		return 0
 	}
 
@@ -101,6 +108,23 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var bakepanely = clamp(bary + barh + 4, content_y, max(content_y, content_y + content_height - bakepanelh));
 	var bakemouseon = timeline_graph_bake_open && app_mouse_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, "place");
 	content_mouseon = (mouseinplot || mouseinchannels) && !popup_mouseon && !toast_mouseon && !context_menu_mouseon && !bakemouseon
+	// Clicking anywhere that is not the Bake dropdown (or
+	// its toolbar icon, which toggles it on release) closes
+	// the dropdown and deselects the icon, like a context
+	// menu. The click itself is NOT swallowed: it still
+	// selects/grabs whatever was clicked. Clicks on a
+	// popup/toast/context menu are theirs, not an outside
+	// click. Press (not release) so dragging a value out
+	// of the panel does not close it mid-drag.
+	var bakeiconx = barx + barw - (ui_px(24) + 2) * 5;
+	var bakeiconmouseon = app_mouse_box(bakeiconx, bary + 4, ui_px(24), ui_px(24), "place");
+	if (timeline_graph_bake_open && (mouse_left_pressed || mouse_right_pressed) && !bakemouseon && !bakeiconmouseon && !popup_mouseon && !toast_mouseon && !context_menu_mouseon)
+	{
+		timeline_graph_bake_open = false
+		for (var bfi = 0; bfi < 3; bfi++)
+			if (window_focus = string(timeline_graph_bake_tbx[bfi]))
+				window_focus = ""
+	}
 
 	// Graph preferences, clamped again here so a hand-edited
 	// settings file can never slow or break the graph
@@ -122,7 +146,7 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// and switches to the accent colour while selected (its
 	// Range/Step dropdown open).
 	var iconstep = ui_px(24) + 2;
-	var ix = barx + barw - iconstep * 5;
+	var ix = bakeiconx;
 	tip_set(text_get("timelinegraphbaketip"), ix, bary + 4, 24, 24)
 	var bakehover = content_mouseon && timeline_graph_drag_kf = null && app_mouse_box(ix, bary + 4, ui_px(24), ui_px(24), "place");
 	if (bakehover)

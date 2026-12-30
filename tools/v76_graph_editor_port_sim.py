@@ -119,7 +119,7 @@ check('pin keeps curve', '|| cpinned' in gml)
 check('default list/plot layout passed', 'function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, plotx, ploty, plotw, ploth, itemh)' in gml and 'min(282' not in gml and 'graphfull' in tab)
 check('previous icon toolbar', all(k in gml for k in ['timelinegraphbaketip','icons.EASE_IN_OUT','icons.EASE_CUSTOM','icons.MAXIMIZE','icons.EXTERNAL']) and 'toolkeys' not in gml and 'toolwidths' not in gml)
 check('icon toolbar order', gml.index('timelinegraphbaketip') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('EXTERNAL'))
-check('icons in default frame bar', 'barx + barw - iconstep * 5' in gml and 'bary + 4' in gml)
+check('icons in default frame bar', 'var bakeiconx = barx + barw - (ui_px(24) + 2) * 5;' in gml and 'var ix = bakeiconx;' in gml and 'bary + 4' in gml)
 check('pop expands default layout', 'timeline_graph_fullscreen = !timeline_graph_fullscreen' in gml and 'timeline_graph_fullscreen = false' in startup and 'listw = 0' in tab and 'barx = content_x' in tab and 'tlx = content_x' in tab)
 check('category chevron, square channel only', 'if (row[0] = 1)' in gml and 'else if (row[0] = 2)' in gml)
 # HCl behaviour: only tl_edit (the selected object) enters the
@@ -1165,6 +1165,19 @@ check('bake panel clamped', 'bakepanelx = clamp(' in gml and 'bakepanely = clamp
 check('project reset clears graph state', 'ds_map_clear(timeline_graph_channel_selected)' in (root/'GmProject/scripts/project_reset/project_reset.gml').read_text())
 check('delete fallthrough when nothing keyed', 'fall' in (root/'GmProject/scripts/action_tl_keyframes_remove/action_tl_keyframes_remove.gml').read_text())
 check('resplit on delete undo', 'graph_curve_split(id, kf)' in (root/'GmProject/scripts/history_restore_keyframes/history_restore_keyframes.gml').read_text())
+
+# v83: clicking outside the Bake dropdown closes/deselects it
+def bake_outside_close(open_, pressed, panel, icon, popup=False, toast=False, ctx=False):
+    return open_ and pressed and not panel and not icon and not popup and not toast and not ctx
+check('bake outside click closes', bake_outside_close(True,True,False,False))
+check('bake inside click stays', not bake_outside_close(True,True,True,False))
+check('bake icon click toggles not outside-close', not bake_outside_close(True,True,False,True))
+check('bake popup click stays', not bake_outside_close(True,True,False,False,popup=True))
+check('bake no press stays', not bake_outside_close(True,False,False,False))
+check('bake outside close wiring', 'if (timeline_graph_bake_open && (mouse_left_pressed || mouse_right_pressed) && !bakemouseon && !bakeiconmouseon && !popup_mouseon && !toast_mouseon && !context_menu_mouseon)' in gml)
+check('bake outside close before toolbar/panel draw', gml.index('bakeiconmouseon') < gml.index('tip_set(text_get("timelinegraphbaketip")') < gml.index('Bake dropdown, same look'))
+check('bake icon x shared with toolbar', 'var bakeiconx = barx + barw - (ui_px(24) + 2) * 5;' in gml and 'var ix = bakeiconx;' in gml)
+check('bake outside close clears tbx focus', gml.count('window_focus = string(timeline_graph_bake_tbx[bfi])')>=3)
 
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

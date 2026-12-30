@@ -2281,3 +2281,18 @@ Brooks editor check is the finish line, Bake on a copy first.
   clears it. Graph GML unchanged (branch already correct).
 - Sims: v76 port sim ALL PASS incl. new alt os poll + alt wheel
   event sync checks. Not compiled, not GUI-verified.
+
+## v83 Bake dropdown closes on outside click (code only)
+- Brooks 2026-12-30: clicking/selecting an area that is not
+  the Bake dropdown now closes it and deselects the Bake
+  icon (accent off), like a context menu. The click is not
+  swallowed: it still selects/grabs whatever was clicked.
+  Clicks inside the panel, on the Bake icon itself (its
+  release toggle), or on a popup/toast/context menu do not
+  close it; press (not release) so dragging a value out of
+  the panel does not close it mid-drag. Textbox focus in
+  Start/End/Step is cleared on close, and shrinking the
+  plot below usable size closes it instead of stranding it.
+- Sims: v76 port sim ALL PASS incl. new outside/inside/
+  icon/popup close checks; local CppGen Success. Not
+  compiled, not GUI-verified.
