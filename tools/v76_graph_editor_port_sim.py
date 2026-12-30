@@ -577,6 +577,14 @@ check('alt wheel help text', 'Alt+wheel scales the Y axis' in lang and 'Shift+wh
 # that map for modifier keys.
 inputfunc = (root/'CppProject/Gml/InputFunc.cpp').read_text()
 check('win modifier map read', 'win_modifier_down' in inputfunc and 'keyWinStateMap[vk_lalt].down' in inputfunc and 'keyWinStateMap[vk_ralt].down' in inputfunc and 'App->keyStateMap[key].down || win_modifier_down(key)' in inputfunc)
+# Still broken after v79 (Brooks, v42 retest): Alt press is
+# not reliably delivered to the hidden KeyChecker on Windows
+# (system-menu key), so both maps can stay false while Alt is
+# held. InputFunc must poll GetAsyncKeyState, and wheelEvent
+# must sync Alt from the wheel event's own modifiers.
+appwindow = (root/'CppProject/AppWindow.cpp').read_text()
+check('alt os poll', 'GetAsyncKeyState' in inputfunc and 'VK_MENU' in inputfunc and 'VK_LMENU' in inputfunc and 'VK_RMENU' in inputfunc and '#include <windows.h>' in inputfunc)
+check('alt wheel event sync', 'Qt::AltModifier' in appwindow and 'App->keyStateMap[vk_alt].down = altDown' in appwindow and 'App->keyWinStateMap[vk_lalt].down = altDown' in appwindow)
 check('alt wheel no longer horizontal', 'timeline.hor_scroll.value_goal += mouse_wheel * 120' not in gml)
 check('y scale applied shared+channels', 'var panrange = (vmax - vmin) * timeline_graph_scale_v;' in gml and '(chanhi[pci] - chanlo[pci]) * timeline_graph_scale_v' in gml)
 check('fit resets y scale', 'timeline_graph_scale_v = 1' in gml and 'timeline_graph_scale_v = 1' in startup)

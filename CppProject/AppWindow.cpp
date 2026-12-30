@@ -359,6 +359,21 @@ namespace CppProject
 
 	void AppWindow::wheelEvent(QWheelEvent* event)
 	{
+		// v82: Alt press events are not reliably delivered on
+		// Windows (system-menu key), which broke graph
+		// Alt+wheel Y-scale twice. The wheel event itself
+		// always carries the held modifiers, so sync Alt from
+		// it: an Alt+wheel notch marks Alt down for the frame
+		// that consumes the wheel, a plain notch clears it.
+		// InputFunc also polls GetAsyncKeyState as the main fix.
+		{
+			BoolType altDown = (event->modifiers() & Qt::AltModifier) != 0;
+			App->keyStateMap[vk_alt].down = altDown;
+			App->keyStateMap[vk_lalt].down = altDown;
+			App->keyStateMap[vk_ralt].down = altDown;
+			App->keyWinStateMap[vk_lalt].down = altDown;
+			App->keyWinStateMap[vk_ralt].down = altDown;
+		}
 		if (event->angleDelta().y() < 0)
 			mouseWheel = -1;
 		else if (event->angleDelta().y() > 0)

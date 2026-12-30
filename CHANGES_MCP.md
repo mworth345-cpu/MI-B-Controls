@@ -2263,3 +2263,21 @@ Brooks editor check is the finish line, Bake on a copy first.
   (warning before bake, cancel skips bake, wording,
   language key); local CppGen Success. Not GUI-verified,
   Brooks editor check is the finish line.
+
+## v82 Alt+wheel still broken, poll OS key state (code only)
+- Brooks retested v42 (with v79): Alt+wheel still did not scale
+  the graph Y axis. Root cause: Alt is the Windows system-menu
+  key and its press is not reliably delivered to the hidden
+  KeyChecker widget, so both keyStateMap and keyWinStateMap can
+  stay false while Alt is physically held; the v79 map fallback
+  therefore still read false and Alt+wheel fell through to pan.
+- `CppProject/Gml/InputFunc.cpp`: `win_modifier_down` now polls
+  `GetAsyncKeyState` (VK_MENU/LMENU/RMENU, CONTROL, SHIFT sides)
+  first, maps kept as fallback. This also fixes Alt+G/R/S clear
+  and keybind Alt capture for real.
+- `CppProject/AppWindow.cpp`: `wheelEvent` syncs Alt down-state
+  from the wheel event's own `Qt::AltModifier`, so the frame
+  consuming an Alt+wheel notch always sees Alt; a plain notch
+  clears it. Graph GML unchanged (branch already correct).
+- Sims: v76 port sim ALL PASS incl. new alt os poll + alt wheel
+  event sync checks. Not compiled, not GUI-verified.
