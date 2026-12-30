@@ -107,7 +107,8 @@ function settings_save()
 	json_save_var("transform_orientation", setting_transform_orientation)
 	json_save_var("transform_pivot", setting_transform_pivot)
 	json_save_var_bool("invert_free_rotation", setting_invert_free_rotation)
-	json_save_var_bool("box_select_parent", setting_box_select_parent)
+	json_save_var("box_select_parent", setting_box_select_parent) // v91 slider fraction
+	json_save_var_bool("box_select_parent_slider", true) // v91 marker: value is a fraction, not the old on/off
 	json_save_var_bool("chaotic_pivot_rotation", setting_chaotic_pivot_rotation)
 	json_save_var("viewport_resolution_scale", setting_viewport_resolution_scale)
 	json_save_var_bool("idle_frame_cap", setting_idle_frame_cap)

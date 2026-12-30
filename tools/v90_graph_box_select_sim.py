@@ -166,7 +166,7 @@ check('box selection look constants', 'draw_box(xx, yy, ww, hh, false, c_accent_
 check('viewport box uses timeline look', 'draw_box_selection(boxx1, boxy1, boxw, boxh)' in modal
       and 'draw_set_color(c_white)' not in modal.split('view_control_box_select_update')[1].split('view_control_modal_set_plane')[0])
 check('viewport box functions unchanged', all(x in modal for x in [
-    'setting_box_select_parent','inside / total >= 0.7','tl_deselect_all()',
+    'setting_box_select_parent','inside / total >= setting_box_select_parent', # v91 slider threshold (default 70%)'tl_deselect_all()',
     'view_control_box_add = keyboard_check(vk_control)','keyboard_check_pressed(vk_escape) || mouse_right_pressed']))
 check('shift+b activation unchanged', 'keyboard_check(vk_shift) && keyboard_check_pressed(ord("B"))' in keyboard
       and 'view_control_box_select_request()' in keyboard)

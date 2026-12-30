@@ -145,7 +145,15 @@ function settings_load()
 			if (setting_transform_orientation = 2) setting_transform_orientation = 0 // v22: saved Parent falls back to Global
 			setting_transform_pivot = clamp(value_get_real(interfacemap[?"transform_pivot"], setting_transform_pivot), 0, 2)
 			setting_invert_free_rotation = value_get_real(interfacemap[?"invert_free_rotation"], setting_invert_free_rotation)
-			setting_box_select_parent = value_get_real(interfacemap[?"box_select_parent"], setting_box_select_parent)
+			// v91 migration: old saves stored box_select_parent as
+			// on/off (true = fixed 70% rule, false = rule off).
+			// On becomes 70%, off becomes 100% (parent only when
+			// every part is inside, the closest slider value).
+			// New saves carry the slider marker and a fraction.
+			if (value_get_real(interfacemap[?"box_select_parent_slider"], false))
+				setting_box_select_parent = clamp(value_get_real(interfacemap[?"box_select_parent"], setting_box_select_parent), 0.01, 1)
+			else if (is_real(interfacemap[?"box_select_parent"]))
+				setting_box_select_parent = (interfacemap[?"box_select_parent"] ? 0.7 : 1)
 			setting_chaotic_pivot_rotation = value_get_real(interfacemap[?"chaotic_pivot_rotation"], setting_chaotic_pivot_rotation)
 			setting_viewport_resolution_scale = value_get_real(interfacemap[?"viewport_resolution_scale"], setting_viewport_resolution_scale)
 			if (setting_viewport_resolution_scale != 0.9 && setting_viewport_resolution_scale != 0.85 && setting_viewport_resolution_scale != 0.8 && setting_viewport_resolution_scale != 0.75 && setting_viewport_resolution_scale != 0.5) setting_viewport_resolution_scale = 1 // v11: only 100/90/85/80/75/50 valid, anything else falls back to 100%

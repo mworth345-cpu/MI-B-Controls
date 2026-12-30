@@ -2505,3 +2505,49 @@ Brooks editor check is the finish line, Bake on a copy first.
   GUI-verified; Brooks editor check is the finish line
   (box-select points, drag them together, G grab/cancel,
   Delete/transition on the selection, Shift+B box look).
+
+## v91 MI B-Controls settings tab + Viewport box-selects parent slider (code only)
+- Brooks 2026-12-31 approved the settings layout mockup with
+  two changes: rename the box-select parent setting and give
+  it a slider. New MI B-Controls settings tab next to
+  Interface/Controls/Program holding every extra setting,
+  grouped most-touched first: Blender Controls (modal toggle
+  gate on top, invert free rotation, Viewport box-selects
+  parent slider, trackball, chaotic pivot tucked last),
+  Gizmos and guides (collapsed, hidden while modal controls
+  off), Graph Editor (Live curve, resolution, thickness,
+  moved from Program), Motion Path (freeze while dragging,
+  frame number size, moved from Controls), Performance
+  (collapsed: viewport resolution, idle frame cap, moved
+  from Interface), Bridge (collapsed: MCP bridge + warning,
+  moved from Program), Restore MI B-Controls defaults at
+  the bottom (asks first, resets every extra, keybinds and
+  stock settings untouched). UI scale stays in Interface
+  (Brooks confirmed). Moved settings removed from their old
+  tabs, no duplicates, saved keys unchanged so existing
+  values carry over. Stale modal help tip fixed ("B
+  box-selects" -> "Shift+B box-selects in the viewport
+  (Ctrl adds)").
+- "Viewport box-selects parent" (was "Box select selects
+  parent object"; graph box-select exists now) is a slider
+  1-100% in 1% steps with % textbox, default 70% = the old
+  fixed rule. No snap/minimum needed: the threshold is only
+  compared once when a Shift+B box is released, so no lag
+  or instability. Parent selected when the box covers at
+  least the slider % of the object's parts; 100% = every
+  part inside, 1% = any part inside. Old saved on/off
+  migrates on -> 70%, off -> 100% (closest slider value);
+  new saves store the fraction under the same
+  box_select_parent key plus a slider marker so a saved
+  100% is not mistaken for old "on".
+- Proof: tools/v91_settings_mibcontrols_tab_sim.py ALL PASS
+  (89 checks: slider clamp/steps, migration, threshold at
+  1/70/100, tab grouping order, no duplicates, saved keys
+  kept, rename + stale tip, restore coverage, collapse
+  defaults, UI scale stays in Interface); v45, v51, v57,
+  v62, v76, v90 sims ALL PASS (stale tab-location checks
+  updated to the MI B-Controls tab); local CppGen Success.
+  Not compiled, not pushed, not GUI-verified; Brooks editor
+  check is the finish line (new tab layout at 80% UI scale,
+  slider drag/type, Shift+B parent at 1/70/100, settings
+  carried over, restore defaults).

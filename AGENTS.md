@@ -14,7 +14,7 @@ Do not improvise a different build system.
   read the scene, set keyframes, create cameras/lights/folders, import
   models, take viewport screenshots.
 - The bridge is **OFF by default**. Nothing changes for normal use until
-  the user enables Settings → Program → "MCP bridge".
+  the user enables Settings → MI B-Controls → Bridge → "MCP bridge".
 - Full change list: `CHANGES_MCP.md` in this folder. Human guide:
   `BUILD_GUIDE.md`.
 
@@ -34,8 +34,8 @@ New GML scripts (in `GmProject/scripts/`):
 Edited GML (one or two lines each): `app_startup`, `app_event_step`
 (bridge hook), `settings_startup`/`settings_save`/`settings_load`
 (`setting_mcp_bridge`, default false, saved as `"mcp_bridge"` in the
-`"program"` settings object), `tab_settings_program` (switch at the end
-of Settings → Program), `english.milanguage` (labels), `Mine-imator.yyp`
+`"program"` settings object), `tab_settings_mibcontrols` (Bridge group on the
+MI B-Controls settings tab), `english.milanguage` (labels), `Mine-imator.yyp`
 (script registrations).
 
 Bridge commands: `ping`, `get_scene_info`, `screenshot`, `import_model`,
@@ -138,7 +138,7 @@ Notes:
 ## Enable the MCP bridge
 
 1. Run `install\Mine-imator\Mine-imator.exe`.
-2. Settings → Program → turn on **"MCP bridge"** (bottom of the tab).
+2. Settings → MI B-Controls → Bridge → turn on **"MCP bridge"**.
    The app creates the bridge folder on first poll:
    expected `install\Mine-imator\Data\mcp_bridge\`.
    If it is not there, check the app log / user directory — on Windows
@@ -204,7 +204,7 @@ GitHub-hosted `windows-2022` runner. To use it:
 4. Download the `Mine-imator-MCP-Windows` artifact from the finished run;
    it contains `Mine-imator-MCP-Windows.zip` with the install folder
    (`Mine-imator.exe` + Data). Unzip anywhere and run the exe.
-5. Enable the bridge in the app: Settings → Program → "MCP bridge"
+5. Enable the bridge in the app: Settings → MI B-Controls → Bridge → "MCP bridge"
    (off by default), then smoke-test as above.
 
 Notes: a public repo gets free Actions minutes; a private repo has a

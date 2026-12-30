@@ -85,7 +85,7 @@ function view_update_surface(view, cam)
 	// matches again and no resample happens at all. Only defer
 	// when a cache for this object exists -- first enable (or a
 	// selection change) still samples immediately.
-	// v45 (Brooks): freeze is a Settings -> Controls toggle
+	// v45 (Brooks): freeze is an MI B-Controls tab toggle
 	// ("Freeze motion path while dragging", default ON). Off =
 	// never defer: the path resamples live every drag frame
 	// (the v44 FPS cost) for a live-updating path.

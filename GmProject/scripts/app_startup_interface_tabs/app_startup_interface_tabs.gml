@@ -750,8 +750,6 @@ function app_startup_interface_tabs()
 		{
 			tbx_backup_time = new_textbox_integer()
 			tbx_backup_amount = new_textbox_integer()
-			tbx_graph_curve_resolution = new_textbox_integer()
-			tbx_graph_curve_thickness = new_textbox_integer()
 			
 			tbx_watermark_padding = new_textbox_integer()
 			tbx_watermark_padding.suffix = "%"
@@ -772,6 +770,16 @@ function app_startup_interface_tabs()
 			tbx_look_sensitivity = new_textbox_decimals()
 			tbx_fast_modifier = new_textbox_decimals()
 			tbx_slow_modifier = new_textbox_decimals()
+		}
+		
+		// MI B-Controls (v91, Brooks): all extra settings grouped
+		mibcontrols = tab_add_category("settingsmibcontrols", icons.SETTINGS_SMALL, tab_settings_mibcontrols, false)
+		with (mibcontrols)
+		{
+			tbx_box_select_parent = new_textbox_integer() // v91 slider %
+			tbx_box_select_parent.suffix = "%"
+			tbx_graph_curve_resolution = new_textbox_integer()
+			tbx_graph_curve_thickness = new_textbox_integer()
 			tbx_motion_path_number_scale = new_textbox_decimals() // v51
 		}
 	}

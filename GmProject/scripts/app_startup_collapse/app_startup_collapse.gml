@@ -19,7 +19,14 @@ function app_startup_collapse()
 	collapse_register("timeline")
 	collapse_register("camera")
 	collapse_register("gizmosguides") // v57: gizmo/guide settings dropdown
-	collapse_map[?"gizmosguides"] = true // open by default, as before
+	collapse_register("mibblender") // v91 MI B-Controls tab groups
+	collapse_map[?"mibblender"] = true
+	collapse_register("mibmotionpath")
+	collapse_map[?"mibmotionpath"] = true
+	collapse_register("mibperformance")
+	collapse_register("mibbridge")
+	collapse_map[?"graph"] = true // v91 Graph Editor group open by default
+	// v91: gizmos/guides collapsed by default on the MI B-Controls tab
 	
 	collapse_register("texfilter")
 	

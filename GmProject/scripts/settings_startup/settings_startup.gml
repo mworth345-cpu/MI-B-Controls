@@ -65,7 +65,7 @@ function settings_startup()
 	setting_transform_orientation = 0 // 0 Global, 1 Local, 3 View (v22: Parent removed, saved 2 -> Global)
 	setting_transform_pivot = 0 // 0 Individual Origins, 1 Median Point, 2 Active Element
 	setting_invert_free_rotation = true // v11: invert free rotation default ON (fresh install; saved setting respected)
-	setting_box_select_parent = true // Modal controls (Blender-style) v6
+	setting_box_select_parent = 0.7 // v91: viewport box-select parent threshold fraction, 0.01-1 (slider 1-100%, default 70% = old fixed rule)
 	setting_chaotic_pivot_rotation = false // v9: OFF = Blender median/active; ON = deliberate double own-ROT
 	setting_viewport_resolution_scale = 1 // v11: 1 / 0.9 / 0.85 / 0.8 / 0.75 / 0.5 internal viewport render scale; 1 = off (default, zero-risk)
 	setting_hide_gizmos_modal = false // v11: OFF = gizmos show during modal G/R/S as before; ON hides them
@@ -80,7 +80,7 @@ function settings_startup()
 	setting_gizmo_rotate = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_scale = 0 // v11: 0 = follow tool mode (default), 1 = always on, 2 = hidden
 	setting_gizmo_bend = 0 // v14: bend gizmo Tool/Always/Hidden
-	setting_trackball_gizmo = false // v23: outer trackball rotation ring OFF by default (Brooks; toggle in Settings -> Controls)
+	setting_trackball_gizmo = false // v23: outer trackball rotation ring OFF by default (Brooks; toggle on MI B-Controls tab)
 	setting_trackball_gizmo_default_off = true // v23: one-time migration marker (fresh install already off; see settings_load)
 	setting_axis_guides_bend = true // v22: axis guides during modal bend (B)
 	setting_motion_paths = false // v28: Blender-like motion path for selected object (off default, sampling cost)

@@ -887,10 +887,12 @@ function view_control_box_select_update(view)
 			inbox[array_length(inbox)] = tl
 	}
 
-	if (setting_box_select_parent)
 	{
-		// If the box covers >=70% of a root object's parts, select the
-		// parent/root only instead of every part (v6, Brooks request).
+		// v91 (Brooks): "Viewport box-selects parent" slider. If the
+		// box covers at least the slider % of a root object's parts
+		// (default 70%, the old fixed v6 rule), select the
+		// parent/root only instead of every part. 100% = every part
+		// inside, 1% = any part inside. Compared once on release.
 		var covered = [];
 		for (var n = 0; n < ds_list_size(project_timeline_list); n++)
 		{
@@ -911,7 +913,7 @@ function view_control_box_select_update(view)
 					if (inbox[q] = tl2)
 						inside++
 			}
-			if (total > 1 && inside / total >= 0.7)
+			if (total > 1 && inside / total >= setting_box_select_parent)
 			{
 				covered[array_length(covered)] = root
 				if (!root.selected)
@@ -936,13 +938,6 @@ function view_control_box_select_update(view)
 				with (tl3)
 					tl_select()
 		}
-	}
-	else
-	{
-		for (var q = 0; q < array_length(inbox); q++)
-			if (!inbox[q].selected)
-				with (inbox[q])
-					tl_select()
 	}
 
 	view_control_box_select = false

@@ -62,7 +62,7 @@ assert '"name": "action_setting_motion_path_freeze_drag"' in yy
 yyp = rd("GmProject/Mine-imator.yyp")
 assert yyp.count('"name":"action_setting_motion_path_freeze_drag"') == 1
 
-ui = rd("GmProject/scripts/tab_settings_controls/tab_settings_controls.gml")
+ui = rd("GmProject/scripts/tab_settings_mibcontrols/tab_settings_mibcontrols.gml")
 assert 'draw_switch("settingsmotionpathfreezedrag", dx, dy, setting_motion_path_freeze_drag, action_setting_motion_path_freeze_drag, "settingsmotionpathfreezedragtip")' in ui
 # sits right after the trackball switch in Settings -> Controls
 assert ui.index("settingstrackballgizmo") < ui.index("settingsmotionpathfreezedrag")

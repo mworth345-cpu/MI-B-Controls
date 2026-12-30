@@ -31,30 +31,7 @@ function tab_settings_program()
 		tab_collapse_end()
 	}
 	
-	// Graph preferences
-	tab_control_switch()
-	draw_button_collapse("graph", collapse_map[?"graph"], null, true, "settingsgraphpreferences")
-	tab_next()
-	
-	if (collapse_map[?"graph"])
-	{
-		tab_collapse_start()
-		
-		// Live curve: question-mark help explains it
-		tab_control_switch()
-		draw_switch("settingsgraphlivecurve", dx, dy, setting_graph_live_curve, action_setting_graph_live_curve, "settingsgraphlivecurvetip")
-		tab_next()
-		
-		tab_control_dragger()
-		draw_dragger("settingsgraphcurveresolution", dx, dy, dragger_width, setting_graph_curve_resolution, 0.1, 4, 64, 20, 1, tab.program.tbx_graph_curve_resolution, action_setting_graph_curve_resolution, null, true, false, "settingsgraphcurveresolutiontip")
-		tab_next()
-		
-		tab_control_dragger()
-		draw_dragger("settingsgraphcurvethickness", dx, dy, dragger_width, setting_graph_curve_thickness, 0.05, 1, 6, 2, 1, tab.program.tbx_graph_curve_thickness, action_setting_graph_curve_thickness, null, true, false, "settingsgraphcurvethicknesstip")
-		tab_next()
-		
-		tab_collapse_end()
-	}
+	// v91: Graph Editor settings moved to the MI B-Controls tab.
 	
 	// Custom watermark
 	tab_control_switch()
@@ -142,8 +119,4 @@ function tab_settings_program()
 	draw_switch("settingssceneryremoveedges", dx, dy, setting_scenery_remove_edges, action_setting_scenery_remove_edges)
 	tab_next()
 
-	// MCP bridge
-	tab_control_switch()
-	draw_switch("settingsmcpbridge", dx, dy, setting_mcp_bridge, action_setting_mcp_bridge, "settingsmcpbridgetip")
-	tab_next()
 }

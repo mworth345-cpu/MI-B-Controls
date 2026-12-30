@@ -50,17 +50,17 @@ chk("identity orientation is unchanged (stock case)",
               for i in range(3)) for j in range(3)) == (1,1,1))
 
 # --- source checks ---
-tab = src("GmProject/scripts/tab_settings_controls/tab_settings_controls.gml")
+tab = src("GmProject/scripts/tab_settings_mibcontrols/tab_settings_mibcontrols.gml")
 chk("dropdown hidden when Blender controls disabled",
     'if (setting_blender_modal_controls)' in tab
     and 'draw_button_collapse("gizmosguides"' in tab
     and tab.index('draw_button_collapse("gizmosguides"')
         < tab.index('draw_togglebutton("settingsgizmomove"')
         < tab.index('draw_switch("settingsaxisguidesbend"')
-        < tab.index('settingscontrolsrestoredefaults'))
-chk("collapse registered, open by default, label exists",
+        < tab.index('settingsmibcontrolsrestoredefaults'))
+chk("collapse registered, collapsed by default (v91), label exists",
     'collapse_register("gizmosguides")' in src("GmProject/scripts/app_startup_collapse/app_startup_collapse.gml")
-    and 'collapse_map[?"gizmosguides"] = true' in src("GmProject/scripts/app_startup_collapse/app_startup_collapse.gml")
+    and 'collapse_map[?"gizmosguides"] = true' not in src("GmProject/scripts/app_startup_collapse/app_startup_collapse.gml")
     and '"gizmosguides": "Gizmos and guides"' in src("GmProject/datafiles/Data/Languages/english.milanguage"))
 vis = src("GmProject/scripts/view_control_gizmo_visibility/view_control_gizmo_visibility.gml")
 chk("gizmo show + Always gated on modal controls",
@@ -89,7 +89,7 @@ chk("tool modes still decide default gizmos in surface",
     src("GmProject/scripts/view_update_surface/view_update_surface.gml")
     and "(setting_tool_rotate || setting_tool_transform" in
     src("GmProject/scripts/view_update_surface/view_update_surface.gml"))
-for p in ["GmProject/scripts/tab_settings_controls/tab_settings_controls.gml",
+for p in ["GmProject/scripts/tab_settings_mibcontrols/tab_settings_mibcontrols.gml",
           "GmProject/scripts/view_control_move/view_control_move.gml",
           "GmProject/scripts/view_control_gizmo_visibility/view_control_gizmo_visibility.gml",
           "GmProject/scripts/view_control_modal/view_control_modal.gml"]:

@@ -133,13 +133,6 @@ function tab_settings_interface()
 	draw_switch("settingsplacenew", dx, dy, setting_place_new, action_setting_place_new)
 	tab_next()
 	
-	// Viewport resolution scale (v10 optimization, default 100% = off)
-	tab_control_meter()
-	draw_button_menu("settingsviewportresolutionscale", e_menu.LIST, dx, dy, dw, 24, setting_viewport_resolution_scale, text_get("settingsviewportresolutionscale") + ": " + string(setting_viewport_resolution_scale * 100) + "%", action_setting_viewport_resolution_scale)
-	tab_next()
-	
-	// Idle frame cap (v10 optimization, default off)
-	tab_control_switch()
-	draw_switch("settingsidleframecap", dx, dy, setting_idle_frame_cap, action_setting_idle_frame_cap, "settingsidleframecaptip")
-	tab_next()
+	// v91: viewport resolution + idle frame cap moved to
+	// Performance on the MI B-Controls tab. UI scale stays here.
 }
