@@ -1052,6 +1052,12 @@ check('bake dropdown range step selected toggle', 'timeline_graph_bake_start' in
 check('bake no remove curves option', 'remove' not in gml.split('Bake dropdown, same look')[1].split('toast_new')[0].lower().replace('no remove-curves option',''))
 check('bake panel blocks plot mouse', 'bakemouseon' in gml and '&& !bakemouseon' in gml)
 check('bake toasts', 'timelinegraphbakedone' in gml and 'timelinegraphbakenothing' in gml and 'timelinegraphbaketoomany' in gml)
+# Brooks: warning window before Bake replaces the curves.
+# Only the Bake button (index 0) goes ahead; Cancel/X
+# returns before graph_curve_bake, dropdown stays open.
+check('bake warning before bake', 'show_message_ext("Mine-imator", text_get("timelinegraphbakewarning"), text_get("timelinegraphbakebutton"), "", text_get("questioncancel"))' in gml and gml.index('timelinegraphbakewarning') < gml.index('var bakeresult = graph_curve_bake'))
+check('bake warning cancel skips bake', 'if (bakeconfirm != 0)' in gml and gml.index('if (bakeconfirm != 0)') < gml.index('var bakeresult = graph_curve_bake'))
+check('bake warning wording', 'Baking will replace your graph curves in this range with regular keyframes.' in lang and 'no longer be editable in the graph editor' in lang and 'undo this with Ctrl+Z' in lang)
 
 # Brooks: Bake dropdown like the constraint Bake panels:
 # Start/End (-1 = all)/Step stock draggers (drag + type),
@@ -1086,7 +1092,7 @@ check('bake selected action', 'timeline_graph_bake_selected = selectedval' in (r
 check('bake selected yyp', 'action_graph_bake_selected/action_graph_bake_selected.yy' in yyp)
 check('bake selected target wiring', 'function graph_curve_bake(startframe, endframe, step, selectedonly = false)' in curve and 'if (selectedonly)' in curve and 'graph_curve_bake_affected(app.tl_edit)' in curve and 'ds_list_add(targets, app.tl_edit)' in curve)
 check('bake panel content bounds', 'content_x = bakepanelx' in gml and 'content_width = bakepanelw' in gml and 'content_x = bakecontentsave[0]' in gml)
-for key in ['graphbake','graphbaketip','graphbakerange','graphbakestep','graphbakeframes','graphbakebutton','graphbakeall','graphbakeselected','graphbakeselectedtip','graphbakedone','graphbakenothing','graphbaketoomany']:
+for key in ['graphbake','graphbaketip','graphbakerange','graphbakestep','graphbakeframes','graphbakebutton','graphbakeall','graphbakeselected','graphbakeselectedtip','graphbakedone','graphbakenothing','graphbaketoomany','graphbakewarning']:
     check('lang bake '+key, f'"{key}":' in lang)
 for name,src in [('bake_src',bake_src),('gml',gml),('curve',curve)]:
     check(name+' brace balance bake', src.count('{')==src.count('}'))

@@ -1303,6 +1303,21 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 		if (draw_button_label("timelinegraphbakebutton", bakepanelx + 12, bakepanely + 148, bakepanelw - 24, null, e_button.PRIMARY, null, e_anchor.LEFT, bakeframes > 5000))
 		{
 			app_mouse_clear()
+			// Brooks: warn before baking replaces the graph
+			// curves. Cancel (or closing the window) leaves
+			// the project and this dropdown untouched; only
+			// the Bake button goes ahead.
+			var bakeconfirm = show_message_ext("Mine-imator", text_get("timelinegraphbakewarning"), text_get("timelinegraphbakebutton"), "", text_get("questioncancel"));
+			if (bakeconfirm != 0)
+			{
+				content_mouseon = bakemouseonsave
+				content_x = bakecontentsave[0]
+				content_y = bakecontentsave[1]
+				content_width = bakecontentsave[2]
+				content_height = bakecontentsave[3]
+				dw = bakedwsave
+				return 0
+			}
 			var bakeresult = graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step, timeline_graph_bake_selected);
 			if (bakeresult > 0)
 			{

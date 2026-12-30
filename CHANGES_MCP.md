@@ -2250,3 +2250,16 @@ Brooks editor check is the finish line, Bake on a copy first.
   local CppGen Success, generated snapshot uses graphsnap.
   Not compiled, not pushed, not GUI-verified. Brooks editor
   check is the finish line; test Bake undo on a copy first.
+
+## v81 Bake warning window (build v42)
+- Brooks 2026-12-30: pressing Bake now shows a warning
+  window first: baking replaces the graph curves in the
+  range with regular keyframes, the animation stays the
+  same, those curves are no longer editable in the graph
+  editor, and Ctrl+Z undoes it. Only the Bake button goes
+  ahead; Cancel (or closing the window) leaves the project
+  and the Bake dropdown untouched.
+- Proof: tools/v76_graph_editor_port_sim.py ALL PASS
+  (warning before bake, cancel skips bake, wording,
+  language key); local CppGen Success. Not GUI-verified,
+  Brooks editor check is the finish line.

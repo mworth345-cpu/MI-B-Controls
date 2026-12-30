@@ -3157,6 +3157,7 @@
 		"graphbakedone": "Baked %1 timeline(s) to stock keyframes",
 		"graphbakenothing": "Nothing to bake: no graph curves here",
 		"graphbaketoomany": "Range too big: over 5000 frames, raise the step",
+		"graphbakewarning": "Baking will replace your graph curves in this range with regular keyframes. Your animation will stay the same, but those curves will no longer be editable in the graph editor.\n\nYou can undo this with Ctrl+Z. Continue?",
 		"graphhelptip": "Click a channel to make it the active curve, the eye hides it, the pin keeps it in the graph. Drag a key up or down to change its value; selected keys show handles, drag one to bend only that channel curve. Auto makes smooth curves through the selected keys. Wheel pans values, Alt+wheel scales the Y axis, Ctrl+wheel zooms frames.",
 		"intervals/":
 		{
