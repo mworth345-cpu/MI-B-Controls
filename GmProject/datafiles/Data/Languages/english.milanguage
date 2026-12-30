@@ -3149,9 +3149,11 @@
 		"graphbakestep": "Step",
 		"graphbakeframes": "%1 frames",
 		"graphbakebutton": "Bake",
+		"graphbakeselected": "Bake selected timeline",
+		"graphbakeselectedtip": "On: bake only the selected timeline. Off: bake every timeline with graph curves. All Position/Rotation/Scale/Bend channels bake either way.",
 		"graphbakeall": "All channels, stock keyframes",
 		"graphbakedone": "Baked %1 timeline(s) to stock keyframes",
-		"graphbakenothing": "Nothing to bake: no graph curves in this project",
+		"graphbakenothing": "Nothing to bake: no graph curves here",
 		"graphbaketoomany": "Range too big: over 5000 frames, raise the step",
 		"graphhelptip": "Click a channel to make it the active curve, the eye hides it, the pin keeps it in the graph. Drag a key up or down to change its value; selected keys show handles, drag one to bend only that channel curve. Auto makes smooth curves through the selected keys. Wheel pans values, Alt+wheel scales the Y axis, Ctrl+wheel zooms frames.",
 		"intervals/":

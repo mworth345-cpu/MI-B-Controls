@@ -1059,19 +1059,22 @@ function graph_curve_bake_timeline(timeline, startframe, endframe, step)
 	return baked
 }
 
-/// Bake Graph Curves: every timeline whose animation uses
+/// Bake Graph Curves: timelines whose animation uses
 /// graph data (custom handles, per-channel transitions or
-/// unkeyed channels) gets ALL its Position/Rotation/Scale/
+/// unkeyed channels) get ALL their Position/Rotation/Scale/
 /// Bend channels baked to stock linear keyframes over the
 /// Range every Step frames, so the project plays the same
 /// in other Mine-imator builds, which ignore GRAPH_* data.
+/// selectedonly (the dropdown toggle, on by default) limits
+/// the bake to the selected timeline (tl_edit); off bakes
+/// every affected timeline in the project.
 /// There is no remove-curves option: baking itself replaces
 /// the curves with keyframes (one undo entry brings them
 /// back). Inherit-only timelines already play stock-exact
 /// and are untouched. Returns timelines baked, 0 when
 /// nothing needed baking, -1 when the range/step would
 /// make more than 5000 frames per timeline.
-function graph_curve_bake(startframe, endframe, step)
+function graph_curve_bake(startframe, endframe, step, selectedonly = false)
 {
 	startframe = max(0, round(startframe))
 	endframe = max(startframe, round(endframe))
@@ -1079,11 +1082,19 @@ function graph_curve_bake(startframe, endframe, step)
 	if ((endframe - startframe) div step + 1 > 5000)
 		return -1
 	var targets = ds_list_create();
-	for (var t = 0; t < ds_list_size(app.project_timeline_list); t++)
+	if (selectedonly)
 	{
-		var tl = app.project_timeline_list[|t];
-		if (instance_exists(tl) && ds_list_size(tl.keyframe_list) > 0 && graph_curve_bake_affected(tl))
-			ds_list_add(targets, tl)
+		if (instance_exists(app.tl_edit) && ds_list_size(app.tl_edit.keyframe_list) > 0 && graph_curve_bake_affected(app.tl_edit))
+			ds_list_add(targets, app.tl_edit)
+	}
+	else
+	{
+		for (var t = 0; t < ds_list_size(app.project_timeline_list); t++)
+		{
+			var tl = app.project_timeline_list[|t];
+			if (instance_exists(tl) && ds_list_size(tl.keyframe_list) > 0 && graph_curve_bake_affected(tl))
+				ds_list_add(targets, tl)
+		}
 	}
 	if (ds_list_size(targets) = 0)
 	{

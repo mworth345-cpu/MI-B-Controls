@@ -2166,3 +2166,27 @@ and motion_paths sims ALL PASS (v71 enum check updated for
 values appended after IK Chain); local CppGen Success
 (121424 lines). Not compiled, not pushed, not GUI-verified.
 Brooks editor check is the finish line, Bake on a copy first.
+
+## v77 Bake dropdown MI-friendly + live motion path (code only)
+- Brooks 2026-12-30: Bake dropdown rebuilt like the
+  constraint Bake panels (Start frame / End frame
+  (-1 = all) / Step stock draggers, drag + type, grey
+  border, green primary Bake button).
+- Live curve graph drags now refresh the motion path
+  unless Freeze motion path while dragging is on.
+- Proof: tools/v76_graph_editor_port_sim.py ALL PASS;
+  local CppGen Success. Not compiled, not GUI-verified.
+
+## v78 Bake selected timeline toggle (code only)
+- Brooks 2026-12-30: Bake dropdown gains a
+  "Bake selected timeline" switch, on by default.
+  On bakes only the selected timeline (tl_edit);
+  off bakes every timeline with graph curves.
+  All Position/Rotation/Scale/Bend channels bake
+  either way; Range/Step unchanged, no remove option.
+- Proof: tools/v76_graph_editor_port_sim.py ALL PASS
+  (selected-only, off = all affected, unaffected/none
+  selected = nothing, default on, switch/action/yyp/
+  language wiring); local CppGen Success. Not compiled,
+  not pushed, not GUI-verified. Brooks editor check is
+  the finish line, Bake on a copy first.

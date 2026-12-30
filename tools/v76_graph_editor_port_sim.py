@@ -1041,7 +1041,7 @@ check('bake yyp registered', 'action_graph_bake/action_graph_bake.yy' in yyp)
 check('bake icon replaces help', 'icons.HELP_CIRCLE' not in gml and 'timelinegraphhelptip' not in gml and 'timelinegraphbaketip' in gml)
 check('bake icon diamond cut', 'draw_primitive_begin(pr_trianglefan)' in gml and 'draw_line_width_color(bakecx - 7, bakecy + 5, bakecx + 7, bakecy - 5, 3, bakecutcolor, bakecutcolor)' in gml)
 check('bake icon accent when open', 'var bakeiconcolor = timeline_graph_bake_open ? c_accent : (bakehover ? c_text_main : c_text_secondary);' in gml)
-check('bake dropdown range step only', 'timeline_graph_bake_start' in gml and 'timeline_graph_bake_end' in gml and 'timeline_graph_bake_step' in gml and 'graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step)' in gml)
+check('bake dropdown range step selected toggle', 'timeline_graph_bake_start' in gml and 'timeline_graph_bake_end' in gml and 'timeline_graph_bake_step' in gml and 'graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step, timeline_graph_bake_selected)' in gml)
 check('bake no remove curves option', 'remove' not in gml.split('Bake dropdown, same look')[1].split('toast_new')[0].lower().replace('no remove-curves option',''))
 check('bake panel blocks plot mouse', 'bakemouseon' in gml and '&& !bakemouseon' in gml)
 check('bake toasts', 'timelinegraphbakedone' in gml and 'timelinegraphbakenothing' in gml and 'timelinegraphbaketoomany' in gml)
@@ -1059,7 +1059,27 @@ bake_range_src=(root/'GmProject/scripts/action_graph_bake_range/action_graph_bak
 check('bake range action clamps', 'clamp(round(timeline_graph_bake_start * add + val), 0, 100000)' in bake_range_src and 'clamp(round(timeline_graph_bake_end * add + val), -1, 100000)' in bake_range_src and 'clamp(round(timeline_graph_bake_step * add + val), 1, 1000)' in bake_range_src)
 check('bake range yyp', 'action_graph_bake_range/action_graph_bake_range.yy' in yyp)
 check('bake tbx startup', 'timeline_graph_bake_tbx = [new_textbox_integer(), new_textbox_integer(), new_textbox_integer()]' in (root/'GmProject/scripts/app_startup_interface_timeline/app_startup_interface_timeline.gml').read_text())
-for key in ['graphbake','graphbaketip','graphbakerange','graphbakestep','graphbakeframes','graphbakebutton','graphbakeall','graphbakedone','graphbakenothing','graphbaketoomany']:
+
+# Brooks: Bake selected timeline toggle, on by default.
+# On = only tl_edit bakes; off = every affected timeline.
+# All channels bake either way (checked above).
+def bake_targets(timelines, selected, selectedonly):
+    # timelines: [(name, affected)], selected: name or None
+    if selectedonly:
+        return [n for n,a in timelines if a and n==selected]
+    return [n for n,a in timelines if a]
+bt=[('Steve',True),('Alex',True),('Camera',False)]
+check('bake selected only default scope', bake_targets(bt,'Steve',True)==['Steve'])
+check('bake selected off all affected', bake_targets(bt,'Steve',False)==['Steve','Alex'])
+check('bake selected unaffected nothing', bake_targets(bt,'Camera',True)==[])
+check('bake selected none nothing', bake_targets(bt,None,True)==[])
+check('bake selected default on', 'timeline_graph_bake_selected = true' in (root/'GmProject/scripts/app_startup_interface_timeline/app_startup_interface_timeline.gml').read_text())
+check('bake selected switch ui', 'draw_switch("timelinegraphbakeselected", bakepanelx + 12, bakepanely + 108, timeline_graph_bake_selected, action_graph_bake_selected, "timelinegraphbakeselectedtip")' in gml and 'var bakepanelh = 192;' in gml and 'bakepanely + 148' in gml)
+check('bake selected action', 'timeline_graph_bake_selected = selectedval' in (root/'GmProject/scripts/action_graph_bake_selected/action_graph_bake_selected.gml').read_text())
+check('bake selected yyp', 'action_graph_bake_selected/action_graph_bake_selected.yy' in yyp)
+check('bake selected target wiring', 'function graph_curve_bake(startframe, endframe, step, selectedonly = false)' in curve and 'if (selectedonly)' in curve and 'graph_curve_bake_affected(app.tl_edit)' in curve and 'ds_list_add(targets, app.tl_edit)' in curve)
+check('bake panel content bounds', 'content_x = bakepanelx' in gml and 'content_width = bakepanelw' in gml and 'content_x = bakecontentsave[0]' in gml)
+for key in ['graphbake','graphbaketip','graphbakerange','graphbakestep','graphbakeframes','graphbakebutton','graphbakeall','graphbakeselected','graphbakeselectedtip','graphbakedone','graphbakenothing','graphbaketoomany']:
     check('lang bake '+key, f'"{key}":' in lang)
 for name,src in [('bake_src',bake_src),('gml',gml),('curve',curve)]:
     check(name+' brace balance bake', src.count('{')==src.count('}'))
@@ -1088,7 +1108,7 @@ check('live curve motion path', 'if (!setting_motion_path_freeze_drag)' in gml a
 check('motion path hash includes graph', '[e_value.GRAPH_POS_X_MODE, e_value.GRAPH_BEND_Z_TRANSITION]' in (root/'GmProject/scripts/view_update_surface/view_update_surface.gml').read_text())
 check('main defaults kept', 'setting_advanced_mode = true' in (root/'GmProject/scripts/settings_startup/settings_startup.gml').read_text() and 'setting_mcp_bridge = false' in (root/'GmProject/scripts/settings_startup/settings_startup.gml').read_text())
 check('graph prefs in main settings', 'draw_button_collapse("graph", collapse_map[?"graph"], null, true, "settingsgraphpreferences")' in (root/'GmProject/scripts/tab_settings_program/tab_settings_program.gml').read_text() and 'collapse_register("graph")' in (root/'GmProject/scripts/app_startup_collapse/app_startup_collapse.gml').read_text())
-check('bake in main graph toolbar', 'timelinegraphbaketip' in gml and 'graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step)' in gml)
+check('bake in main graph toolbar', 'timelinegraphbaketip' in gml and 'graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step, timeline_graph_bake_selected)' in gml)
 for n in ['tab_timeline_graph','graph_curve_eval','action_graph_kf_edit','action_graph_snapshot_edit','action_graph_bake','action_setting_graph_live_curve','action_setting_graph_curve_resolution','action_setting_graph_curve_thickness']:
     check('main yyp '+n, f'{n}/{n}.yy' in yyp and (root/f'GmProject/scripts/{n}/{n}.gml').exists())
 
