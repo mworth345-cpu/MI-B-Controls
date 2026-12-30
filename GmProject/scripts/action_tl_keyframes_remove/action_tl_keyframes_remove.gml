@@ -22,18 +22,20 @@ function action_tl_keyframes_remove()
 				project_changed = true
 				render_samples = -1
 				scene_edit_invalidate() // v74/v75: motion path + playback cache
+				with (obj_timeline)
+					tl_update_values()
+				tl_update_matrix()
+				tl_update_length()
+				app_update_tl_edit()
+				return 0
 			}
-			with (obj_timeline)
-				tl_update_values()
-			
-			tl_update_matrix()
-			tl_update_length()
-			
-			app_update_tl_edit()
-			return 0
+			// Nothing keyed for the selected channels: fall
+			// through to the stock whole-keyframe delete
+			// instead of Delete appearing dead
 		}
 	}
 	
+	scene_edit_invalidate() // undo/redo too: motion path + playback cache
 	if (history_undo)
 	{
 		with (history_data)

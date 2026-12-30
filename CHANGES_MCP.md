@@ -2211,3 +2211,42 @@ Brooks editor check is the finish line, Bake on a copy first.
   not GUI-verified. Brooks editor check: Alt+wheel over
   graph stretches Y around cursor value, plain wheel pans,
   Ctrl+wheel zooms frames.
+
+## v80 graph audit fixes (code only)
+- Brooks 2026-12-30 asked to check for graph bugs. Three
+  read-only audit slices (curve/Bake, graph UI, integration)
+  found real bugs; fixed here, sims only, no compile.
+- CRITICAL: graph_curve_snapshot local named `snap` collided
+  with the stock snap() script in CppGen, so Bake/detach
+  undo restored nothing and wiped the timeline's keyframes.
+  Renamed graphsnap; generated code verified.
+- Undo of an edit that created its keyframe corrupted the
+  next keyframe (destroy before index restore); restore
+  first now. Redo affected-only gated on flag slots, not
+  graph visibility. Absolute writes key even if unchanged.
+- Split now subdivides each channel's own keyed segment
+  (not dormant other-channel neighbours), per-entry restore,
+  delete+undo re-splits. Prune only when both halves share
+  transition+ease and both neighbours exist; transition/
+  non-transform edits never prune. Channel Delete falls
+  through to whole-keyframe delete when nothing keyed.
+- Partial Bake samples crossing segments and preserves
+  neighbours' outside curves; end clamped to timeline
+  length; null values not pinned backwards; new baked keys
+  do not replay neighbour sound. Seamless wrap handles use
+  wrap length. Bezier on last key seeds neutral handle.
+- Graph UI: drag freezes shown range, claims window_busy,
+  ghost handle seeds only after mouse moves; right-click
+  selects clicked point; Bake panel clamped to content,
+  unique dragger names (no shared constraint-Bake names),
+  textbox focus cleared on close; project reset clears
+  graph state/maps; Shift+wheel no longer double-scrolls;
+  stale handles excluded from range; invisible handles not
+  grabbable; Auto one undo and only dirties on change;
+  value labels scale decimals; toolbar/rows UI-scale safe;
+  detach cleanup always runs; small-plot drag cleanup.
+- Proof: tools/v76_graph_editor_port_sim.py ALL PASS
+  (incl. script-name collision scan + audit regressions);
+  local CppGen Success, generated snapshot uses graphsnap.
+  Not compiled, not pushed, not GUI-verified. Brooks editor
+  check is the finish line; test Bake undo on a copy first.

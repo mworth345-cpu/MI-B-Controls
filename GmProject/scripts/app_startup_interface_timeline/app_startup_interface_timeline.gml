@@ -114,6 +114,9 @@ function app_startup_interface_timeline()
 	timeline_graph_drag_orig_pos = 0
 	timeline_graph_drag_orig_val = 0
 	timeline_graph_drag_snapshot = -1 // ds_list snapshot handle, -1 = none
+	timeline_graph_drag_seeded = false // ghost handle seeds only once the mouse moves
+	timeline_graph_drag_mx = 0
+	timeline_graph_drag_my = 0
 	timeline_graph_bake_open = false // Bake dropdown under the graph toolbar
 	timeline_graph_bake_start = 0 // Bake range start frame
 	timeline_graph_bake_end = -1 // Bake range end frame, -1 = timeline length when opened

@@ -18,6 +18,30 @@ function project_reset()
 	lib_preview.update = true
 	res_preview.update = true
 	
+	// Graph editor state does not carry into the next project
+	// (Bake range/pan/scale/channel maps keyed by old ids)
+	timeline_graph_bake_open = false
+	timeline_graph_bake_start = 0
+	timeline_graph_bake_end = -1
+	timeline_graph_bake_step = 1
+	timeline_graph_pan_v = 0
+	timeline_graph_scale_v = 1
+	timeline_graph_chan_scroll = 0
+	timeline_graph_chan_scroll_goal = 0
+	timeline_graph_drag_kf = null
+	timeline_graph_drag_kf2 = null
+	timeline_graph_drag_tl = null
+	timeline_graph_drag_detach = false
+	timeline_graph_drag_orig_kf = null
+	timeline_graph_drag_snapshot = -1
+	ds_map_clear(timeline_graph_group_open)
+	ds_map_clear(timeline_graph_group_visible)
+	ds_map_clear(timeline_graph_channel_visible)
+	ds_map_clear(timeline_graph_channel_selected)
+	ds_map_clear(timeline_graph_channel_pinned)
+	if (window_busy = "timelinegraphdrag")
+		window_busy = ""
+
 	project_file = ""
 	project_folder = ""
 	project_changed = false

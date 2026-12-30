@@ -3146,6 +3146,8 @@
 		"graphbake": "Bake Graph Curves",
 		"graphbaketip": "Bake Graph Curves: turn every Position/Rotation/Scale/Bend curve into stock keyframes over a range, so the project plays the same in other Mine-imator builds.",
 		"graphbakerange": "Range",
+		"graphbakestart": "Start frame",
+		"graphbakeend": "End frame (-1 = all)",
 		"graphbakestep": "Step",
 		"graphbakeframes": "%1 frames",
 		"graphbakebutton": "Bake",

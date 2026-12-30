@@ -247,6 +247,15 @@ function graph_curve_handles(kf0, kf1, vid)
 {
 	var channel = graph_curve_channel(vid);
 	var len = kf1.position - kf0.position;
+	if (len <= 0)
+	{
+		// Seamless-repeat wrap segment: real length spans
+		// the loop boundary (same maths as the evaluator),
+		// otherwise the dx clamps below zero both handles.
+		var loopstart = app.timeline_region_start != null ? app.timeline_region_start : 0;
+		var loopend = app.timeline_region_end != null ? app.timeline_region_end : app.timeline_length;
+		len = max(1, (loopend - loopstart) - (kf0.position - kf1.position))
+	}
 	var dv = kf1.value[vid] - kf0.value[vid];
 	if (graph_curve_is_custom(kf0, channel))
 	{
@@ -399,12 +408,12 @@ function graph_curve_apply_bezier(timeline, channels)
 			snapv[array_length(snapv)] = base
 			snapk[array_length(snapk)] = k
 			snapv[array_length(snapv)] = transvid
+			snapk[array_length(snapk)] = k
+			snapv[array_length(snapv)] = base + 1
+			snapk[array_length(snapk)] = k
+			snapv[array_length(snapv)] = base + 2
 			if (h != null)
 			{
-				snapk[array_length(snapk)] = k
-				snapv[array_length(snapv)] = base + 1
-				snapk[array_length(snapk)] = k
-				snapv[array_length(snapv)] = base + 2
 				snapk[array_length(snapk)] = k1
 				snapv[array_length(snapv)] = base + 3
 				snapk[array_length(snapk)] = k1
@@ -427,6 +436,13 @@ function graph_curve_apply_bezier(timeline, channels)
 				kf.value[base + 2] = h[1]
 				kf1.value[base + 3] = h[2]
 				kf1.value[base + 4] = h[3]
+			}
+			else
+			{
+				// Last keyed key: no segment yet, seed a
+				// neutral handle instead of stale values
+				kf.value[base + 1] = 10
+				kf.value[base + 2] = 0
 			}
 		}
 	}
@@ -454,7 +470,7 @@ function graph_curve_vid(channel)
 /// it (undo of the insert, or deleting it) restores the
 /// original segment exactly, unless the handles were edited
 /// since (see graph_curve_split_restore).
-function graph_curve_split(kf0, kfnew, kf1)
+function graph_curve_split(timeline, kfnew)
 {
 	// Fresh keyframes copy the timeline's current values, which
 	// can carry stale GRAPH data; start from inherit everywhere
@@ -470,17 +486,36 @@ function graph_curve_split(kf0, kfnew, kf1)
 		kfnew.value[graph_curve_transition_vid(c)] = ""
 	}
 	var entries = [];
-	var x0 = kf0.position, x1 = kf1.position;
-	var len = x1 - x0;
-	if (len <= 0 || kfnew.position <= x0 || kfnew.position >= x1)
-		return 0
 	for (var channel = 0; channel < 12; channel++)
 	{
+		// Split the segment this channel actually plays: its
+		// own nearest KEYED neighbours. Immediate list
+		// neighbours may be other-channel keys (this channel
+		// unkeyed there, stored value stale), and subdividing
+		// that dormant segment pinned the channel wrongly.
+		var kf0 = null, kf1 = null;
+		for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
+		{
+			var candkf = timeline.keyframe_list[|k];
+			if (!graph_curve_is_keyed(candkf, channel))
+				continue
+			if (candkf.position < kfnew.position)
+				kf0 = candkf
+			else if (candkf.position > kfnew.position && kf1 = null)
+				kf1 = candkf
+		}
+		if (kf0 = null || kf1 = null)
+			continue
+		var x0 = kf0.position, x1 = kf1.position;
+		var len = x1 - x0;
+		if (len <= 0)
+			continue
 		if (graph_curve_mode(kf0, channel) = 2)
 		{
 			// Per-channel named transition: both halves keep it
 			kfnew.value[graph_curve_base(channel)] = 2
 			kfnew.value[graph_curve_transition_vid(channel)] = kf0.value[graph_curve_transition_vid(channel)]
+			kfnew.value[graph_curve_keyed_vid(channel)] = 1
 			continue
 		}
 		if (!graph_curve_is_custom(kf0, channel))
@@ -488,6 +523,8 @@ function graph_curve_split(kf0, kfnew, kf1)
 		var vid = graph_curve_vid(channel);
 		var base = graph_curve_base(channel);
 		var v0 = kf0.value[vid], v1 = kf1.value[vid];
+		if (!is_real(v0) || !is_real(v1))
+			continue
 		var h = graph_curve_handles(kf0, kf1, vid);
 		var p1x = x0 + h[0], p1y = v0 + h[1];
 		var p2x = x1 + h[2], p2y = v1 + h[3];
@@ -527,37 +564,26 @@ function graph_curve_split(kf0, kfnew, kf1)
 		kfnew.value[base + 4] = r0y - sy
 	}
 	if (array_length(entries) > 0)
-		kfnew.graph_split_restore = [kf0, kf1, entries]
+		kfnew.graph_split_restore = [entries]
 	return 0
 }
 
 /// Removing a keyframe that split a curve restores the
-/// neighbours' original handles, but only while they are
-/// still its immediate neighbours and their handles still
-/// hold the split-written values; any handle edit since the
-/// insert wins and nothing is restored.
+/// neighbours' original handles, per entry: only while that
+/// handle still holds the split-written value; any handle
+/// edit since the insert wins for that entry and the rest
+/// still restore.
 function graph_curve_split_restore(kf)
 {
 	if (!is_array(kf.graph_split_restore))
 		return 0
-	var data = kf.graph_split_restore;
-	var kf0 = data[0], kf1 = data[1], entries = data[2];
-	if (!instance_exists(kf0) || !instance_exists(kf1) || !instance_exists(kf.timeline))
-		return 0
-	var list = kf.timeline.keyframe_list;
-	var index = ds_list_find_index(list, kf);
-	if (index <= 0 || index >= ds_list_size(list) - 1)
-		return 0
-	if (list[|index - 1] != kf0 || list[|index + 1] != kf1)
-		return 0
+	var entries = kf.graph_split_restore[0];
 	for (var i = 0; i < array_length(entries); i++)
 	{
 		var entry = entries[i];
-		if (!is_real(entry[0].value[entry[1]]) || abs(entry[0].value[entry[1]] - entry[3]) > 0.000001)
-			return 0
+		if (instance_exists(entry[0]) && is_real(entry[0].value[entry[1]]) && abs(entry[0].value[entry[1]] - entry[3]) <= 0.000001)
+			entry[0].value[entry[1]] = entry[2]
 	}
-	for (var i = 0; i < array_length(entries); i++)
-		entries[i][0].value[entries[i][1]] = entries[i][2]
 	return 0
 }
 
@@ -671,7 +697,7 @@ function graph_curve_merge_channel(timeline, carrier, original, channel)
 /// CppGen typing simple (no nested arrays).
 function graph_curve_snapshot(timeline)
 {
-	var snap = ds_list_create();
+	var graphsnap = ds_list_create();
 	for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
 	{
 		var kf = timeline.keyframe_list[|k];
@@ -680,12 +706,12 @@ function graph_curve_snapshot(timeline)
 		ds_list_add(entry, kf.selected ? 1 : 0)
 		for (var v = 0; v < e_value.amount; v++)
 			ds_list_add(entry, kf.value[v])
-		ds_list_add(snap, entry)
+		ds_list_add(graphsnap, entry)
 	}
-	return snap
+	return graphsnap
 }
 
-function graph_curve_snapshot_restore(timeline, snap)
+function graph_curve_snapshot_restore(timeline, graphsnap)
 {
 	while (ds_list_size(timeline.keyframe_list) > 0)
 	{
@@ -696,9 +722,9 @@ function graph_curve_snapshot_restore(timeline, snap)
 	}
 	timeline.keyframe_select = null
 	timeline.keyframe_select_amount = 0
-	for (var k = 0; k < ds_list_size(snap); k++)
+	for (var k = 0; k < ds_list_size(graphsnap); k++)
 	{
-		var entry = snap[|k];
+		var entry = graphsnap[|k];
 		var kf = new_obj(obj_keyframe);
 		kf.position = entry[|0]
 		kf.selected = (entry[|1] > 0)
@@ -737,10 +763,7 @@ function graph_curve_split_restore_channels(kf, affected)
 {
 	if (!is_array(kf.graph_split_restore))
 		return 0
-	var data = kf.graph_split_restore;
-	var kf0 = data[0], kf1 = data[1], entries = data[2];
-	if (!instance_exists(kf0) || !instance_exists(kf1))
-		return 0
+	var entries = kf.graph_split_restore[0];
 	var kept = [];
 	for (var i = 0; i < array_length(entries); i++)
 	{
@@ -748,16 +771,16 @@ function graph_curve_split_restore_channels(kf, affected)
 		var channel = (entry[1] - e_value.GRAPH_POS_X_MODE) div 5;
 		if (channel >= 0 && channel < 12 && affected[channel])
 			kept[array_length(kept)] = entry
-		else
+		else if (instance_exists(entry[0]))
 			entry[0].value[entry[1]] = entry[2]
 	}
 	for (var c = 0; c < 12; c++)
 	{
-		if (!affected[c] && graph_curve_is_custom(kf, c))
+		if (!affected[c] && graph_curve_mode(kf, c) != 0)
 			kf.value[graph_curve_keyed_vid(c)] = 0
 	}
 	if (array_length(kept) > 0)
-		kf.graph_split_restore = [kf0, kf1, kept]
+		kf.graph_split_restore = [kept]
 	else
 		kf.graph_split_restore = null
 	return 0
@@ -795,27 +818,31 @@ function graph_curve_prune_redundant(timeline, kf, affected)
 		var prevkf = null, nextkf = null;
 		for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
 		{
-			var other = timeline.keyframe_list[|k];
-			if (other = kf || !graph_curve_is_keyed(other, c) || !is_real(other.value[vid]))
+			var otherkf = timeline.keyframe_list[|k];
+			if (otherkf = kf || !graph_curve_is_keyed(otherkf, c) || !is_real(otherkf.value[vid]))
 				continue
-			if (other.position < kf.position)
-				prevkf = other
-			else if (other.position > kf.position && nextkf = null)
-				nextkf = other
+			if (otherkf.position < kf.position)
+				prevkf = otherkf
+			else if (otherkf.position > kf.position && nextkf = null)
+				nextkf = otherkf
 		}
-		var expected = null;
-		if (prevkf != null && nextkf != null)
-		{
-			var t = (kf.position - prevkf.position) / max(1, nextkf.position - prevkf.position);
-			if (graph_curve_is_custom(prevkf, c))
-				expected = graph_curve_eval_segment(prevkf, nextkf, vid, t)
-			else
-				expected = tl_value_interpolate(vid, graph_curve_progress(prevkf, c, t), prevkf.value[vid], nextkf.value[vid])
-		}
-		else if (prevkf != null)
-			expected = prevkf.value[vid]
-		else if (nextkf != null)
-			expected = nextkf.value[vid]
+		// Only prune when the merged segment really is the
+		// same shape as the two halves: both neighbours must
+		// exist, prev must be stock mode, and this keyframe's
+		// transition+ease must equal prev's. Otherwise the
+		// value can sit on the merged curve while the second
+		// half's easing (or an overshoot after the last key)
+		// would be lost by unkeying.
+		if (prevkf = null || nextkf = null || graph_curve_mode(prevkf, c) != 0)
+			continue
+		if (kf.value[e_value.TRANSITION] != prevkf.value[e_value.TRANSITION] ||
+			kf.value[e_value.EASE_IN_X] != prevkf.value[e_value.EASE_IN_X] ||
+			kf.value[e_value.EASE_IN_Y] != prevkf.value[e_value.EASE_IN_Y] ||
+			kf.value[e_value.EASE_OUT_X] != prevkf.value[e_value.EASE_OUT_X] ||
+			kf.value[e_value.EASE_OUT_Y] != prevkf.value[e_value.EASE_OUT_Y])
+			continue
+		var t = (kf.position - prevkf.position) / max(1, nextkf.position - prevkf.position);
+		var expected = tl_value_interpolate(vid, graph_curve_progress(prevkf, c, t), prevkf.value[vid], nextkf.value[vid]);
 		if (expected != null && abs(val - expected) <= 0.0001 + abs(expected) * 0.000001)
 		{
 			var keyedvid = graph_curve_keyed_vid(c);
@@ -887,8 +914,8 @@ function graph_curve_bake_value(timeline, vid, frame)
 		var t = (frame - prevkf.position) / max(1, nextkf.position - prevkf.position);
 		return tl_value_interpolate(vid, graph_curve_progress(prevkf, -1, t), prevkf.value[vid], nextkf.value[vid])
 	}
-	if (prevkf != null && prevkf.value[vid] != null)
-		return prevkf.value[vid]
+	if (prevkf != null)
+		return prevkf.value[vid] // even when null: stock holds it, do not pin nextkf's value backwards
 	if (nextkf != null && nextkf.value[vid] != null)
 		return nextkf.value[vid]
 	return timeline.value_default[vid]
@@ -935,6 +962,36 @@ function graph_curve_bake_clear(kf)
 	return 0
 }
 
+/// Neighbour keyframe just outside a partial bake range:
+/// only the side facing the range is made stock-linear.
+/// The outside segment keeps its curve: prevkf keeps its
+/// left handles, nextkf keeps mode/transition/right handles
+/// and its stock TRANSITION (which governs nextkf onward).
+function graph_curve_bake_clear_neighbour(kf, isprev)
+{
+	for (var c = 0; c < 12; c++)
+	{
+		var base = graph_curve_base(c);
+		if (isprev)
+		{
+			kf.value[base] = 0
+			kf.value[base + 1] = 0
+			kf.value[base + 2] = 0
+			kf.value[graph_curve_transition_vid(c)] = ""
+		}
+		else
+		{
+			kf.value[base + 3] = 0
+			kf.value[base + 4] = 0
+		}
+		kf.value[graph_curve_keyed_vid(c)] = 1
+	}
+	if (isprev)
+		kf.value[e_value.TRANSITION] = "linear"
+	kf.graph_split_restore = null
+	return 0
+}
+
 /// Bake one timeline: sample ALL 12 transform channels
 /// (Position/Rotation/Scale/Bend X/Y/Z, never just the
 /// selected channel or keyframes) on the Range/Step grid
@@ -951,10 +1008,26 @@ function graph_curve_bake_clear(kf)
 /// the same in stock. Returns frames baked.
 function graph_curve_bake_timeline(timeline, startframe, endframe, step)
 {
+	// Neighbours just outside the range first: the crossing
+	// segments are sampled on the same step grid, not just
+	// linearised, so a partial bake keeps their shape.
+	var prevkf = null, nextkf = null;
+	for (var k0 = 0; k0 < ds_list_size(timeline.keyframe_list); k0++)
+	{
+		var kf0 = timeline.keyframe_list[|k0];
+		if (kf0.position < startframe)
+			prevkf = kf0
+		else if (kf0.position > endframe && nextkf = null)
+			nextkf = kf0
+	}
+	var gridstart = (prevkf != null) ? prevkf.position : startframe;
+	var gridend = (nextkf != null) ? nextkf.position : endframe;
 	// Sample phase: ds_lists, no nested arrays (CppGen)
 	var frames = ds_list_create();
-	for (var f = startframe; f <= endframe; f += step)
+	for (var f = gridstart; f <= gridend; f += step)
 		ds_list_add(frames, f)
+	if (ds_list_find_index(frames, startframe) < 0)
+		ds_list_add(frames, startframe)
 	if (ds_list_find_index(frames, endframe) < 0)
 		ds_list_add(frames, endframe)
 	for (var k = 0; k < ds_list_size(timeline.keyframe_list); k++)
@@ -972,16 +1045,6 @@ function graph_curve_bake_timeline(timeline, startframe, endframe, step)
 		for (var v = 0; v < e_value.amount; v++)
 			ds_list_add(sample, graph_curve_bake_value(timeline, v, frames[|i]))
 		ds_list_add(samples, sample)
-	}
-	// Neighbour keyframes just outside the range, sampled too
-	var prevkf = null, nextkf = null;
-	for (var k2 = 0; k2 < ds_list_size(timeline.keyframe_list); k2++)
-	{
-		var kf2 = timeline.keyframe_list[|k2];
-		if (kf2.position < startframe)
-			prevkf = kf2
-		else if (kf2.position > endframe && nextkf = null)
-			nextkf = kf2
 	}
 	var prevvals = ds_list_create();
 	var nextvals = ds_list_create();
@@ -1020,8 +1083,7 @@ function graph_curve_bake_timeline(timeline, startframe, endframe, step)
 			kf.value = array_create(e_value.amount, null)
 			for (var v2 = 0; v2 < e_value.amount; v2++)
 				kf.value[v2] = sample2[|v2 + 1]
-			if (kf.value[e_value.SOUND_OBJ] != null)
-				kf.value[e_value.SOUND_OBJ].count++
+			kf.value[e_value.SOUND_OBJ] = null // a baked key must not replay the neighbour's sound
 			ds_list_add(timeline.keyframe_list, kf)
 		}
 		else
@@ -1034,19 +1096,20 @@ function graph_curve_bake_timeline(timeline, startframe, endframe, step)
 				kf.value[vid3] = sample2[|vid3 + 1]
 			}
 		}
-		graph_curve_bake_clear(kf)
+		if (kf != prevkf && kf != nextkf)
+			graph_curve_bake_clear(kf)
 	}
 	if (prevkf != null)
 	{
 		for (var c4 = 0; c4 < 12; c4++)
 			prevkf.value[graph_curve_vid(c4)] = prevvals[|c4]
-		graph_curve_bake_clear(prevkf)
+		graph_curve_bake_clear_neighbour(prevkf, true)
 	}
 	if (nextkf != null)
 	{
 		for (var c5 = 0; c5 < 12; c5++)
 			nextkf.value[graph_curve_vid(c5)] = nextvals[|c5]
-		graph_curve_bake_clear(nextkf)
+		graph_curve_bake_clear_neighbour(nextkf, false)
 	}
 	graph_curve_sort_keyframes(timeline)
 	var baked = ds_list_size(samples);
@@ -1078,6 +1141,9 @@ function graph_curve_bake(startframe, endframe, step, selectedonly = false)
 {
 	startframe = max(0, round(startframe))
 	endframe = max(startframe, round(endframe))
+	if (app.timeline_length > 0)
+		endframe = min(endframe, app.timeline_length)
+	startframe = min(startframe, endframe)
 	step = clamp(round(step), 1, 10000)
 	if ((endframe - startframe) div step + 1 > 5000)
 		return -1

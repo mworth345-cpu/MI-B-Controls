@@ -2,6 +2,7 @@
 
 function action_tl_keyframes_create()
 {
+	scene_edit_invalidate() // undo/redo too: motion path + playback cache
 	if (history_undo)
 	{
 		with (history_data)

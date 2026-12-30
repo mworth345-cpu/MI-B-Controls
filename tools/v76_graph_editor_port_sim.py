@@ -91,11 +91,11 @@ check('rows keyframes swapped only', tab.count('!timeline_graph_show && t < ds_l
 check('frame bar reserves icons', 'dx < barw - 150' in tab and 'mouse_x >= barx + barw - 140' in tab)
 check('four categories', all(k in gml for k in ['timelinegraphposition','timelinegraphrotation','timelinegraphscale','timelinegraphbend']))
 check('category bases', all(k in gml for k in ['e_value.POS_X','e_value.ROT_X','e_value.SCA_X','e_value.BEND_ANGLE_X']))
-check('eye right side rows', 'chanx + chanw - 24' in gml and 'icons.VISIBLE_SMALL' in gml and 'icons.HIDDEN_SMALL' in gml)
+check('eye right side rows', 'chanx + chanw - ui_px(24)' in gml and 'icons.VISIBLE_SMALL' in gml and 'icons.HIDDEN_SMALL' in gml)
 check('dropdown chevrons', 'CHEVRON_DOWN_TINY' in gml and 'CHEVRON_RIGHT_TINY' in gml)
 check('normalize shared default', 'timeline_graph_normalize = false' in startup)
-check('handles seed per channel', 'graph_curve_seed(grabkf, grabkf2, grabvid)' in gml and 'EASE_IN_X] =' not in gml)
-check('no ui_px (stock)', 'ui_px' not in gml)
+check('handles seed per channel', 'graph_curve_seed(timeline_graph_drag_kf, timeline_graph_drag_kf2, timeline_graph_drag_vid)' in gml and 'EASE_IN_X] =' not in gml)
+check('ui_px spacing (scale-safe)', 'ui_px(24)' in gml and 'iconstep' in gml)
 check('yyp registered', 'tab_timeline_graph/tab_timeline_graph.yy' in yyp and 'action_graph_kf_edit/action_graph_kf_edit.yy' in yyp and 'graph_curve_eval/graph_curve_eval.yy' in yyp)
 for key in ['graph','graphposition','graphrotation','graphscale','graphbend','graphnormalizetip']:
     check('lang '+key, f'"{key}":' in lang)
@@ -119,7 +119,7 @@ check('pin keeps curve', '|| cpinned' in gml)
 check('default list/plot layout passed', 'function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, plotx, ploty, plotw, ploth, itemh)' in gml and 'min(282' not in gml and 'graphfull' in tab)
 check('previous icon toolbar', all(k in gml for k in ['timelinegraphbaketip','icons.EASE_IN_OUT','icons.EASE_CUSTOM','icons.MAXIMIZE','icons.EXTERNAL']) and 'toolkeys' not in gml and 'toolwidths' not in gml)
 check('icon toolbar order', gml.index('timelinegraphbaketip') < gml.index('EASE_IN_OUT') < gml.index('EASE_CUSTOM') < gml.index('MAXIMIZE') < gml.index('EXTERNAL'))
-check('icons in default frame bar', 'barx + barw - 130' in gml and 'bary + 4' in gml)
+check('icons in default frame bar', 'barx + barw - iconstep * 5' in gml and 'bary + 4' in gml)
 check('pop expands default layout', 'timeline_graph_fullscreen = !timeline_graph_fullscreen' in gml and 'timeline_graph_fullscreen = false' in startup and 'listw = 0' in tab and 'barx = content_x' in tab and 'tlx = content_x' in tab)
 check('category chevron, square channel only', 'if (row[0] = 1)' in gml and 'else if (row[0] = 2)' in gml)
 # HCl behaviour: only tl_edit (the selected object) enters the
@@ -129,7 +129,7 @@ check('graph objects selected only', 'var graphobjects = instance_exists(tl_edit
 check('selected object forced open+visible', 'var oopen = true;' in gml and 'var ovis = true;' in gml)
 check('selected object no chevron', 'var rselobj = (row[0] = 0);' in gml and 'timeline_graph_object_open' not in gml)
 check('selected object no eye', 'if (!rselobj && draw_button_icon("timelinegrapheye"' in gml and 'timeline_graph_object_visible' not in gml)
-check('selected object label no toggle', 'if (row[0] = 0)\n\t\t\t\t\taction_tl_select_single(rtl)' in gml and 'var labelx = indentx + (rselobj ? 24 : 16);' in gml)
+check('selected object label no toggle', 'if (row[0] = 0)\n\t\t\t\t\taction_tl_select_single(rtl)' in gml and 'var labelx = indentx + (rselobj ? 24 : ui_px(16));' in gml)
 check('pin cannot restore other object', 'var graphobjects = instance_exists(tl_edit) ? [tl_edit] : [];' in gml and 'while its category is collapsed or hidden' in lang)
 check('channel selection scoped to selected object', 'var anychansel = false;' in gml and 'ds_map_size(timeline_graph_channel_selected) > 0' not in gml)
 check('default theme colours', all(c in gml for c in ['c_level_middle','c_border','c_accent_overlay','c_text_main','c_text_secondary']) and 'c_level_bottom' not in gml)
@@ -137,7 +137,7 @@ check('no hcl replica palette', 'make_color_rgb(5, 6, 7)' not in gml and 'make_c
 check('default row height', 'var rowh = itemh' in gml)
 check('no custom channels header/ruler', 'timelinegraphchannels' not in gml and 'spr_marker_playback' not in gml)
 check('selected object name accent colour', 'rselobj ? c_accent : (rvis ? gtext : gdim)' in gml)
-check('selected object hierarchy icon left of name with gap', 'draw_image(spr_icons, icons.HIERARCHY_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)' in gml and 'icons.LIST_BULLETED_SMALL' not in gml and 'var labelx = indentx + (rselobj ? 24 : 16);' in gml and 'app_mouse_box(clickx, ry, clickw, rowh, "place")' in gml)
+check('selected object hierarchy icon left of name with gap', 'draw_image(spr_icons, icons.HIERARCHY_SMALL, indentx + 8, ry + rowh / 2, 1, 1, c_accent, 1)' in gml and 'icons.LIST_BULLETED_SMALL' not in gml and 'var labelx = indentx + (rselobj ? 24 : ui_px(16));' in gml and 'app_mouse_box(clickx, ry, clickw, rowh, "place")' in gml)
 check('value numbers left overlay', 'vallabels[array_length(vallabels)]' in gml and 'draw_label(vtext, plotx + 5' in gml)
 check('value grid labels', 'vstep' in gml and 'ceil(vmin / vstep)' in gml)
 check('grid lines faint', 'ggrid, .16' in gml and gml.count('ggrid, .26')==2 and 'ggrid, .8' not in gml and 'ggrid, .45' not in gml)
@@ -202,7 +202,7 @@ check('auto slope clamped', auto_slope(1,10)==3 and auto_slope(2,2)==2)
 check('evaluator shared graph+anim', 'graph_curve_eval_handles(prevkf, kf, vid, tt, seghh)' in gml and 'return graph_curve_eval_handles(kf0, kf1, vid, t, graph_curve_handles(kf0, kf1, vid))' in curve and 'graph_curve_eval_segment(keyframe_current, keyframe_next, vid, keyframe_progress)' in ease_gml)
 check('inherit fallback stock', 'keyframe_progress_ease' in ease_gml and 'graph_curve_is_custom(keyframe_current, graphchannel)' in ease_gml)
 check('flat early-return bypassed for custom', ease_gml.index('graph_curve_is_custom') < ease_gml.index('oldval = curval'))
-check('seed only one channel', 'kf0.value[base] = 1' in curve and curve.count('TRANSITION] =')==1 and 'kf.value[e_value.TRANSITION] = "linear"' in curve)
+check('seed only one channel', 'kf0.value[base] = 1' in curve and curve.count('TRANSITION] =')==2 and 'kf.value[e_value.TRANSITION] = "linear"' in curve)
 check('auto selected channel only', 'abase = graph_curve_base(channels[aci][1] * 3 + channels[aci][2])' in gml)
 check('undo spans both segment ends', 'gidx2, gbase + 3' in gml and 'entry[0] < ds_list_size' in (root/'GmProject/scripts/action_graph_kf_edit/action_graph_kf_edit.gml').read_text())
 
@@ -241,7 +241,7 @@ check('double split preserves shape', split_shape_ok(0,20,0,sv,(rh[0],rh[1],lh[0
 check('split value on curve', abs(split_seg(0,40,0,80,6,0,-6,-80,17)[1]-eval_seg(0,40,0,80,6,0,-6,-80,17/40))<1e-4)
 # Source wiring: split only on user insert paths, restore on destroy
 add_gml=(root/'GmProject/scripts/tl_keyframe_add/tl_keyframe_add.gml').read_text()
-check('split opt-in arg', 'splitcurve = false' in add_gml and 'graph_curve_split(splitkf0, kf, splitkf1)' in add_gml)
+check('split opt-in arg', 'splitcurve = false' in add_gml and 'graph_curve_split(id, kf)' in add_gml)
 for f in ['action_tl_keyframe_create','action_tl_keyframes_create','tl_value_set_start','tl_value_set']:
     src=(root/f'GmProject/scripts/{f}/{f}.gml').read_text()
     check('split wired '+f, 'null, true)' in src)
@@ -249,7 +249,7 @@ for f in ['tl_keyframes_paste','history_restore_keyframes','action_tl_keyframes_
     src=(root/f'GmProject/scripts/{f}/{f}.gml').read_text()
     check('split not in '+f, 'null, true)' not in src)
 check('split resets stale graph data', 'kfnew.value[cbase] = 0' in curve and 'kfnew.value[base] = 1' in curve)
-check('split restore guard', 'graph_curve_split_restore(id)' in (root/'GmProject/scripts/keyframe_event_destroy/keyframe_event_destroy.gml').read_text() and 'abs(entry[0].value[entry[1]] - entry[3])' in curve and 'list[|index - 1] != kf0' in curve)
+check('split restore guard', 'graph_curve_split_restore(id)' in (root/'GmProject/scripts/keyframe_event_destroy/keyframe_event_destroy.gml').read_text() and 'abs(entry[0].value[entry[1]] - entry[3])' in curve)
 check('split brace balance', curve.count('{')==curve.count('}') and add_gml.count('{')==add_gml.count('}'))
 # ---- Clip: curve must not paint past the timeline ----
 # Overshoot/pan can put curve, handle and point pixels outside
@@ -567,7 +567,7 @@ for _ in range(50): sc,_=alt_wheel(sc,0,-1,.5)
 check('alt wheel scale clamps tall', sc==.05)
 for _ in range(100): sc,_=alt_wheel(sc,0,1,.5)
 check('alt wheel scale clamps short', sc==20)
-check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))' in gml and gml.count('keyboard_check(vk_shift)')==0 and 'bakestepdelta' not in gml)
+check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))' in gml and gml.count('keyboard_check(vk_shift)')==1 and 'bakestepdelta' not in gml)
 check('ctrl wheel still zooms frames', 'if (keyboard_check(vk_control))' in gml and 'timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)' in gml and gml.index('if (keyboard_check(vk_control))') < gml.index('else if (keyboard_check(vk_alt)'))
 check('alt wheel help text', 'Alt+wheel scales the Y axis' in lang and 'Shift+wheel scales the Y axis' not in lang and 'Ctrl+wheel zooms frames' in lang)
 # Alt broken in v42 (Brooks): Windows Alt arrives via native
@@ -987,7 +987,7 @@ check('thickness wired curves only', 'var graphthick = clamp(round(setting_graph
 check('thick clipped line', 'function graph_draw_line_clipped(x1, y1, x2, y2, rx, ry, rw, rh, color, alpha, width = 1)' in curve and 'draw_line_width_color(lx1, ly1, lx2, ly2, width, color, color)' in curve and 'draw_set_alpha(prevalpha)' in curve)
 check('live drag updates pose', 'if (setting_graph_live_curve)' in gml and gml.count('tl_update_matrix()')>=3)
 check('release applies pose live off', 'Release applies the pose either way' in gml and gml.index('Release applies the pose either way') < gml.index('timeline_graph_drag_kf = null', gml.index('Release applies the pose either way')))
-check('auto + undo pose updates', 'render_samples = -1\n\t\ttl_update_matrix()' in gml and action_graph.count('tl_update_matrix()')==2)
+check('auto + undo pose updates', 'autochanged' in gml and 'render_samples = -1' in gml and action_graph.count('tl_update_matrix()')==2)
 for name,src in [('prog',prog),('act_live',act_live),('act_res',act_res),('act_thick',act_thick),('gml',gml),('curve',curve)]:
     check(name+' brace balance graph prefs', src.count('{')==src.count('}'))
 
@@ -1041,7 +1041,7 @@ check('bake all 12 channels', 'for (var c = 0; c < 12; c++)' in curve and 'ALL 1
 check('bake affected timelines only', 'function graph_curve_bake_affected(timeline)' in curve and 'graph_curve_mode(kf, c) != 0 || !graph_curve_is_keyed(kf, c)' in curve and 'app.project_timeline_list' in curve)
 check('bake sample before apply', curve.index('Sample phase') < curve.index('Apply phase') and 'graph_curve_bake_value(timeline, v, frames[|i])' in curve)
 check('bake stock linear + clear graph', 'kf.value[e_value.TRANSITION] = "linear"' in curve and 'function graph_curve_bake_clear(kf)' in curve and 'kf.value[graph_curve_keyed_vid(c)] = 1' in curve)
-check('bake neighbours fixed', 'prevkf' in curve.split('function graph_curve_bake_timeline')[1] and 'graph_curve_bake_clear(prevkf)' in curve and 'graph_curve_bake_clear(nextkf)' in curve)
+check('bake neighbours fixed', 'prevkf' in curve.split('function graph_curve_bake_timeline')[1] and 'graph_curve_bake_clear_neighbour(prevkf, true)' in curve and 'graph_curve_bake_clear_neighbour(nextkf, false)' in curve)
 check('bake cap 5000', 'if ((endframe - startframe) div step + 1 > 5000)' in curve and 'return -1' in curve)
 check('bake one undo entry', 'function action_graph_bake(beforesnaps = -1, aftersnaps = -1)' in bake_src and 'hist.graph_bake_before = beforesnaps' in bake_src and 'graph_curve_snapshot_restore(tl, entry[|1])' in bake_src)
 check('bake yyp registered', 'action_graph_bake/action_graph_bake.yy' in yyp)
@@ -1057,7 +1057,7 @@ check('bake toasts', 'timelinegraphbakedone' in gml and 'timelinegraphbakenothin
 # Start/End (-1 = all)/Step stock draggers (drag + type),
 # grey border instead of white highlight, green Bake button
 check('bake ui reuses dragger', 'draw_dragger(bakelabels[br]' in gml and 'action_graph_bake_range' in gml and 'timeline_graph_bake_tbx[br]' in gml)
-check('bake ui labels reused', all(k in gml for k in ['frameeditorbaketransformstart','frameeditorbaketransformend','frameeditorbaketransformstep']))
+check('bake ui labels reused', all(k in gml for k in ['timelinegraphbakestart','timelinegraphbakeend','timelinegraphbakestep']) and 'frameeditorbaketransformstart' not in gml)
 check('bake ui no steppers', 'bakestepdelta' not in gml and 'bakerowlabel' not in gml)
 check('bake ui grey border', 'draw_box(bakepanelx, bakepanely, bakepanelw, bakepanelh, true, c_overlay, a_overlay)' in gml)
 check('bake ui primary button', 'draw_button_label("timelinegraphbakebutton"' in gml and 'e_button.PRIMARY' in gml.split('Bake dropdown, same look')[1])
@@ -1119,6 +1119,38 @@ check('bake in main graph toolbar', 'timelinegraphbaketip' in gml and 'graph_cur
 for n in ['tab_timeline_graph','graph_curve_eval','action_graph_kf_edit','action_graph_snapshot_edit','action_graph_bake','action_setting_graph_live_curve','action_setting_graph_curve_resolution','action_setting_graph_curve_thickness']:
     check('main yyp '+n, f'{n}/{n}.yy' in yyp and (root/f'GmProject/scripts/{n}/{n}.gml').exists())
 
+
+# ---- v80 audit regressions ----
+import re as _re
+scripts={d.name for d in (root/'GmProject/scripts').iterdir() if d.is_dir()}
+collide=[]
+for f in (root/'GmProject/scripts').glob('*graph*/*.gml'):
+    t=f.read_text()
+    names=set(_re.findall(r'var\s+([a-zA-Z_][a-zA-Z0-9_]*)',t))
+    for params in _re.findall(r'function\s+\w+\(([^)]*)\)',t):
+        names|={x.strip().split('=')[0].strip() for x in params.split(',') if x.strip()}
+    hit=names&scripts
+    if hit: collide.append((f.name,hit))
+check('no graph local collides with script name (snap bug)', not collide)
+check('snapshot uses graphsnap', 'var graphsnap = ds_list_create()' in curve and 'ds_list_add(snap' not in curve)
+vs=(root/'GmProject/scripts/tl_value_set/tl_value_set.gml').read_text()
+check('undo restores before destroying created kf', vs.index('// Restore keyframes FIRST') < vs.index('// Remove keyframes created by the edit'))
+check('redo gate on flag slots not graph show', 'redohasflags' in vs and 'app.timeline_graph_show && history_data.kf_add_amount' not in vs)
+check('absolute write keys unchanged value', '(!add && !mul) ||' in vs)
+check('split keyed neighbours only', 'graph_curve_is_keyed(candkf, channel)' in curve and 'function graph_curve_split(timeline, kfnew)' in curve)
+check('prune same transition only', 'kf.value[e_value.TRANSITION] != prevkf.value[e_value.TRANSITION]' in curve)
+done_gml=(root/'GmProject/scripts/tl_value_set_done/tl_value_set_done.gml').read_text()
+check('no prune on transition/non-transform edit', 'anyaffected' in done_gml)
+check('bake neighbour outside preserved', 'graph_curve_bake_clear_neighbour' in curve and 'gridstart' in curve)
+check('bake end clamped to timeline', 'endframe = min(endframe, app.timeline_length)' in curve)
+check('bake null not pinned backwards', 'do not pin nextkf' in curve)
+check('seamless handles wrap length', curve.count('Seamless-repeat wrap')>=2)
+check('drag busy + freeze range + deferred seed', 'window_busy = "timelinegraphdrag"' in gml and 'timeline_graph_drag_seeded' in gml)
+check('right click selects clicked point', 'rclickkf' in gml)
+check('bake panel clamped', 'bakepanelx = clamp(' in gml and 'bakepanely = clamp(' in gml)
+check('project reset clears graph state', 'ds_map_clear(timeline_graph_channel_selected)' in (root/'GmProject/scripts/project_reset/project_reset.gml').read_text())
+check('delete fallthrough when nothing keyed', 'fall' in (root/'GmProject/scripts/action_tl_keyframes_remove/action_tl_keyframes_remove.gml').read_text())
+check('resplit on delete undo', 'graph_curve_split(id, kf)' in (root/'GmProject/scripts/history_restore_keyframes/history_restore_keyframes.gml').read_text())
 
 print('ALL PASS' if not fails else f'{len(fails)} FAILURES')
 sys.exit(1 if fails else 0)

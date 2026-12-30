@@ -10,6 +10,15 @@ function history_restore_keyframes()
 			var kf = tl_keyframe_add(other.save_kf_pos[k]);
 			for (var v = 0; v < e_value.amount; v++)
 				kf.value[v] = tl_value_find_save_id(v, kf.value[v], other.save_kf_value[k, v])
+			// Undoing a delete of a split keyframe: deleting it
+			// restored the neighbours' original handles, so
+			// re-split the segment or both halves bulge.
+			var resplit = false;
+			for (var c = 0; c < 12; c++)
+				if (graph_curve_mode(kf, c) != 0)
+					resplit = true
+			if (resplit)
+				graph_curve_split(id, kf)
 		}
 	}
 }

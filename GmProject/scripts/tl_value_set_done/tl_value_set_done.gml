@@ -35,6 +35,12 @@ function tl_value_set_done()
 					abs(history_data.kf_set_new_value[k, v] - history_data.kf_set_old_value[k, v]) > snap_min)
 					affected[chan] = true
 			}
+			var anyaffected = false;
+			for (var ca = 0; ca < 12; ca++)
+				if (affected[ca])
+					anyaffected = true
+			if (!anyaffected)
+				continue // transition/non-transform edit: never prune or unkey as a side effect
 			if (kf.created)
 			{
 				graph_curve_split_restore_channels(kf, affected)

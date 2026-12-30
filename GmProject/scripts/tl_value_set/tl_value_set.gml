@@ -10,12 +10,11 @@ function tl_value_set()
 	scene_edit_invalidate() // v74/v75: value edit or undo/redo restore
 	if (history_undo)
 	{
-		// Remove keyframes
-		for (var k = 0; k < history_data.kf_add_amount; k++)
-			with (save_id_find(history_data.kf_add_tl_save_id[k]))
-				with (keyframe_list[|history_data.kf_add_index[k]])
-					instance_destroy()
-		
+		// Restore keyframes FIRST, while the recorded indices
+		// still point at the same keyframes. Destroying the
+		// created keyframe first shifted every later index,
+		// so its pre-edit values (incl. graph keyed flags)
+		// landed on the NEXT keyframe, corrupting/unkeying it.
 		// Restore keyframes
 		for (var k = 0; k < history_data.kf_set_amount; k++)
 		{
@@ -28,6 +27,11 @@ function tl_value_set()
 						value[history_data.value[v]] = tl_value_find_save_id(history_data.value[v], history_data.kf_set_new_value[k, v], history_data.kf_set_old_value[k, v])
 			}
 		}
+		// Remove keyframes created by the edit
+		for (var k = 0; k < history_data.kf_add_amount; k++)
+			with (save_id_find(history_data.kf_add_tl_save_id[k]))
+				with (keyframe_list[|history_data.kf_add_index[k]])
+					instance_destroy()
 	}
 	else if (history_redo)
 	{
@@ -47,7 +51,14 @@ function tl_value_set()
 		// and defaulted every channel keyed again. Re-apply
 		// affected-only, like the original edit did, so redo
 		// does not add keys back onto untouched channels.
-		if (app.timeline_graph_show && history_data.kf_add_amount > 0)
+		var redohasflags = false;
+		for (var v4 = 0; v4 < history_data.par_set_amount; v4++)
+		{
+			for (var c4 = 0; c4 < 12; c4++)
+				if (history_data.value[v4] = graph_curve_keyed_vid(c4))
+					redohasflags = true
+		}
+		if (redohasflags && history_data.kf_add_amount > 0)
 		{
 			for (var k3 = 0; k3 < history_data.kf_set_amount; k3++)
 			{
@@ -180,7 +191,7 @@ function tl_value_set()
 					else if (add)
 						affected = abs(val) > snap_min
 					flagnew[k] = flagold[k]
-					if (affected && is_real(oldval) && is_real(value[vid]) && abs(value[vid] - oldval) > snap_min)
+					if (affected && ((!add && !mul) || (is_real(oldval) && is_real(value[vid]) && abs(value[vid] - oldval) > snap_min)))
 						flagnew[k] = 1
 					value[keyedvid] = flagnew[k]
 				}
