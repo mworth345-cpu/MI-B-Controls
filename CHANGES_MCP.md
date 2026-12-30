@@ -2363,3 +2363,32 @@ Brooks editor check is the finish line, Bake on a copy first.
   GUI-verified; Brooks editor check is the finish line
   (Bake icon same grey as its neighbours, accent when
   its dropdown is open).
+
+## v87 Bake icon resolution matches toolbar neighbours (code only)
+- Brooks 2026-12-31, same screenshot: fix the Bake icon
+  resolution too, it looked chunkier/blurrier than
+  Normalize/Auto/Fit/Pop. Root cause: it was the only
+  hand-drawn icon in the row, a radius-8 triangle fan
+  rasterised at a fractional centre (ui_px(24) is 19 at
+  his 80% UI scale, centre offset 9.5), while the
+  neighbours are native 24x24 spr_icons frames drawn at
+  scale 1 by draw_button_icon.
+- Fix: Bake now draws the stock icons.KEYFRAME_FILLED
+  frame (16x16 glyph, same size as the old diamond)
+  through the identical draw path: draw_image(spr_icons,
+  frame, box centre, 1, 1, colour, alpha). Same native
+  resolution, filtering and size as its neighbours at
+  any UI scale. Design kept: filled keyframe diamond cut
+  by the diagonal alpha-mask line, now with endpoints
+  snapped to whole pixels so the cut stays crisp.
+  v86 alpha behaviour kept (inactive a_text_secondary,
+  hover a_text_main, accent only while dropdown open).
+- Proof: tools/v76_graph_editor_port_sim.py ALL PASS incl.
+  new v87 checks (neighbour draw path, stock sprite same
+  path, centre formula parity, no hand-drawn diamond,
+  cut snapped, spr_icons 24x24, frame exists, size parity
+  at 80%); local CppGen Success, generated code shows
+  draw_image spr_icons KEYFRAME_FILLED at scale 1.
+  Not compiled, not pushed, not GUI-verified; Brooks
+  editor check is the finish line (Bake diamond as crisp
+  as Normalize/Auto/Fit/Pop, cut line clean across it).

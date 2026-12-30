@@ -162,16 +162,22 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// custom diamond brighter than Normalize/Auto/Fit/Pop.
 	var bakeiconalpha = timeline_graph_bake_open ? a_accent : (bakehover ? a_text_main : a_text_secondary);
 	var bakecx = ix + ui_px(24) / 2, bakecy = bary + 4 + ui_px(24) / 2;
-	draw_primitive_begin(pr_trianglefan)
-	draw_vertex_color(bakecx, bakecy - 8, bakeiconcolor, bakeiconalpha)
-	draw_vertex_color(bakecx + 8, bakecy, bakeiconcolor, bakeiconalpha)
-	draw_vertex_color(bakecx, bakecy + 8, bakeiconcolor, bakeiconalpha)
-	draw_vertex_color(bakecx - 8, bakecy, bakeiconcolor, bakeiconalpha)
-	draw_primitive_end()
+	// Stock filled-keyframe sprite through the exact draw
+	// path the Normalize/Auto/Fit/Pop neighbours use
+	// (draw_button_icon: spr_icons frame at box centre,
+	// scale 1), so the diamond has the same native 24x24
+	// resolution and filtering as theirs. The old
+	// hand-drawn triangle fan rasterised at fractional
+	// centre coordinates (ui_px(24) is odd at 80% UI
+	// scale) and looked chunkier/blurrier than the
+	// sprite icons beside it.
+	draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)
 	// Diagonal cut: a thick line in the bar background colour
-	// removes the diamond pixels across it (alpha mask look)
+	// removes the diamond pixels across it (alpha mask look).
+	// Endpoints snapped to whole pixels so the cut stays
+	// crisp instead of smearing across fractional coords.
 	var bakecutcolor = timeline_graph_bake_open ? merge_color(c_level_middle, c_accent_overlay, a_accent_overlay) : c_level_middle;
-	draw_line_width_color(bakecx - 7, bakecy + 5, bakecx + 7, bakecy - 5, 3, bakecutcolor, bakecutcolor)
+	draw_line_width_color(round(bakecx - 7), round(bakecy + 5), round(bakecx + 7), round(bakecy - 5), 3, bakecutcolor, bakecutcolor)
 	if (bakehover && mouse_left_released)
 	{
 		timeline_graph_bake_open = !timeline_graph_bake_open
