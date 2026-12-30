@@ -12,7 +12,19 @@ function project_load_timeline(map)
 		load_id = value_get_string(map[?"id"], save_id)
 		save_id_map[?load_id] = load_id
 		
-		type = ds_list_find_index(tl_type_name_list, value_get_string(map[?"type"]))
+		// v88: format 36 (2.1 pre-release) renamed bodypart
+		// timelines to "model_part"; unknown names used to load
+		// as type -1 and crash later indexing tl_type_name_list
+		// (Hatsune Miku .miobject import, heap corruption).
+		var typestr = value_get_string(map[?"type"]);
+		if (typestr = "model_part")
+			typestr = "bodypart"
+		type = ds_list_find_index(tl_type_name_list, typestr)
+		if (type < 0)
+		{
+			log("Unknown timeline type, loading as folder", typestr)
+			type = e_tl_type.FOLDER
+		}
 		name = value_get_string(map[?"name"], name)
 		
 		temp = value_get_save_id(map[?"temp"], temp)
@@ -20,9 +32,9 @@ function project_load_timeline(map)
 		hide = value_get_real(map[?"hide"], hide)
 		lock = value_get_real(map[?"lock"], lock)
 		ghost = value_get_real(map[?"ghost"], ghost)
-		depth = value_get_real(map[?"depth"], depth)
+		depth = value_get_real(map[?"depth"], value_get_real(map[?"render_depth"], depth))
 		
-		if (type = e_temp_type.BODYPART)
+		if (type = e_temp_type.BODYPART || !is_undefined(map[?"model_part_name"]))
 			model_part_name = value_get_string(map[?"model_part_name"], model_part_name)
 		
 		if (type = e_temp_type.TEXT)

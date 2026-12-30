@@ -2392,3 +2392,28 @@ Brooks editor check is the finish line, Bake on a copy first.
   Not compiled, not pushed, not GUI-verified; Brooks
   editor check is the finish line (Bake diamond as crisp
   as Normalize/Auto/Fit/Pop, cut line clean across it).
+
+## v88 Format 36 .miobject import crash fixed (code only)
+- Brooks 2026-12-31 log: importing IMPORT_HatsuneMiku.miobject
+  (format 36, created_in "2.1 (Pre-release 1)", forced
+  compatibility OK) crashed at 00:24:12, APPCRASH 0xc0000374
+  heap corruption in ntdll. Log ends after load_format 36,
+  save/load folders and the render-settings load_format 34;
+  project backup1 from 00:22:59 survived.
+- Root cause: format 36 renamed bodypart timelines to
+  "model_part" (1 model + 229 model_part in this file).
+  tl_type_name_list has no "model_part", so every part
+  loaded as type -1, model_part_name was never read, and
+  tl_update_type_name indexed tl_type_name_list[|-1].
+- Fix: project_load_timeline aliases model_part to
+  bodypart, reads model_part_name whenever present, and
+  falls back render_depth to depth; unknown timeline /
+  template / resource types now log a warning and load as
+  folder / model / texture instead of type -1, so newer
+  files degrade gracefully under forced compatibility
+  (OK/Cancel behaviour unchanged).
+- Proof: tools/v88_import_format36_sim.py ALL PASS (15
+  checks), v76 port sim ALL PASS, local CppGen Success.
+  Not compiled, not pushed, not GUI-verified; Brooks
+  editor check is the finish line (re-import the Miku
+  .miobject on a copy, parts should appear as bodyparts).

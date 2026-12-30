@@ -23,6 +23,11 @@ function project_load_resource(argument0)
 		}
 		
 		type = ds_list_find_index(res_type_name_list, typestr)
+		if (type < 0) // v88: unknown newer type must not index name lists at -1
+		{
+			log("Unknown resource type, loading as texture", typestr)
+			type = e_res_type.TEXTURE
+		}
 		
 		filename = value_get_string(map[?"filename"], filename)
 		

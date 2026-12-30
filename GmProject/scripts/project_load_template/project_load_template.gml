@@ -14,6 +14,11 @@ function project_load_template(map)
 		save_id_map[?load_id] = load_id
 		
 		type = ds_list_find_index(temp_type_name_list, value_get_string(map[?"type"]))
+		if (type < 0) // v88: unknown newer type must not index name lists at -1
+		{
+			log("Unknown template type, loading as model", value_get_string(map[?"type"]))
+			type = e_temp_type.MODEL
+		}
 		name = value_get_string(map[?"name"], name)
 		
 		if (type = e_temp_type.CHARACTER || type = e_temp_type.SPECIAL_BLOCK || type = e_temp_type.BODYPART)
