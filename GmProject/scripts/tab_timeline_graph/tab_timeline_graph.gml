@@ -1672,23 +1672,39 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	// a_accent while open. Hardcoding alpha 1 made this
 	// custom diamond brighter than Normalize/Auto/Fit/Pop.
 	var bakeiconalpha = timeline_graph_bake_open ? a_accent : (bakehover ? a_text_main : a_text_secondary);
-	var bakecx = ix + iconbox / 2, bakecy = toolbary + iconbox / 2;
+	// Centre snapped to whole pixels (v96): iconbox is
+	// 19 at 80% UI scale, so the unsnapped centre sits on
+	// a half pixel and the native sprite texels land
+	// between screen pixels, softening the diamond.
+	var bakecx = round(ix + iconbox / 2), bakecy = round(toolbary + iconbox / 2);
 	// Stock filled-keyframe sprite through the exact draw
 	// path the Normalize/Auto/Fit/Pop neighbours use
 	// (draw_button_icon: spr_icons frame at box centre,
 	// scale 1), so the diamond has the same native 24x24
-	// resolution and filtering as theirs. The old
-	// hand-drawn triangle fan rasterised at fractional
-	// centre coordinates (iconbox is odd at 80% UI
-	// scale) and looked chunkier/blurrier than the
-	// sprite icons beside it.
+	// resolution and filtering as theirs.
 	draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)
-	// Diagonal cut: a thick line in the plot background colour
-	// removes the diamond pixels across it (alpha mask look).
-	// Endpoints snapped to whole pixels so the cut stays
-	// crisp instead of smearing across fractional coords.
-	var bakecutcolor = timeline_graph_bake_open ? merge_color(c_level_middle, c_accent_overlay, a_accent_overlay) : c_level_middle;
-	draw_line_width_color(round(bakecx - 7), round(bakecy + 5), round(bakecx + 7), round(bakecy - 5), 3, bakecutcolor, bakecutcolor)
+	// Diagonal cut (v96): pixel-stepped whole-pixel
+	// squares, only inside the diamond. The old cut was
+	// one width-3 rotated rectangle in the opaque plot
+	// colour: its diagonal edges anti-aliased into a
+	// soft fringe, its endpoints were rounded separately
+	// from the fractional sprite centre so the line sat
+	// half a pixel off the diamond, and since v94 made
+	// the toolbar transparent its ends painted an opaque
+	// slash over the grid/curves outside the diamond.
+	// Stepped 2x2 squares on the snapped centre have
+	// axis-aligned integer edges (no fringe), stay aligned
+	// with the sprite, and stop at the diamond edge.
+	var bakecutcolor = c_level_middle;
+	if (timeline_graph_bake_open)
+		bakecutcolor = merge_color(c_level_middle, c_accent_overlay, a_accent_overlay)
+	else if (bakehover)
+		bakecutcolor = merge_color(c_level_middle, c_overlay, a_overlay)
+	for (var bakedx = -4; bakedx <= 4; bakedx++)
+	{
+		var bakedy = round(-bakedx * 5 / 7);
+		draw_box(bakecx + bakedx - 1, bakecy + bakedy - 1, 2, 2, false, bakecutcolor, 1)
+	}
 	if (bakehover && mouse_left_released)
 	{
 		timeline_graph_bake_open = !timeline_graph_bake_open

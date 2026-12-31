@@ -1054,7 +1054,7 @@ check('bake cap 5000', 'if ((endframe - startframe) div step + 1 > 5000)' in cur
 check('bake one undo entry', 'function action_graph_bake(beforesnaps = -1, aftersnaps = -1)' in bake_src and 'hist.graph_bake_before = beforesnaps' in bake_src and 'graph_curve_snapshot_restore(tl, entry[|1])' in bake_src)
 check('bake yyp registered', 'action_graph_bake/action_graph_bake.yy' in yyp)
 check('bake icon replaces help', 'icons.HELP_CIRCLE' not in gml and 'timelinegraphhelptip' not in gml and 'timelinegraphbaketip' in gml)
-check('bake icon diamond cut', 'draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)' in gml and 'draw_line_width_color(round(bakecx - 7), round(bakecy + 5), round(bakecx + 7), round(bakecy - 5), 3, bakecutcolor, bakecutcolor)' in gml)
+check('bake icon diamond cut', 'draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)' in gml and 'draw_box(bakecx + bakedx - 1, bakecy + bakedy - 1, 2, 2, false, bakecutcolor, 1)' in gml)  # v96 stepped cut
 check('bake icon accent when open', 'var bakeiconcolor = timeline_graph_bake_open ? c_accent : (bakehover ? c_text_main : c_text_secondary);' in gml)
 check('bake dropdown range step selected toggle', 'timeline_graph_bake_start' in gml and 'timeline_graph_bake_end' in gml and 'timeline_graph_bake_step' in gml and 'graph_curve_bake(timeline_graph_bake_start, bakeendresolved, timeline_graph_bake_step, timeline_graph_bake_selected)' in gml)
 check('bake no remove curves option', 'remove' not in gml.split('Bake dropdown, same look')[1].split('toast_new')[0].lower().replace('no remove-curves option',''))
@@ -1217,9 +1217,9 @@ check('bake brightness equals neighbours every state', _bake_alpha==_neigh_alpha
 # snapped to whole pixels.
 check('neighbours draw spr_icons scale 1 at centre', 'draw_image(sprite, icon, xx + wid/2, yy + hei/2, 1, 1, oniconcolor, oniconalpha)' in _dbi and 'sprite = spr_icons' in _dbi)
 check('bake icon stock sprite same draw path', 'draw_image(spr_icons, icons.KEYFRAME_FILLED, bakecx, bakecy, 1, 1, bakeiconcolor, bakeiconalpha)' in gml)
-check('bake icon centre matches neighbour formula', 'var bakecx = ix + iconbox / 2, bakecy = toolbary + iconbox / 2;' in gml)
+check('bake icon centre snapped whole pixels', 'var bakecx = round(ix + iconbox / 2), bakecy = round(toolbary + iconbox / 2);' in gml)  # v96
 check('bake icon no hand-drawn diamond', 'pr_trianglefan' not in gml and 'draw_vertex_color(bakecx' not in gml)
-check('bake cut snapped whole pixels', 'draw_line_width_color(round(bakecx - 7), round(bakecy + 5), round(bakecx + 7), round(bakecy - 5), 3, bakecutcolor, bakecutcolor)' in gml)
+check('bake cut stepped whole pixels', 'for (var bakedx = -4; bakedx <= 4; bakedx++)' in gml and 'draw_line_width_color(round(bakecx' not in gml)  # v96
 _spr=(root/'GmProject/sprites/spr_icons/spr_icons.yy').read_text()
 check('spr_icons native 24x24', '"width": 24' in _spr and '"height": 24' in _spr)
 _enums=(root/'GmProject/scripts/enums/enums.gml').read_text()

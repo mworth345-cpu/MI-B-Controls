@@ -2667,3 +2667,32 @@ Brooks editor check is the finish line, Bake on a copy first.
   action_tl_frame_transition, behaviour unchanged.
   Local CppGen Success, generated loop verified,
   v90 sim ALL PASS.
+
+## v96 Bake icon crisp cut (code only)
+- Brooks tested test94: Bake icon did not look crisp,
+  especially the line in it. Why: at his 80% UI scale
+  the icon box is 19px, so the diamond centre sat on a
+  half pixel and the native sprite texels landed between
+  screen pixels; the diagonal cut was one width-3 rotated
+  rectangle whose diagonal edges anti-aliased into a soft
+  fringe, its endpoints rounded separately from the
+  fractional centre so the line sat half a pixel off the
+  diamond, and since v94 made the toolbar transparent
+  its opaque ends painted a slash over the grid/curves
+  outside the diamond.
+- Fix: centre snapped to whole pixels; cut redrawn as
+  pixel-stepped 2x2 whole-pixel squares along the same
+  diagonal, only inside the diamond, axis-aligned integer
+  edges with no fringe, aligned with the sprite. Cut
+  colour now also matches the hover overlay, not only
+  the open accent overlay. Design kept (filled keyframe
+  diamond, diagonal cut), colour states dim/hover/accent
+  and floating transparent toolbar unchanged.
+- Proof: tools/v96_bake_icon_crisp_sim.py ALL PASS
+  (pixel maths at 80%/100%, snapped centre, cut steps
+  inside diamond, wiring); v76 (stale cut checks
+  updated) and v94 sims ALL PASS; local CppGen Success,
+  generated stepped loop verified. Not compiled, not
+  pushed, not GUI-verified; Brooks editor check is the
+  finish line (Bake diamond and cut crisp at 80%, no
+  slash over curves, hover/open colours right).
