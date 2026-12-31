@@ -134,6 +134,10 @@ jobs:
           & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc 'mount; ls /c/Dev 2>/dev/null || ls /cygdrive/c/Dev; if [ ! -e /c/Dev ] && [ -e /cygdrive/c/Dev ]; then mkdir -p /c && ln -s /cygdrive/c/Dev /c/Dev; fi; ls /c/Dev'
           # Cached FFmpeg source is headers-only (no Makefile); force full re-download
           Remove-Item -Recurse -Force "$env:DEV_DIR\FFmpeg" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "$env:DEV_DIR\x264" -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force "$env:DEV_DIR\FFmpeg","$env:DEV_DIR\x264" | Out-Null
+          & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc 'set -e; tar -xf /d/a/MI-B-Controls/MI-B-Controls/CppProject/External/Sources/ffmpeg-5.1.10.tar.xz -C /c/Dev/FFmpeg; tar -xf /d/a/MI-B-Controls/MI-B-Controls/CppProject/External/Sources/x264-master-0480cb05.tar.bz2 -C /c/Dev/x264; ls -la /c/Dev/FFmpeg/ffmpeg-5.1.10/Makefile /c/Dev/x264/x264-master/configure'
+          if ($LASTEXITCODE -ne 0) { throw "manual extract failed $LASTEXITCODE" }
           powershell -ExecutionPolicy Bypass -File .\Setup.ps1 FFmpeg x64
           if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 FFmpeg failed $LASTEXITCODE" }
           foreach ($sym in @("ff_h264_decoder","ff_webp_decoder")) {
