@@ -374,11 +374,27 @@ namespace CppProject
 			App->keyWinStateMap[vk_lalt].down = altDown;
 			App->keyWinStateMap[vk_ralt].down = altDown;
 		}
-		if (event->angleDelta().y() < 0)
-			mouseWheel = -1;
-		else if (event->angleDelta().y() > 0)
-			mouseWheel = 1;
-		else
-			mouseWheel = 0;
+		// v97: Brooks diagnostic: Alt+wheel does nothing in
+		// graph AND viewport, while Shift+wheel worked before
+		// the keybind changed. His mouse/Qt path delivers
+		// Alt+wheel as a horizontal delta with vertical 0,
+		// and reading only angleDelta().y() discarded the
+		// notch (and zeroed any pending wheel). Accept a
+		// horizontal-only delta as the same notch: drivers
+		// map wheel-up to left (x<0) and wheel-down to
+		// right (x>0), so invert the x sign to keep
+		// mouseWheel +1 = up, -1 = down. Pixel delta is
+		// the touchpad fallback. Vertical wins when both
+		// are present, so no double notch. A zero-delta
+		// event leaves mouseWheel alone; AppHandler resets
+		// it after each frame.
+		if (event->angleDelta().y() != 0)
+			mouseWheel = (event->angleDelta().y() > 0) ? 1 : -1;
+		else if (event->angleDelta().x() != 0)
+			mouseWheel = (event->angleDelta().x() < 0) ? 1 : -1;
+		else if (event->pixelDelta().y() != 0)
+			mouseWheel = (event->pixelDelta().y() > 0) ? 1 : -1;
+		else if (event->pixelDelta().x() != 0)
+			mouseWheel = (event->pixelDelta().x() < 0) ? 1 : -1;
 	}
 }

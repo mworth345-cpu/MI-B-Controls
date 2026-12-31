@@ -504,17 +504,10 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 	var graphmouseon = content_mouseon;
 	if (mouse_wheel != 0 && graphmouseon && window_busy = "" && !keyboard_check(vk_shift))
 	{
-		if (keyboard_check(vk_control))
-		{
-			var gm = (mouse_wheel = 1 ? .5 : 2);
-			timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)
-			if (timeline_zoom_goal > 1)
-				timeline_zoom_goal = round(timeline_zoom_goal)
-			timeline.hor_scroll.value_goal = min(
-				max((timeline_length * timeline_zoom_goal), (timeline_marker * timeline_zoom_goal)),
-				round(timeline.hor_scroll.value + ((mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom - (mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom_goal) * timeline_zoom_goal))
-		}
-		else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))
+		// v97: Alt checked before Ctrl so AltGr (right
+		// Alt, which also reports Ctrl) stretches Y
+		// instead of zooming frames. Ctrl alone zooms.
+		if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))
 		{
 			// Scale Y around the value under the cursor, so
 			// that value stays under the mouse while the graph
@@ -526,6 +519,16 @@ function tab_timeline_graph(chanx, listy, chanw, listh, barx, bary, barw, barh, 
 			var cursorfrac = clamp((ploty + ploth - mouse_y) / max(1, ploth), 0, 1);
 			timeline_graph_pan_v = clamp((oldscale / newscale) * (timeline_graph_pan_v + cursorfrac - 0.5) - cursorfrac + 0.5, -1, 1)
 			timeline_graph_scale_v = newscale
+		}
+		else if (keyboard_check(vk_control))
+		{
+			var gm = (mouse_wheel = 1 ? .5 : 2);
+			timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)
+			if (timeline_zoom_goal > 1)
+				timeline_zoom_goal = round(timeline_zoom_goal)
+			timeline.hor_scroll.value_goal = min(
+				max((timeline_length * timeline_zoom_goal), (timeline_marker * timeline_zoom_goal)),
+				round(timeline.hor_scroll.value + ((mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom - (mouse_x - plotx + timeline.hor_scroll.value) / timeline_zoom_goal) * timeline_zoom_goal))
 		}
 		else if (mouseinchannels)
 			timeline_graph_chan_scroll_goal = clamp(timeline_graph_chan_scroll_goal + mouse_wheel * 48, 0, 100000)

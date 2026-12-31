@@ -2696,3 +2696,37 @@ Brooks editor check is the finish line, Bake on a copy first.
   pushed, not GUI-verified; Brooks editor check is the
   finish line (Bake diamond and cut crisp at 80%, no
   slash over curves, hover/open colours right).
+
+## v97 Alt+wheel horizontal notch (code only)
+- Brooks diagnostics 2026-12-31: Alt+scroll does
+  nothing in graph AND 3D viewport; Shift+scroll
+  worked in the earlier build and stopped when the
+  keybind changed to Alt. Nothing-at-all (not pan)
+  plus viewport too means the notch never reached
+  the app logic: his mouse/Qt path delivers Alt+wheel
+  as a horizontal delta with vertical 0, and
+  AppWindow::wheelEvent only read angleDelta().y(),
+  discarding it and zeroing any pending wheel.
+- Fix: wheelEvent accepts horizontal-only angle
+  delta as the same notch (wheel-up maps to left
+  x<0, down to right x>0, sign inverted so
+  mouseWheel +1 = up), pixel delta as touchpad
+  fallback, vertical wins when both present (no
+  double notch), zero-delta events no longer clear
+  a pending notch (AppHandler resets per frame).
+  v82 Alt sync + OS poll kept. Graph now checks
+  Alt before Ctrl so AltGr (right Alt reporting
+  Ctrl too) stretches Y instead of zooming frames;
+  Ctrl alone zooms, Shift gate and plain pan kept,
+  viewport plain wheel zoom untouched (Alt+wheel
+  there now zooms like plain, stock behaviour).
+- Proof: tools/v97_alt_wheel_horizontal_sim.py ALL
+  PASS (28 checks: vertical/horizontal/pixel signs,
+  priority/no-double, zero keeps pending, wiring,
+  Alt-before-Ctrl, Shift/plain/viewport kept);
+  v76 (stale Alt/Ctrl order checks updated), v94,
+  v96 sims ALL PASS; local CppGen Success, generated
+  Alt block before Ctrl zoom verified. Not compiled,
+  not pushed, not GUI-verified; Brooks editor check
+  is the finish line (Alt+scroll stretches graph Y,
+  plain/Ctrl scroll unchanged).

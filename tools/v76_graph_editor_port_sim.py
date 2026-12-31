@@ -567,8 +567,8 @@ for _ in range(50): sc,_=alt_wheel(sc,0,-1,.5)
 check('alt wheel scale clamps tall', sc==.05)
 for _ in range(100): sc,_=alt_wheel(sc,0,1,.5)
 check('alt wheel scale clamps short', sc==20)
-check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'else if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))' in gml and 'window_busy = "" && !keyboard_check(vk_shift)' in gml and 'bakestepdelta' not in gml)
-check('ctrl wheel still zooms frames', 'if (keyboard_check(vk_control))' in gml and 'timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)' in gml and gml.index('if (keyboard_check(vk_control))') < gml.index('else if (keyboard_check(vk_alt)'))
+check('alt wheel source', 'timeline_graph_scale_v = clamp' not in gml and 'clamp(oldscale * (mouse_wheel = 1 ? 1.25 : 0.8), 0.05, 20)' in gml and 'if (keyboard_check(vk_alt) || keyboard_check(vk_lalt) || keyboard_check(vk_ralt) || keyboard_check_direct(vk_lalt) || keyboard_check_direct(vk_ralt))' in gml and 'window_busy = "" && !keyboard_check(vk_shift)' in gml and 'bakestepdelta' not in gml)
+check('ctrl wheel still zooms frames', 'else if (keyboard_check(vk_control))' in gml and 'timeline_zoom_goal = clamp(timeline_zoom_goal * gm, 0.25, 32)' in gml and gml.index('if (keyboard_check(vk_alt)') < gml.index('else if (keyboard_check(vk_control))'))  # v97 alt before ctrl (AltGr)
 check('alt wheel help text', 'Alt+wheel scales the Y axis' in lang and 'Shift+wheel scales the Y axis' not in lang and 'Ctrl+wheel zooms frames' in lang)
 # Alt broken in v42 (Brooks): Windows Alt arrives via native
 # scan codes into keyWinStateMap (vk_lalt/vk_ralt), which
