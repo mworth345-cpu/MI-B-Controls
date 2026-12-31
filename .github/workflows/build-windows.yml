@@ -131,7 +131,7 @@ jobs:
           }
           & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed make nasm pkgconf gawk"
           if ($LASTEXITCODE -ne 0) { throw "pacman install failed $LASTEXITCODE" }
-          & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc 'mkdir -p /tmp/mitools; ls /usr/bin/awk* /usr/bin/make*; for t in make awk gawk sed grep sort install cp mv rm mkdir cat; do cp -f /usr/bin/$t.exe /tmp/mitools/$t.exe 2>/dev/null || cp -f /usr/bin/$t /tmp/mitools/$t; done; ls -la /tmp/mitools; PATH=/tmp/mitools:$PATH which -a make awk; mount; ls /c/Dev 2>/dev/null || ls /cygdrive/c/Dev; if [ ! -e /c/Dev ] && [ -e /cygdrive/c/Dev ]; then mkdir -p /c && ln -s /cygdrive/c/Dev /c/Dev; fi; ls /c/Dev'
+          & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc 'mkdir -p /tmp/mitools; ls /usr/bin/awk* /usr/bin/make*; for t in make awk gawk; do cp -f /usr/bin/$t.exe /tmp/mitools/$t.exe 2>/dev/null || cp -f /usr/bin/$t /tmp/mitools/$t; done; ls -la /tmp/mitools; PATH=/tmp/mitools:$PATH which -a make awk; mount; ls /c/Dev 2>/dev/null || ls /cygdrive/c/Dev; if [ ! -e /c/Dev ] && [ -e /cygdrive/c/Dev ]; then mkdir -p /c && ln -s /cygdrive/c/Dev /c/Dev; fi; ls /c/Dev'
           # Cached FFmpeg source is headers-only (no Makefile); force full re-download
           Remove-Item -Recurse -Force "$env:DEV_DIR\FFmpeg" -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "$env:DEV_DIR\x264" -ErrorAction SilentlyContinue
