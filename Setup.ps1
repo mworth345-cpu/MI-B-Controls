@@ -366,8 +366,8 @@ done
 
     $x264Command = (@'
 CC=cl ../configure --prefix="$PWD/../{0}" --enable-static --disable-cli
-make -j{1}
-make install
+/usr/bin/make -j{1}
+/usr/bin/make install
 '@) -f "install${architectureSuffix}", $jobs
     Invoke-MsysBash -WorkingDirectory $x264BuildDirectory -Command $x264Command
     
@@ -406,8 +406,8 @@ export PKG_CONFIG_PATH="$PWD/../../../x264/x264-master/{0}/lib/pkgconfig"
 ls -la ../Makefile || echo MAKEFILE_MISSING_AFTER_CONFIGURE
 test -f ../Makefile || tar -xf /d/a/MI-B-Controls/MI-B-Controls/CppProject/External/Sources/ffmpeg-5.1.10.tar.xz -C /c/Dev/FFmpeg ffmpeg-5.1.10/Makefile
 ls -la ../Makefile
-make -j{3}
-make -j1 install
+/usr/bin/make -j{3}
+/usr/bin/make -j1 install
 '@) -f "install${architectureSuffix}", "install${architectureSuffix}", $ffmpegArchitecture, $jobs
     Invoke-MsysBash -WorkingDirectory $ffmpegBuildDirectory -Command $ffmpegCommand
 
