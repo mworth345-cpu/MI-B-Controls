@@ -131,6 +131,8 @@ jobs:
           }
           & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed make nasm pkgconf"
           if ($LASTEXITCODE -ne 0) { throw "pacman install failed $LASTEXITCODE" }
+          # Cached FFmpeg source is headers-only (no Makefile); force full re-download
+          Remove-Item -Recurse -Force "$env:DEV_DIR\FFmpeg" -ErrorAction SilentlyContinue
           powershell -ExecutionPolicy Bypass -File .\Setup.ps1 FFmpeg x64
           if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 FFmpeg failed $LASTEXITCODE" }
           foreach ($sym in @("ff_h264_decoder","ff_webp_decoder")) {
