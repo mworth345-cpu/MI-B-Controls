@@ -403,6 +403,9 @@ export PKG_CONFIG_PATH="$PWD/../../../x264/x264-master/{0}/lib/pkgconfig"
 --enable-gpl \
 --extra-ldflags="-LIBPATH:../../../x264/x264-master/{0}/lib" \
 --extra-cflags="-I../../../x264/x264-master/{0}/include"
+ls -la ../Makefile || echo MAKEFILE_MISSING_AFTER_CONFIGURE
+test -f ../Makefile || tar -xf /d/a/MI-B-Controls/MI-B-Controls/CppProject/External/Sources/ffmpeg-5.1.10.tar.xz -C /c/Dev/FFmpeg ffmpeg-5.1.10/Makefile
+ls -la ../Makefile
 make -j{3}
 make -j1 install
 '@) -f "install${architectureSuffix}", "install${architectureSuffix}", $ffmpegArchitecture, $jobs
