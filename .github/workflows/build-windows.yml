@@ -131,6 +131,7 @@ jobs:
           }
           & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed make nasm pkgconf"
           if ($LASTEXITCODE -ne 0) { throw "pacman install failed $LASTEXITCODE" }
+          & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc 'mount; ls /c/Dev 2>/dev/null || ls /cygdrive/c/Dev; if [ ! -e /c/Dev ] && [ -e /cygdrive/c/Dev ]; then mkdir -p /c && ln -s /cygdrive/c/Dev /c/Dev; fi; ls /c/Dev'
           # Cached FFmpeg source is headers-only (no Makefile); force full re-download
           Remove-Item -Recurse -Force "$env:DEV_DIR\FFmpeg" -ErrorAction SilentlyContinue
           powershell -ExecutionPolicy Bypass -File .\Setup.ps1 FFmpeg x64
