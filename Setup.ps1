@@ -332,7 +332,7 @@ function Invoke-MsysBash {
     # Keep the active MSVC tools ahead of MSYS2. MSYS2 also ships link.exe,
     # which must not shadow Visual Studio's linker.
     $bashCommand =
-        "set -e; export PATH=`"`$PATH:/usr/bin:/bin`"; " +
+        "set -e; export PATH=`"`/tmp/mitools:$PATH:/usr/bin:/bin`"; " +
         "cd '$msysWorkingDirectory'; $normalizedCommand"
 
     $bashCommand | & $bashExecutable -s
