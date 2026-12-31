@@ -15,6 +15,17 @@ function project_save_project()
 		json_save_var("grid_rows", project_grid_rows)
 		json_save_var("grid_columns", project_grid_columns)
 		
+		// v43: reference image, relative if it is in the project folder
+		if (image_preview_file != "")
+		{
+			var imagefn, folder;
+			imagefn = image_preview_file
+			folder = string_replace_all(save_folder, "\\", "/") + "/"
+			if (string_pos(folder, imagefn) = 1)
+				imagefn = "./" + string_delete(imagefn, 1, string_length(folder))
+			json_save_var("image_preview", json_string_encode(imagefn))
+		}
+		
 		if (view_main.camera = -4 || view_main.camera = -5)
 			json_save_var("view_main_camera", view_main.camera)
 		else

@@ -381,6 +381,39 @@ function app_startup_interface_tabs()
 	
 	ptype_list = template_editor.type_list
 	
+	// Video player (v43)
+	video_player = new_tab(setting_video_player_location, false)
+	video_player.script = tab_video_player
+	video_player_name = ""
+	video_player_topmost = false
+	video_player_popout = null
+	video_player_drawn = 0
+	video_player_drag_value = -1
+	if (window_exists(e_window.VIDEO_PLAYER))
+		video_player.show = true
+	else if (setting_video_player_show)
+		tab_show(video_player)
+	
+	// Image previewer (v43)
+	image_preview = new_tab(setting_image_preview_location, false)
+	image_preview.script = tab_image_preview
+	image_preview_loaded = ""
+	image_preview_topmost = false
+	image_preview_popout = null
+	image_preview_drawn = 0
+	image_preview_window = e_window.MAIN
+	image_preview_rect = [0, 0, 0, 0]
+	image_preview_mode = 2 // 0 = free, 1 = fit, 2 = original size or fit if larger
+	image_preview_zoom = 1
+	image_preview_pan_x = 0
+	image_preview_pan_y = 0
+	image_preview_drag_x = 0
+	image_preview_drag_y = 0
+	if (window_exists(e_window.IMAGE_PREVIEW))
+		image_preview.show = true
+	else if (setting_image_preview_show)
+		tab_show(image_preview)
+	
 	// Timeline
 	timeline = new_tab("bottom", true, null, e_window.TIMELINE)
 	timeline.script = tab_timeline

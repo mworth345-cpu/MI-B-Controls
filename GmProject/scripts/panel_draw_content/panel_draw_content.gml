@@ -117,7 +117,7 @@ function panel_draw_content()
 		maxh = dy - dy_start
 	}
 	
-	if (tab != timeline)
+	if (tab != timeline && tab != video_player && tab != image_preview)
 	{
 		// Scrollbar
 		if (content_direction = e_scroll.VERTICAL)

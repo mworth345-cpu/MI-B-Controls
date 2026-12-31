@@ -75,13 +75,19 @@ function window_drop_enter(files)
 	if (array_length(files) > 1) // TODO multifile support?
 		return false
 	
+	if (image_preview_drop_accept(files[0])) // v43
+		return true
+	
 	return string_contains(asset_exts, "*" + filename_ext(files[0]) + ";")
 }
 
 /// Executes when a previously accepted filename is dropped on the window.
 function window_drop(files)
 {
-	asset_load(files[0])
+	if (image_preview_drop_accept(files[0])) // v43
+		image_preview_set_file(files[0])
+	else
+		asset_load(files[0])
 }
 
 /// CppSeparate IntType window_get_current()
@@ -115,6 +121,16 @@ function window_event_closed(window)
 		app.view_second.show = false
 	if (window = e_window.TIMELINE)
 		panel_tab_list_add(app.timeline.panel_last, 0, app.timeline)
+	if (window = e_window.VIDEO_PLAYER) // v43: closing hides it, like the secondary view
+	{
+		app.video_player.show = false
+		app.video_player_topmost = false
+	}
+	if (window = e_window.IMAGE_PREVIEW) // v43: same as the video player
+	{
+		app.image_preview.show = false
+		app.image_preview_topmost = false
+	}
 	
 	ds_list_delete_value(window_list, window)
 }

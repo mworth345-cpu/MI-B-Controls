@@ -22,6 +22,9 @@ function app_event_game_end()
 		settings_save()
 	}
 	
+	video_player_close()
+	image_preview_free()
+	
 	log("Closing...")
 	
 	return true

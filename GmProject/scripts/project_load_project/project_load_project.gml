@@ -18,6 +18,12 @@ function project_load_project(map)
 	project_tempo = value_get_real(map[?"tempo"], project_tempo)
 	project_grid_rows = value_get_real(map[?"grid_rows"], project_grid_rows)
 	project_grid_columns = value_get_real(map[?"grid_columns"], project_grid_columns)
+	
+	// v43: reference image
+	image_preview_file = value_get_string(map[?"image_preview"], "")
+	if (string_pos("./", image_preview_file) = 1)
+		image_preview_file = string_replace_all(load_folder, "\\", "/") + "/" + string_delete(image_preview_file, 1, 2)
+	
 	view_main.camera = value_get_save_id(map[?"view_main_camera"], -4)
 	view_second.camera = value_get_save_id(map[?"view_second_camera"], -5)
 	

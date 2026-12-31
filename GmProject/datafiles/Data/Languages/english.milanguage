@@ -112,6 +112,30 @@
 			"popout": "Open in new window",
 			"popin": "Close timeline window"
 		},
+		"videoplayer/": {
+			"open": "Open video",
+			"play": "Play video",
+			"pause": "Pause video",
+			"loop": "Loop video",
+			"mute": "Mute video",
+			"unmute": "Unmute video",
+			"popout": "Open in new window",
+			"popin": "Pin to the main window",
+			"topmost": "Keep window on top"
+		},
+		"imagepreview/": {
+			"open": "Open image",
+			"previous": "Previous image in the folder",
+			"next": "Next image in the folder",
+			"zoomout": "Zoom out",
+			"zoomin": "Zoom in (Ctrl + mouse wheel)",
+			"fit": "Fill the view",
+			"full": "Original size",
+			"reset": "Reset zoom and position",
+			"popout": "Open in new window",
+			"popin": "Pin to the main window",
+			"topmost": "Keep window on top"
+		},
 		"customaccentcolor": "Custom accent color",
 		"editkeybind": "Edit keybind",
 		"languageadd": "Add language",
@@ -391,12 +415,15 @@
 		"open/": {
 			"image": "Images",
 			"imagecaption": "Open image or Minecraft map",
+			"imagepreviewcaption": "Open reference image",
 			"imageorpack": "Images or Minecraft resource packs",
 			"imageorpackcaption": "Open image or resource pack",
 			"pack": "Minecraft resource packs",
 			"packcaption": "Open resource pack",
 			"sound": "Sounds",
 			"soundcaption": "Open sound",
+			"video": "MP4 videos",
+			"videocaption": "Open reference video",
 			"project": "Mine-imator projects",
 			"backup": "Mine-imator project backups",
 			"projectcaption": "Open project",
@@ -488,6 +515,8 @@
 		"view/": {
 			"reset": "Reset work camera",
 			"secondaryview": "Show secondary view",
+			"videoplayer": "Show video player",
+			"imagepreview": "Show image previewer",
 			"shortcutsbar": "Show shortcuts bar",
 			"home": "Home screen",
 			"timeline/": {
@@ -877,9 +906,30 @@
 		"activecamera": "Active camera (%1)",
 		"selectedcamera": "Selected camera (%1)"
 	},
+	"imagepreview/": {
+		"open": "Open image...",
+		"fit": "Fit",
+		"reset": "Reset",
+		"error/": {
+			"open": "The image could not be opened",
+			"format": "Unsupported image format",
+			"size": "The image is too large",
+			"webp": "This build has no WebP decoder"
+		}
+	},
+	"videoplayer/": {
+		"open": "Open video...",
+		"error/": {
+			"open": "The video could not be opened",
+			"format": "Only MP4 videos with H.264 can be played",
+			"decoder": "This build has no H.264 decoder"
+		}
+	},
 	"tab/": {
 		"projectproperties": "Project properties",
 		"timeline": "Timeline",
+		"videoplayer": "Video player",
+		"imagepreview": "Image previewer",
 		"charmodel": "Character model for %1",
 		"block": "Block for %1",
 		"item": "Item for %1",

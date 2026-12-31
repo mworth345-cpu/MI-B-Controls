@@ -38,9 +38,9 @@ function app_startup_window()
 	idle_cap_skip_present = false
 	idle_cap_last_activity = 0
 	idle_cap_wake_until = 0 // bridge commands wake drawing until this time
-	idle_cap_last_draw = [0, 0, 0] // per e_window
-	idle_cap_last_width = [0, 0, 0] // per e_window, resize detection
-	idle_cap_last_height = [0, 0, 0]
+	idle_cap_last_draw = [0, 0, 0, 0, 0] // per e_window
+	idle_cap_last_width = [0, 0, 0, 0, 0] // per e_window, resize detection
+	idle_cap_last_height = [0, 0, 0, 0, 0]
 	
 	mouse_cursor = cr_default
 	mouse_current_x = 0

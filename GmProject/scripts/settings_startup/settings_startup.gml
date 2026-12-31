@@ -140,6 +140,15 @@ function settings_startup()
 	setting_view_second_width = 440
 	setting_view_second_height = 280
 	
+	setting_video_player_show = false
+	setting_video_player_location = "left"
+	setting_video_player_volume = 1
+	setting_video_player_muted = false
+	setting_video_player_loop = false
+	
+	setting_image_preview_show = false
+	setting_image_preview_location = "left"
+	
 	setting_modelbench_popup_hidden = false
 	
 	setting_move_speed = 1

@@ -73,6 +73,7 @@ function project_reset()
 	project_tempo = 24
 	project_grid_rows = 3
 	project_grid_columns = 3
+	image_preview_file = "" // v43
 	view_main.camera = -4
 	view_second.camera = -5
 	

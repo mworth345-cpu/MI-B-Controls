@@ -1383,6 +1383,8 @@ function enums()
 	{
 		MAIN,
 		VIEW_SECOND,
-		TIMELINE
+		TIMELINE,
+		VIDEO_PLAYER, // v43
+		IMAGE_PREVIEW
 	}
 }

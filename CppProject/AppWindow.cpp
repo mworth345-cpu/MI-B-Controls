@@ -241,8 +241,18 @@ namespace CppProject
 		return files;
 	}
 
+	void AppWindow::SetDropPos(QPoint pos)
+	{
+		// v43: mouse events are not sent while dragging files
+		App->mouseWindow = this;
+		mousePos = pos;
+		gmlGlobal::mouse_x = pos.x();
+		gmlGlobal::mouse_y = pos.y();
+	}
+
 	void AppWindow::dragEnterEvent(QDragEnterEvent* event)
 	{
+		SetDropPos(event->pos());
 		ArrType files = MimeDataToFiles(event->mimeData());
 		if (files.Size() && window_drop_enter(ScopeAny(global::_app->id), files))
 			event->accept();
@@ -252,6 +262,7 @@ namespace CppProject
 
 	void AppWindow::dragMoveEvent(QDragMoveEvent* event)
 	{
+		SetDropPos(event->pos());
 		ArrType files = MimeDataToFiles(event->mimeData());
 		if (files.Size() && window_drop_enter(ScopeAny(global::_app->id), files))
 			event->accept();
@@ -261,6 +272,7 @@ namespace CppProject
 
 	void AppWindow::dropEvent(QDropEvent* event)
 	{
+		SetDropPos(event->pos());
 		GFX->StartOffScreenRender();
 		window_drop(ScopeAny(global::_app->id), MimeDataToFiles(event->mimeData()));
 	}

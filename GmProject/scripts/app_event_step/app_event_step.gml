@@ -32,6 +32,9 @@ function app_event_step()
 		if (window_state = "load_assets")
 			return 0
 		
+		video_player_update() // v43, also suspends it while exporting
+		image_preview_update()
+		
 		if (window_state = "new_assets" || window_state = "export_movie" || window_state = "export_image")
 			return 0
 		

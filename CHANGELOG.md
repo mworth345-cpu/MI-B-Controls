@@ -6,6 +6,36 @@ intuitively, so technical details fade and you focus on the creative part.
 Directed and tested by @mine_nation (mworth345), built with AI assistance.
 Based on the open-source Mine-imator 2.x (MIT, project format 34).
 
+## v43 (unreleased)
+
+### New in v43
+
+- Video Player: a reference video beside your animation, turned on
+  or off with View, Show video player. It is a normal tab that can
+  be docked in any panel or opened in its own window, never drawn
+  over the viewport. In its own window it can be kept on top of
+  other programs (off every time it opens) and pinned back.
+- Plays one MP4 (H.264 video, AAC sound) at a time with play/pause,
+  seek, loop, volume and mute. Playback is independent of the
+  animation timeline. Hiding it pauses the video, and nothing is
+  decoded while it is hidden, covered by another tab or while an
+  animation is being exported.
+- Whether it is shown, its place, volume, mute and loop are
+  remembered for the program. The last video is not remembered.
+- Image Previewer: a reference image beside your animation, turned on
+  or off with View, Show image previewer. It docks, opens in its own
+  window, stays on top and pins back the same way as the Video Player.
+- Opens PNG, JPG, WebP, BMP and GIF with the open button or by dropping
+  a file on it. Animated GIFs play, animated WebPs show their first
+  frame. Next and previous go through the images in the same folder.
+- Ctrl + mouse wheel zooms at the cursor and dragging pans, with zoom
+  buttons, Fit, 100% and Reset. Enlarged pixels stay sharp, and
+  transparent images are drawn on a checkerboard.
+- Images are loaded in the background and freed when it is hidden. The
+  image is remembered per project, its place for the program.
+- The bundled FFmpeg must be rebuilt once for this version, see
+  `Setup.ps1 FFmpeg` in BUILD.md: the H.264 and WebP decoders were added.
+
 ## v42 (2026-12-30)
 
 Download `MI-B-Controls-Windows-v42.zip` from the GitHub release, unzip

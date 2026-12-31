@@ -222,6 +222,20 @@ function settings_load()
 			if (ds_map_valid(interfacemap[?"timeline_window"]))
 				window_state_restore(e_window.TIMELINE, interfacemap[?"timeline_window"])
 			
+			// v43: the last video is not remembered
+			setting_video_player_show = value_get_real(interfacemap[?"video_player_show"], setting_video_player_show)
+			setting_video_player_location = value_get_string(interfacemap[?"video_player_location"], setting_video_player_location)
+			setting_video_player_volume = clamp(value_get_real(interfacemap[?"video_player_volume"], setting_video_player_volume), 0, 1)
+			setting_video_player_muted = value_get_real(interfacemap[?"video_player_muted"], setting_video_player_muted)
+			setting_video_player_loop = value_get_real(interfacemap[?"video_player_loop"], setting_video_player_loop)
+			if (ds_map_valid(interfacemap[?"video_player_window"]))
+				window_state_restore(e_window.VIDEO_PLAYER, interfacemap[?"video_player_window"])
+			
+			setting_image_preview_show = value_get_real(interfacemap[?"image_preview_show"], setting_image_preview_show)
+			setting_image_preview_location = value_get_string(interfacemap[?"image_preview_location"], setting_image_preview_location)
+			if (ds_map_valid(interfacemap[?"image_preview_window"]))
+				window_state_restore(e_window.IMAGE_PREVIEW, interfacemap[?"image_preview_window"])
+			
 			setting_view_split = value_get_real(interfacemap[?"view_split"], setting_view_split)
 			
 			setting_view_main_overlays = value_get_real(interfacemap[?"view_main_overlays"], setting_view_main_overlays)

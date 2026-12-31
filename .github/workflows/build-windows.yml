@@ -81,7 +81,7 @@ jobs:
             C:\Dev\OpenAL
             C:\Dev\OpenSSL
             C:\Dev\Jom
-          key: windows-qt-5.15.19-${{ hashFiles('Setup.ps1', 'WinUtils.ps1') }}
+          key: windows-qt-5.15.19-adceea428570d091590ee625469fdc9b247a1f4b61c5bad06971b6d365a93755
 
       - name: Build Qt and external sources (slow, cached)
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -105,7 +105,7 @@ jobs:
             C:\Dev\OpenAL
             C:\Dev\OpenSSL
             C:\Dev\Jom
-          key: windows-qt-5.15.19-${{ hashFiles('Setup.ps1', 'WinUtils.ps1') }}
+          key: windows-qt-5.15.19-adceea428570d091590ee625469fdc9b247a1f4b61c5bad06971b6d365a93755
 
       # Repo renamed Mine-imator-MCP -> MI-B-Controls (2026-12-27):
       # cached Qt .prl files bake the old workspace path into
@@ -118,6 +118,25 @@ jobs:
           if (-not (Test-Path $oldWs)) {
             New-Item -ItemType Directory -Force -Path $oldRoot | Out-Null
             New-Item -ItemType Junction -Path $oldWs -Target $env:GITHUB_WORKSPACE | Out-Null
+          }
+
+
+      - name: Rebuild FFmpeg with H.264 and WebP (v43)
+        shell: powershell
+        run: |
+          if (-not (Test-Path "$env:DEV_DIR\msys64\usr\bin\bash.exe")) {
+            if (Test-Path "C:\msys64\usr\bin\bash.exe") {
+              New-Item -ItemType Junction -Path "$env:DEV_DIR\msys64" -Target "C:\msys64" | Out-Null
+            } else { throw "MSYS2 not found at C:\msys64" }
+          }
+          & "$env:DEV_DIR\msys64\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed make nasm pkgconf"
+          if ($LASTEXITCODE -ne 0) { throw "pacman install failed $LASTEXITCODE" }
+          powershell -ExecutionPolicy Bypass -File .\Setup.ps1 FFmpeg x64
+          if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 FFmpeg failed $LASTEXITCODE" }
+          foreach ($sym in @("ff_h264_decoder","ff_webp_decoder")) {
+            $ok = Select-String -Path CppProject\External\Win64\libavcodec.a -Pattern $sym -Quiet
+            Write-Host "$sym present: $ok"
+            if (-not $ok) { throw "$sym missing from libavcodec.a" }
           }
 
       - name: Build Mine-imator (Release)
@@ -147,7 +166,7 @@ jobs:
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mine-imator-MCP-Windows
+          name: MI-B-Controls-v43-test-Windows
           path: Mine-imator-MCP-Windows.zip
           retention-days: 30
           if-no-files-found: error

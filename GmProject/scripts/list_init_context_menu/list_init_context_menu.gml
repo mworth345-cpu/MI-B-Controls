@@ -354,6 +354,11 @@ function list_init_context_menu(name)
 				list_item_add(text_get("toolbarviewsecondaryview"), null, text_control_name(keybinds[e_keybind.SECONDARY_VIEW].keybind), null, icons.VIEWPORT_SECONDARY, null, action_setting_secondary_view)
 				list_item_last.toggled = view_second.show
 				
+				list_item_add(text_get("toolbarviewvideoplayer"), null, "", null, icons.MOVIE, null, action_setting_video_player) // v43
+				list_item_last.toggled = video_player.show
+				list_item_add(text_get("toolbarviewimagepreview"), null, "", null, icons.IMAGE, null, action_setting_image_preview) // v43
+				list_item_last.toggled = image_preview.show
+				
 				list_item_add(text_get("toolbarviewtimelineshowmarkers"), null, "", null, icons.MARKER, null, action_setting_timeline_show_markers)
 				list_item_last.toggled = setting_timeline_show_markers
 				list_item_last.divider = true

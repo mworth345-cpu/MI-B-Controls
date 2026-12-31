@@ -26,7 +26,7 @@ function app_idle_frame_cap()
 		return false
 	
 	var win = window_get_current();
-	if (win < 0 || win > 2)
+	if (win < 0 || win > 4)
 		return false // unknown window: never skip
 	
 	var active = false;
@@ -39,6 +39,10 @@ function app_idle_frame_cap()
 	
 	// Interaction / animation / modal / playback
 	if (window_busy != "" || window_state != "" || timeline_playing)
+		active = true
+	if (video_player_drawn > 0 && video_player_get_playing()) // v43
+		active = true
+	if (image_preview_drawn > 0 && image_preview_is_animated())
 		active = true
 	if (view_control_modal || view_control_box_select || view_control_modal_pending != "")
 		active = true

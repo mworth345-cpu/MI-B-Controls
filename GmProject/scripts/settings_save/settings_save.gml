@@ -153,6 +153,27 @@ function settings_save()
 			json_save_object_done()
 		}
 		
+		json_save_var_bool("video_player_show", video_player.show) // v43
+		json_save_var("video_player_location", video_player.panel.location)
+		json_save_var("video_player_volume", setting_video_player_volume)
+		json_save_var_bool("video_player_muted", setting_video_player_muted)
+		json_save_var_bool("video_player_loop", setting_video_player_loop)
+		if (window_exists(e_window.VIDEO_PLAYER))
+		{
+			json_save_object_start("video_player_window")
+			window_state_save(e_window.VIDEO_PLAYER)
+			json_save_object_done()
+		}
+		
+		json_save_var_bool("image_preview_show", image_preview.show)
+		json_save_var("image_preview_location", image_preview.panel.location)
+		if (window_exists(e_window.IMAGE_PREVIEW))
+		{
+			json_save_object_start("image_preview_window")
+			window_state_save(e_window.IMAGE_PREVIEW)
+			json_save_object_done()
+		}
+		
 		json_save_var("view_split", view_split)
 		
 		json_save_var_bool("view_main_overlays", view_main.overlays)

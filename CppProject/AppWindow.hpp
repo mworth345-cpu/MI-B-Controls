@@ -37,6 +37,7 @@ namespace CppProject
 		void dragEnterEvent(QDragEnterEvent* event) override;
 		void dragMoveEvent(QDragMoveEvent* event) override;
 		void dropEvent(QDropEvent* event) override;
+		void SetDropPos(QPoint pos);
 
 		// Mouse events
 		void mousePressEvent(QMouseEvent* event) override;

@@ -80,6 +80,32 @@ function window_draw()
 			window_set_caption(text_get("tabtimeline") + " - Mine-imator")
 			break
 		}
+		
+		case e_window.VIDEO_PLAYER: // v43
+		{
+			panel_window_obj.tab_list[0] = video_player
+			panel_window_obj.tab_list_amount = 1
+			video_player.movable = false // No tab header in its own window
+			panel_draw(panel_window_obj)
+			video_player.movable = true
+			if (menu_popup = null && popup)
+				menu_draw()
+			window_set_caption(text_get("tabvideoplayer") + " - Mine-imator")
+			break
+		}
+		
+		case e_window.IMAGE_PREVIEW: // v43
+		{
+			panel_window_obj.tab_list[0] = image_preview
+			panel_window_obj.tab_list_amount = 1
+			image_preview.movable = false // No tab header in its own window
+			panel_draw(panel_window_obj)
+			image_preview.movable = true
+			if (menu_popup = null && popup)
+				menu_draw()
+			window_set_caption(text_get("tabimagepreview") + " - Mine-imator")
+			break
+		}
 	}
 	
 	// Common to all windows
